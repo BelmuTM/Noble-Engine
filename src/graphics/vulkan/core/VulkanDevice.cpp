@@ -11,10 +11,11 @@
 #include <vector>
 
 static const std::vector deviceExtensions = {
+    VK_KHR_SWAPCHAIN_EXTENSION_NAME,
     VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME,
     VK_KHR_SPIRV_1_4_EXTENSION_NAME,
     VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME,
-    VK_KHR_SWAPCHAIN_EXTENSION_NAME
+    VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME
 };
 
 Expected<void> VulkanDevice::create(
@@ -209,7 +210,7 @@ Expected<void> VulkanDevice::createLogicalDevice(const QueueFamilyIndices queueF
     // Queue priority is constant and set to one because we are using a single queue
     static constexpr float queuePriority = 1.0f;
 
-    std::vector<VkDeviceQueueCreateInfo> queueCreateInfos{};
+    std::vector<vk::DeviceQueueCreateInfo> queueCreateInfos{};
 
     std::unordered_set uniqueQueueFamilies{
         queueFamilyIndices.graphicsFamily,
@@ -221,60 +222,59 @@ Expected<void> VulkanDevice::createLogicalDevice(const QueueFamilyIndices queueF
     }
 
     for (const std::uint32_t& family : uniqueQueueFamilies) {
+
         queueCreateInfos.push_back(
-            VkDeviceQueueCreateInfo{
-                .sType            = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
-                .queueFamilyIndex = family,
-                .queueCount       = 1,
-                .pQueuePriorities = &queuePriority
-            }
+            vk::DeviceQueueCreateInfo()
+                .setQueueFamilyIndex(family)
+                .setQueueCount(1)
+                .setQueuePriorities(queuePriority)
         );
     }
 
-    VkPhysicalDeviceFeatures deviceFeatures{
-        .fillModeNonSolid        = vk::True,
-        .wideLines               = vk::True,
-        .samplerAnisotropy       = vk::True,
-        .pipelineStatisticsQuery = vk::True
-    };
+    auto deviceFeatures = vk::PhysicalDeviceFeatures()
+        .setFillModeNonSolid(vk::True)
+        .setWideLines(vk::True)
+        .setSamplerAnisotropy(vk::True)
+        .setPipelineStatisticsQuery(vk::True);
 
-    VkPhysicalDeviceVulkan11Features deviceFeatures_1_1{
-        .shaderDrawParameters = vk::True
-    };
+    auto deviceFeatures_1_1 = vk::PhysicalDeviceVulkan11Features()
+        .setShaderDrawParameters(vk::True);
 
-    VkPhysicalDeviceVulkan13Features deviceFeatures_1_3{
-        .pNext            = &deviceFeatures_1_1,
-        .synchronization2 = vk::True,
-        .dynamicRendering = vk::True
-    };
+    auto deviceFeatures_1_2 = vk::PhysicalDeviceVulkan12Features()
+        .setPNext(&deviceFeatures_1_1)
+        // Buffer device addresses
+        .setBufferDeviceAddress(vk::True)
+        // Bindless descriptors
+        .setRuntimeDescriptorArray(vk::True)
+        .setDescriptorBindingPartiallyBound(vk::True)
+        .setShaderStorageBufferArrayNonUniformIndexing(vk::True)
+        .setShaderSampledImageArrayNonUniformIndexing(vk::True)
+        .setShaderStorageImageArrayNonUniformIndexing(vk::True)
+        .setDescriptorBindingStorageBufferUpdateAfterBind(vk::True)
+        .setDescriptorBindingSampledImageUpdateAfterBind(vk::True)
+        .setDescriptorBindingStorageImageUpdateAfterBind(vk::True)
+        // Timeline semaphores
+        .setTimelineSemaphore(vk::True);
 
-    VkPhysicalDeviceBufferDeviceAddressFeatures deviceBufferAddressFeatures{
-        .pNext               = &deviceFeatures_1_3,
-        .bufferDeviceAddress = vk::True
-    };
+    auto deviceFeatures_1_3 = vk::PhysicalDeviceVulkan13Features()
+        .setPNext(&deviceFeatures_1_2)
+        .setSynchronization2(vk::True)
+        .setDynamicRendering(vk::True);
 
-    VkPhysicalDeviceDynamicRenderingUnusedAttachmentsFeaturesEXT deviceDynamicRenderingFeatures{
-        .pNext                             = &deviceBufferAddressFeatures,
-        .dynamicRenderingUnusedAttachments = vk::True
-    };
+    auto deviceDynamicRenderingFeatures = vk::PhysicalDeviceDynamicRenderingUnusedAttachmentsFeaturesEXT()
+        .setPNext(&deviceFeatures_1_3)
+        .setDynamicRenderingUnusedAttachments(vk::True);
 
-    VkPhysicalDeviceTimelineSemaphoreFeaturesKHR timelineSemaphoreFeatures{
-        .pNext             = &deviceDynamicRenderingFeatures,
-        .timelineSemaphore = vk::True
-    };
+    auto deviceInfo = vk::DeviceCreateInfo()
+        .setPNext(deviceDynamicRenderingFeatures)
+        .setQueueCreateInfos(queueCreateInfos)
+        .setPEnabledExtensionNames(deviceExtensions)
+        .setPEnabledFeatures(&deviceFeatures);
 
-    VkDeviceCreateInfo deviceInfo{
-        .sType                   = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
-        .pNext                   = &timelineSemaphoreFeatures,
-        .queueCreateInfoCount    = static_cast<std::uint32_t>(queueCreateInfos.size()),
-        .pQueueCreateInfos       = queueCreateInfos.data(),
-        .enabledExtensionCount   = static_cast<std::uint32_t>(deviceExtensions.size()),
-        .ppEnabledExtensionNames = deviceExtensions.data(),
-        .pEnabledFeatures        = &deviceFeatures
-    };
+    const auto rawDeviceInfo = static_cast<VkDeviceCreateInfo>(deviceInfo);
 
     const VpDeviceCreateInfo vpCreateInfo{
-        .pCreateInfo             = &deviceInfo,
+        .pCreateInfo             = &rawDeviceInfo,
         .enabledFullProfileCount = 1,
         .pEnabledFullProfiles    = &vulkanProfile
     };
