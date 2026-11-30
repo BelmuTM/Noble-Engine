@@ -65,58 +65,39 @@ Expected<void> VulkanRenderer::init(
     VulkanRenderGraphBuilder renderGraphBuilder(
         VulkanRenderGraphBuilderContext(
             renderGraph,
-            device,
             frameResources,
             graphResources,
             materialManager,
             renderObjectManager,
-            drawBatchBuilder,
-            pipelineManager
+            drawBatchBuilder
         )
     );
 
     const DrawListId opaqueDrawList = drawBatchBuilder.registerDrawList({.drawFlags = DrawFlags::Bit::Opaque, .cullMode = CullMode::Frustum});
     const DrawListId debugDrawList  = drawBatchBuilder.registerDrawList({.drawFlags = DrawFlags::Bit::Debug, .cullMode = CullMode::Frustum});
 
-    const VulkanGraphResourceId depthBuffer = graphResources.registerResource({.name = "depthBuffer", .format = vk::Format::eD32Sfloat});
-    const VulkanGraphResourceId albedoBuffer = graphResources.registerResource({.name = "albedoBuffer"});
-    const VulkanGraphResourceId normalBuffer = graphResources.registerResource({.name = "normalBuffer"});
-    const VulkanGraphResourceId debugBuffer = graphResources.registerResource({.name = "debugBuffer", .format = vk::Format::eR8G8B8A8Unorm});
-    const VulkanGraphResourceId compositeBuffer = graphResources.registerResource({.name = "compositeBuffer", .format = vk::Format::eR16G16B16A16Sfloat});
+    constexpr auto colorFormat     = vk::Format::eR8G8B8A8Unorm;
+    constexpr auto depthFormat     = vk::Format::eD32Sfloat;
+    constexpr auto compositeFormat = vk::Format::eR16G16B16A16Sfloat;
+    constexpr auto swapchainFormat = vk::Format::eB8G8R8A8Srgb;
+
+    const VulkanGraphResourceId depthBuffer = graphResources.registerResource({.name = "depthBuffer", .format = depthFormat});
+    const VulkanGraphResourceId albedoBuffer = graphResources.registerResource({.name = "albedoBuffer", .format = colorFormat});
+    const VulkanGraphResourceId normalBuffer = graphResources.registerResource({.name = "normalBuffer", .format = colorFormat});
+    const VulkanGraphResourceId debugBuffer = graphResources.registerResource({.name = "debugBuffer", .format = colorFormat});
+    const VulkanGraphResourceId compositeBuffer = graphResources.registerResource({.name = "compositeBuffer", .format = compositeFormat});
 
     const VulkanGraphResourceId swapchainOutput = graphResources.registerExternalResource(
-        {.name = "swapchainOutput", .format = vk::Format::eB8G8R8A8Srgb, .type = VulkanGraphResourceType::SwapchainOutput},
+        {.name = "swapchainOutput", .format = swapchainFormat, .type = VulkanGraphResourceType::SwapchainOutput},
         [&] { return swapchain.getImage(frameResources.getImageIndex()); }
     );
-
-    const auto recordGbuffer = [opaqueDrawList](VulkanRecordContext& ctx) -> Expected<void> {
-        ctx.beginQuery();
-        ctx.bindPipeline(0); ctx.bindGlobalDescriptors(); ctx.bindPassDescriptors();
-        ctx.setViewport(); ctx.setScissor();
-        ctx.drawBatches(opaqueDrawList);
-        ctx.endQuery();
-        return {};
-    };
-
-    const auto recordDebug = [debugDrawList](VulkanRecordContext& ctx) -> Expected<void> {
-        ctx.bindPipeline(0); ctx.bindGlobalDescriptors(); ctx.bindPassDescriptors();
-        ctx.setViewport(); ctx.setScissor();
-        ctx.drawBatches(debugDrawList);
-        return {};
-    };
-
-    const auto recordFullscreen = [](VulkanRecordContext& ctx) -> Expected<void> {
-        ctx.bindPipeline(0); ctx.bindGlobalDescriptors(); ctx.bindPassDescriptors();
-        ctx.setViewport(); ctx.setScissor();
-        ctx.bindGeometryBuffers();
-        ctx.draw(3);
-        return {};
-    };
 
     VulkanPipelineId gbufferPipeline = pipelineManager.registerPipeline(
         VulkanGraphicsPipelineDefinition{
             .name = "gbuffer",
-            .programPath = "mesh_render"
+            .programPath = "mesh_render",
+            .state = {.depthWrite = true},
+            .target = {.colorAttachmentFormats = {colorFormat, colorFormat}, .depthAttachmentFormat = depthFormat}
         }
     );
 
@@ -124,7 +105,8 @@ Expected<void> VulkanRenderer::init(
         VulkanGraphicsPipelineDefinition{
             .name = "debug",
             .programPath = "debug",
-            .state = { .topology = vk::PrimitiveTopology::eLineList, .cullMode = vk::CullModeFlagBits::eNone }
+            .state = {.topology = vk::PrimitiveTopology::eLineList, .cullMode = vk::CullModeFlagBits::eNone, .depthWrite = true},
+            .target = {.colorAttachmentFormats = {colorFormat}, .depthAttachmentFormat = depthFormat}
         }
     );
 
@@ -132,7 +114,8 @@ Expected<void> VulkanRenderer::init(
         VulkanGraphicsPipelineDefinition{
             .name = "composite_0",
             .programPath = "composite_0",
-            .state = { .cullMode = vk::CullModeFlagBits::eNone, .meshVertexInput = false }
+            .state = {.cullMode = vk::CullModeFlagBits::eNone, .meshVertexInput = false},
+            .target = {.colorAttachmentFormats = {compositeFormat}}
         }
     );
 
@@ -140,50 +123,96 @@ Expected<void> VulkanRenderer::init(
         VulkanGraphicsPipelineDefinition{
             .name = "composite_1",
             .programPath = "composite_1",
-            .state = { .cullMode = vk::CullModeFlagBits::eNone, .meshVertexInput = false }
+            .state = {.cullMode = vk::CullModeFlagBits::eNone, .meshVertexInput = false},
+            .target = {.colorAttachmentFormats = {swapchainFormat}}
         }
     );
+
+    const auto recordGbuffer = [gbufferPipeline, opaqueDrawList](VulkanRecordContext& ctx) -> Expected<void> {
+        ctx.beginQuery();
+        ctx.bindPipeline(gbufferPipeline);
+        ctx.bindGlobalDescriptors(); ctx.bindPassDescriptors();
+        ctx.setViewport(); ctx.setScissor();
+        ctx.drawBatches(opaqueDrawList);
+        ctx.endQuery();
+        return {};
+    };
+
+    const auto recordDebug = [debugPipeline, debugDrawList](VulkanRecordContext& ctx) -> Expected<void> {
+        ctx.bindPipeline(debugPipeline);
+        ctx.bindGlobalDescriptors(); ctx.bindPassDescriptors();
+        ctx.setViewport(); ctx.setScissor();
+        ctx.drawBatches(debugDrawList);
+        return {};
+    };
+
+    const auto recordComposite0 = [compositePipeline0](VulkanRecordContext& ctx) -> Expected<void> {
+        ctx.bindPipeline(compositePipeline0);
+        ctx.bindGlobalDescriptors(); ctx.bindPassDescriptors();
+        ctx.setViewport(); ctx.setScissor();
+        ctx.bindGeometryBuffers();
+        ctx.draw(3);
+        return {};
+    };
+
+    const auto recordComposite1 = [compositePipeline1](VulkanRecordContext& ctx) -> Expected<void> {
+        ctx.bindPipeline(compositePipeline1);
+        ctx.bindGlobalDescriptors(); ctx.bindPassDescriptors();
+        ctx.setViewport(); ctx.setScissor();
+        ctx.bindGeometryBuffers();
+        ctx.draw(3);
+        return {};
+    };
 
     static constexpr VulkanAttachmentOps loadOps{.loadOp = vk::AttachmentLoadOp::eLoad};
 
     renderGraphBuilder
         .addPass(
             VulkanPassDescriptor("Gbuffer_Pass")
-                .resource({.resourceId = albedoBuffer, .usage = VulkanGraphResourceUsage::ColorAttachment})
-                .resource({.resourceId = normalBuffer, .usage = VulkanGraphResourceUsage::ColorAttachment})
-                .resource({.resourceId = depthBuffer, .usage = VulkanGraphResourceUsage::DepthAttachment})
-                .pipeline(gbufferPipeline)
+                .depthAttachment(depthBuffer)
+                .colorAttachment(albedoBuffer)
+                .colorAttachment(normalBuffer)
                 .execute(recordGbuffer)
         )
         .addPass(
             VulkanPassDescriptor("Debug_Pass")
-                .resource({.resourceId = debugBuffer, .usage = VulkanGraphResourceUsage::ColorAttachment})
+                .colorAttachment(debugBuffer)
                 .resource({.resourceId = depthBuffer, .usage = VulkanGraphResourceUsage::DepthAttachment, .attachment = loadOps})
-                .pipeline(debugPipeline)
                 .execute(recordDebug)
         )
         .addPass(
             VulkanPassDescriptor("Composite0_Pass")
-                .resource({.resourceId = depthBuffer, .usage = VulkanGraphResourceUsage::SampledRead})
-                .resource({.resourceId = albedoBuffer, .usage = VulkanGraphResourceUsage::SampledRead})
-                .resource({.resourceId = normalBuffer, .usage = VulkanGraphResourceUsage::SampledRead})
-                .resource({.resourceId = compositeBuffer, .usage = VulkanGraphResourceUsage::ColorAttachment})
-                .pipeline(compositePipeline0)
-                .execute(recordFullscreen)
+                .sampledRead(depthBuffer, "depthBuffer")
+                .sampledRead(albedoBuffer, "albedoBuffer")
+                .sampledRead(normalBuffer, "normalBuffer")
+                .colorAttachment(compositeBuffer)
+                .execute(recordComposite0)
         )
         .addPass(
             VulkanPassDescriptor("Composite1_Pass")
-                .resource({.resourceId = depthBuffer, .usage = VulkanGraphResourceUsage::SampledRead})
-                .resource({.resourceId = albedoBuffer, .usage = VulkanGraphResourceUsage::SampledRead})
-                .resource({.resourceId = normalBuffer, .usage = VulkanGraphResourceUsage::SampledRead})
-                .resource({.resourceId = debugBuffer, .usage = VulkanGraphResourceUsage::SampledRead})
-                .resource({.resourceId = compositeBuffer, .usage = VulkanGraphResourceUsage::SampledRead})
-                .resource({.resourceId = swapchainOutput, .usage = VulkanGraphResourceUsage::ColorAttachment})
-                .pipeline(compositePipeline1)
-                .execute(recordFullscreen)
+                .sampledRead(depthBuffer, "depthBuffer")
+                .sampledRead(albedoBuffer, "albedoBuffer")
+                .sampledRead(normalBuffer, "normalBuffer")
+                .sampledRead(debugBuffer, "debugBuffer")
+                .sampledRead(compositeBuffer, "compositeBuffer")
+                .colorAttachment(swapchainOutput)
+                .execute(recordComposite1)
         );
 
     TRY(pipelineManager.loadShaderPrograms(shaderProgramManager));
+
+    VulkanPipelineManager::PassBindingMap bindingMap;
+    TRY_ASSIGN(bindingMap, pipelineManager.buildPassBindingMap());
+    graphResources.setPassBindingMap(bindingMap);
+
+    const std::vector layouts = {
+        frameResources.getDescriptorManager().getLayout(),
+        drawBatchBuilder.getDescriptorManager().getLayout(),
+        graphResources.getDescriptorManager().getLayout(),
+        materialManager.getDescriptorManager().getLayout()
+    };
+
+    TRY(pipelineManager.createPipelines(layouts));
 
     TRY(meshManager.fillBuffers());
 
@@ -245,6 +274,7 @@ Expected<void> VulkanRenderer::drawFrame(const FrameUniforms& uniforms) {
         .indexBuffer      = meshManager.getIndexBuffer().handle(),
         .queryPool        = context.getDevice().getQueryPool(),
         .dispatchLoader   = &context.getDevice().getDispatchLoader(),
+        .pipelineManager  = &pipelineManager,
         .drawBatchBuilder = &drawBatchBuilder
     };
 

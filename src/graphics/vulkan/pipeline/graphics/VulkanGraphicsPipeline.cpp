@@ -77,9 +77,9 @@ Expected<void> VulkanGraphicsPipeline::createGraphicsPipeline(
     const auto colorBlendAttachmentState = makeColorBlendAttachmentState();
 
     std::vector<vk::PipelineColorBlendAttachmentState> colorBlendAttachments{};
-    colorBlendAttachments.reserve(descriptor.colorAttachmentFormats.size());
+    colorBlendAttachments.reserve(descriptor.target.colorAttachmentFormats.size());
 
-    for (const auto& _ : descriptor.colorAttachmentFormats) {
+    for (const auto& _ : descriptor.target.colorAttachmentFormats) {
         colorBlendAttachments.push_back(colorBlendAttachmentState);
     }
 
@@ -87,8 +87,8 @@ Expected<void> VulkanGraphicsPipeline::createGraphicsPipeline(
 
     vk::PipelineRenderingCreateInfo renderingInfo{};
     renderingInfo
-        .setColorAttachmentFormats(descriptor.colorAttachmentFormats)
-        .setDepthAttachmentFormat(descriptor.depthAttachmentFormat);
+        .setColorAttachmentFormats(descriptor.target.colorAttachmentFormats)
+        .setDepthAttachmentFormat(descriptor.target.depthAttachmentFormat);
 
     // Vertex input state
 
@@ -134,7 +134,7 @@ Expected<void> VulkanGraphicsPipeline::createGraphicsPipeline(
     vk::PipelineDepthStencilStateCreateInfo depthStencilState{};
     depthStencilState
         .setDepthTestEnable(vk::True)
-        .setDepthWriteEnable(descriptor.depthWrite)
+        .setDepthWriteEnable(descriptor.state.depthWrite)
         .setDepthCompareOp(vk::CompareOp::eGreaterOrEqual)
         .setDepthBoundsTestEnable(vk::False)
         .setStencilTestEnable(vk::False);

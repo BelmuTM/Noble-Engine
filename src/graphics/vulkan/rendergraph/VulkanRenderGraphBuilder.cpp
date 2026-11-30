@@ -1,20 +1,16 @@
 #include "VulkanRenderGraphBuilder.h"
 
 #include "core/debug/ScopedTimer.h"
-#include "core/render/BindingSlots.h"
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
-Expected<void> VulkanRenderGraphBuilder::build() {
+Expected<void> VulkanRenderGraphBuilder::build() const {
 
     ScopedTimer renderGraphTimer("Building render graph", [](const std::string& name, auto duration) {
         Logger::info(name + " took " + std::to_string(duration.count()) + " ms");
     });
 
     renderGraphTimer.start();
-
-    vk::DescriptorSetLayoutCreateInfo emptyInfo{};
-    VK_CREATE(_emptyDescriptorLayout, _context.device.getLogicalDevice().createDescriptorSetLayout(emptyInfo));
 
     ResourceStates resourceStates;
 
@@ -30,8 +26,6 @@ Expected<void> VulkanRenderGraphBuilder::build() {
         TRY_ASSIGN(descriptorBinding, _context.graphResources.allocateDescriptors(pass->getPassDescriptor()));
 
         pass->setDescriptorSets(descriptorBinding ? descriptorBinding->sets : nullptr);
-
-        TRY(linkPipelines(pass, descriptorBinding));
     }
 
     // TODO: Add validation step
@@ -50,11 +44,12 @@ Expected<VulkanPass*> VulkanRenderGraphBuilder::allocatePass(
 Expected<void> VulkanRenderGraphBuilder::scheduleTransitions(
     VulkanPass* pass, ResourceStates& resourceStates, const vk::PipelineStageFlags2 shaderStages
 ) const {
+
     const auto presentState = VulkanGraphResourceState::stateForUsage(VulkanGraphResourceUsage::Present, {});
 
     std::unordered_set<VulkanGraphResourceId> usedInPass{};
 
-    for (const auto& [resourceId, usage, attachment] : pass->getPassDescriptor().resources) {
+    for (const auto& [resourceId, binding, usage, attachment] : pass->getPassDescriptor().resources) {
 
         VulkanGraphResource* resource = _context.graphResources.getResource(resourceId);
 
@@ -91,62 +86,6 @@ Expected<void> VulkanRenderGraphBuilder::scheduleTransitions(
         } else {
             currentState = nextState;
         }
-    }
-
-    return {};
-}
-
-Expected<void> VulkanRenderGraphBuilder::resolveDescriptorLayouts(
-    VulkanPipelineLayoutDescriptor&    pipelineLayoutDescriptor,
-    const VulkanPassDescriptorBinding* passDescriptorBinding
-) const {
-
-    auto& layouts = pipelineLayoutDescriptor.descriptorLayouts;
-
-    layouts.resize(BindingSlots::MaterialData + 1);
-
-    layouts[BindingSlots::FrameData]  = _context.frameResources.getDescriptorManager().getLayout();
-    layouts[BindingSlots::ObjectData] = _context.drawBatchBuilder.getDescriptorManager().getLayout();
-
-    layouts[BindingSlots::PassData] = passDescriptorBinding
-        ? passDescriptorBinding->manager.getLayout()
-        : _emptyDescriptorLayout;
-
-    layouts[BindingSlots::MaterialData] = _context.materialManager.getDescriptorManager().getLayout();
-
-    return {};
-}
-
-Expected<void> VulkanRenderGraphBuilder::linkPipelines(
-    VulkanPass* pass, const VulkanPassDescriptorBinding* binding
-) const {
-
-    VulkanGraphicsPipelineTarget target{};
-    TRY(resolveDescriptorLayouts(target.layout, binding));
-
-    for (const auto& use : pass->getPassDescriptor().resources) {
-
-        if (!VulkanPassResourceUse::isAttachmentUsage(use.usage)) continue;
-
-        const vk::Format format = _context.graphResources.getResource(use.resourceId)->resolveImage()->getFormat();
-
-        if (VulkanPassResourceUse::isDepthUsage(use.usage)) {
-            // Depth attachment format
-            target.depthAttachmentFormat = format;
-            target.depthWrite            = use.usage == VulkanGraphResourceUsage::DepthAttachment;
-
-        } else {
-            // Color attachment formats
-            target.colorAttachmentFormats.push_back(format);
-        }
-    }
-
-    for (const auto& pipelineId : pass->getPassDescriptor().pipelines) {
-
-        const VulkanGraphicsPipeline* pipeline = nullptr;
-        TRY_ASSIGN(pipeline, _context.pipelineManager.getOrCreate(pipelineId, target));
-
-        pass->addPipeline(pipeline);
     }
 
     return {};

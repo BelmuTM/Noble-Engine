@@ -28,8 +28,12 @@ struct VulkanAttachmentOps {
 };
 
 struct VulkanPassResourceUse {
-    VulkanGraphResourceId              resourceId = 0;
-    VulkanGraphResourceUsage           usage      = VulkanGraphResourceUsage::ColorAttachment;
+    VulkanGraphResourceId resourceId = 0;
+
+    std::string binding{};
+
+    VulkanGraphResourceUsage usage = VulkanGraphResourceUsage::ColorAttachment;
+
     std::optional<VulkanAttachmentOps> attachment;
 
     [[nodiscard]] static constexpr bool isAttachmentUsage(const VulkanGraphResourceUsage u) noexcept {
@@ -53,7 +57,7 @@ struct VulkanPassResourceUse {
 struct VulkanGraphResourceDescriptor {
     std::string name = "Undefined_Resource";
 
-    vk::Format format = vk::Format::eR8G8B8A8Unorm;
+    vk::Format format;
 
     VulkanGraphResourceType type = VulkanGraphResourceType::Transient;
 

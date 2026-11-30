@@ -55,6 +55,7 @@ const glm::mat4& Camera::getProjectionMatrix() noexcept {
 }
 
 const glm::mat4& Camera::getProjectionInverseMatrix() noexcept {
+
     if (!_projectionInverseValid) {
         _projectionInverseMatrix = glm::inverse(getProjectionMatrix());
         _projectionInverseValid  = true;

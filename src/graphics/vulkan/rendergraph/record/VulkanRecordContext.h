@@ -2,14 +2,15 @@
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
+#include "graphics/vulkan/pipeline/VulkanPipeline.h"
+
 #include "graphics/vulkan/rendergraph/VulkanFrameContext.h"
 #include "graphics/vulkan/rendergraph/draw/VulkanDrawCommand.h"
+#include "graphics/vulkan/rendergraph/draw/VulkanDrawBatchBuilder.h"
 #include "graphics/vulkan/rendergraph/nodes/VulkanPassBindings.h"
 
 #include <string>
 #include <type_traits>
-
-#include "graphics/vulkan/rendergraph/draw/VulkanDrawBatchBuilder.h"
 
 class VulkanMaterial;
 
@@ -34,7 +35,7 @@ public:
 
     // Binding
 
-    void bindPipeline(std::size_t slot);
+    void bindPipeline(VulkanPipelineId id);
     void bindGlobalDescriptors() const;
     void bindPassDescriptors() const;
 

@@ -11,16 +11,14 @@
 #include "graphics/vulkan/pipeline/shaders/VulkanShaderProgramManager.h"
 
 #include <memory>
-#include <unordered_map>
 #include <variant>
 #include <vector>
 
 class VulkanPipelineManager {
 public:
-    using PipelineDefinition = std::variant<VulkanGraphicsPipelineDefinition, VulkanComputePipelineDefinition>;
+    using PassBindingMap = std::unordered_map<std::string, std::uint32_t>;
 
-    template<typename PipelineType>
-    using PipelinesMap = std::unordered_map<std::size_t, std::unique_ptr<PipelineType>>;
+    using PipelineDefinition = std::variant<VulkanGraphicsPipelineDefinition, VulkanComputePipelineDefinition>;
 
     VulkanPipelineManager()  = default;
     ~VulkanPipelineManager() = default;
@@ -43,10 +41,9 @@ public:
 
     [[nodiscard]] Expected<void> loadShaderPrograms(VulkanShaderProgramManager& shaderProgramManager);
 
-    [[nodiscard]] Expected<const VulkanGraphicsPipeline*> getOrCreate(
-        VulkanPipelineId                    id,
-        const VulkanGraphicsPipelineTarget& target
-    );
+    [[nodiscard]]  Expected<PassBindingMap> buildPassBindingMap() const;
+
+    [[nodiscard]] Expected<void> createPipelines(std::span<const vk::DescriptorSetLayout> setLayouts);
 
     [[nodiscard]] const PipelineDefinition& getPipelineDefinition(const VulkanPipelineId id) const noexcept {
         return _definitions[id];
@@ -57,12 +54,8 @@ public:
         return *_shaderPrograms[id];
     }
 
-    [[nodiscard]] const PipelinesMap<VulkanGraphicsPipeline>& getGraphicsPipelines() const noexcept {
-        return _graphicsPipelines;
-    }
-
-    [[nodiscard]] const PipelinesMap<VulkanComputePipeline>& getComputePipelines() const noexcept {
-        return _computePipelines;
+    [[nodiscard]] const VulkanPipeline* getPipeline(const VulkanPipelineId id) const {
+        return id < _pipelines.size() ? _pipelines[id].get() : nullptr;
     }
 
 private:
@@ -72,6 +65,5 @@ private:
 
     std::vector<const VulkanShaderProgram*> _shaderPrograms{};
 
-    PipelinesMap<VulkanGraphicsPipeline> _graphicsPipelines{};
-    PipelinesMap<VulkanComputePipeline>  _computePipelines{};
+    std::vector<std::unique_ptr<VulkanPipeline>> _pipelines{};
 };

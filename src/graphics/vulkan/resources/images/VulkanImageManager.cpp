@@ -16,6 +16,7 @@ Expected<void> VulkanImageManager::create(
 }
 
 void VulkanImageManager::destroy() noexcept {
+
     for (const auto& image : _imageCache | std::views::values) {
         image->destroy();
     }
@@ -27,6 +28,7 @@ void VulkanImageManager::destroy() noexcept {
 }
 
 Expected<void> VulkanImageManager::loadImage(VulkanImage*& image, const Image* imageData) {
+
     if (!imageData) {
         return VK_FAIL("Failed to upload image: image is null.");
     }
@@ -111,6 +113,7 @@ Expected<void> VulkanImageManager::loadImages(
     vk::DeviceSize offset = 0;
 
     for (const Image* image : images) {
+
         if (!image) {
             return VK_FAIL("Failed to upload image: image is null.");
         }
@@ -148,6 +151,7 @@ Expected<void> VulkanImageManager::loadImages(
 }
 
 Expected<void> VulkanImageManager::loadBatchedImages(const std::vector<const Image*>& images) {
+
     if (images.empty()) return {};
 
     VulkanBuffer stagingBuffer;
@@ -166,6 +170,7 @@ Expected<void> VulkanImageManager::loadBatchedImages(const std::vector<const Ima
     std::size_t currentBatchSize = 0;
 
     for (const Image* image : images) {
+
         if (!image) {
             return VK_FAIL("Failed to batch image for upload: image is null.");
         }

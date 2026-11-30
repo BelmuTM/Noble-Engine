@@ -13,8 +13,6 @@
 struct VulkanRenderGraphBuilderContext {
     VulkanRenderGraph&          renderGraph;
 
-    const VulkanDevice&         device;
-
     VulkanFrameResources&       frameResources;
     VulkanGraphResourceManager& graphResources;
 
@@ -22,8 +20,6 @@ struct VulkanRenderGraphBuilderContext {
     VulkanRenderObjectManager&  renderObjectManager;
 
     VulkanDrawBatchBuilder&     drawBatchBuilder;
-
-    VulkanPipelineManager&      pipelineManager;
 };
 
 class VulkanRenderGraphBuilder {
@@ -38,7 +34,7 @@ public:
     VulkanRenderGraphBuilder(VulkanRenderGraphBuilder&&)            = delete;
     VulkanRenderGraphBuilder& operator=(VulkanRenderGraphBuilder&&) = delete;
 
-    [[nodiscard]] Expected<void> build();
+    [[nodiscard]] Expected<void> build() const;
 
     VulkanRenderGraphBuilder& addPass(const VulkanPassDescriptor& descriptor) {
         _passDescriptors.push_back(descriptor);
@@ -54,19 +50,7 @@ private:
         VulkanPass* pass, ResourceStates& resourceStates, vk::PipelineStageFlags2 shaderStages
     ) const;
 
-    [[nodiscard]] Expected<void> resolveDescriptorLayouts(
-        VulkanPipelineLayoutDescriptor&    pipelineLayoutDescriptor,
-        const VulkanPassDescriptorBinding* passDescriptorBinding
-    ) const;
-
-    Expected<void> linkPipelines(
-        VulkanPass* pass, const VulkanPassDescriptorBinding* binding
-    ) const;
-
     const VulkanRenderGraphBuilderContext _context;
 
     std::vector<VulkanPassDescriptor> _passDescriptors{};
-
-    // Placeholder descriptor layout for passes with no incoming data
-    vk::DescriptorSetLayout _emptyDescriptorLayout{};
 };

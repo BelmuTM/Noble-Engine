@@ -6,6 +6,8 @@
 
 #include "graphics/vulkan/core/VulkanDevice.h"
 
+#include "graphics/vulkan/pipeline/VulkanPipelineManager.h"
+
 #include "graphics/vulkan/rendergraph/nodes/VulkanPassBindings.h"
 #include "graphics/vulkan/rendergraph/nodes/VulkanPassDescriptor.h"
 #include "graphics/vulkan/rendergraph/resources/VulkanGraphResource.h"
@@ -60,6 +62,12 @@ public:
         return id < _resources.size() ? _resources[id].get() : nullptr;
     }
 
+    [[nodiscard]] const VulkanDescriptorManager& getDescriptorManager() const noexcept { return _descriptorManager; }
+
+    void setPassBindingMap(const VulkanPipelineManager::PassBindingMap& map) noexcept {
+        _bindingMap = map;
+    }
+
 private:
     struct Registration {
         VulkanGraphResourceDescriptor descriptor;
@@ -73,7 +81,7 @@ private:
         const VulkanDevice* device
     );
 
-    void bindDescriptors(const VulkanPassDescriptorBinding* binding);
+    void bindDescriptors(const VulkanPassDescriptorBinding* passBinding);
 
     void rebindDescriptors();
 
@@ -89,6 +97,10 @@ private:
     // Instances of the images that resources hold pointers of
     std::vector<std::unique_ptr<VulkanImage>> _resourceImages{};
 
+    VulkanDescriptorManager _descriptorManager{};
+
     // Per-pass descriptor bindings
     std::vector<std::unique_ptr<VulkanPassDescriptorBinding>> _passBindings{};
+
+    VulkanPipelineManager::PassBindingMap _bindingMap{};
 };

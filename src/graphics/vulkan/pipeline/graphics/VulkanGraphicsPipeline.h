@@ -7,36 +7,30 @@
 #include "graphics/vulkan/pipeline/VulkanPipeline.h"
 #include "graphics/vulkan/pipeline/graphics/VulkanGraphicsPipelineState.h"
 
+struct VulkanRenderTargetInfo {
+    std::vector<vk::Format> colorAttachmentFormats{};
+    vk::Format              depthAttachmentFormat = vk::Format::eUndefined;
+
+    bool operator==(const VulkanRenderTargetInfo&) const = default;
+};
+
 struct VulkanGraphicsPipelineDefinition {
     std::string name = "Undefined_Graphics_Pipeline";
 
     std::string programPath;
 
     VulkanGraphicsPipelineState state{};
+    VulkanRenderTargetInfo      target{};
 
     bool operator==(const VulkanGraphicsPipelineDefinition&) const = default;
-};
-
-struct VulkanGraphicsPipelineTarget {
-    VulkanPipelineLayoutDescriptor layout{};
-
-    std::vector<vk::Format> colorAttachmentFormats{};
-    vk::Format              depthAttachmentFormat = vk::Format::eUndefined;
-
-    bool depthWrite = true;
 };
 
 struct VulkanGraphicsPipelineDescriptor {
     std::vector<vk::PipelineShaderStageCreateInfo> shaderStages{};
 
-    VulkanGraphicsPipelineState state{};
-
+    VulkanGraphicsPipelineState    state{};
     VulkanPipelineLayoutDescriptor layout{};
-
-    std::vector<vk::Format> colorAttachmentFormats{};
-    vk::Format              depthAttachmentFormat = vk::Format::eUndefined;
-
-    bool depthWrite = true;
+    VulkanRenderTargetInfo         target{};
 };
 
 class VulkanGraphicsPipeline final : public VulkanPipeline {

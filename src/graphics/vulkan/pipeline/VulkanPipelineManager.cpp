@@ -1,10 +1,10 @@
 #include "VulkanPipelineManager.h"
 
-#include "common/HashUtils.h"
-
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
 #include <ranges>
+
+#include "graphics/vulkan/rendergraph/nodes/VulkanPassBindings.h"
 
 Expected<void> VulkanPipelineManager::create(const vk::Device& device) noexcept {
     _device = device;
@@ -16,17 +16,11 @@ void VulkanPipelineManager::destroy() noexcept {
 
     _definitions.clear();
 
-    for (const auto& graphicsPipeline : _graphicsPipelines | std::views::values) {
-        graphicsPipeline->destroy();
+    for (const auto& pipeline : _pipelines) {
+        if (pipeline) pipeline->destroy();
     }
 
-    _graphicsPipelines.clear();
-
-    for (const auto& computePipeline : _computePipelines | std::views::values) {
-        computePipeline->destroy();
-    }
-
-    _computePipelines.clear();
+    _pipelines.clear();
 
     _device = VK_NULL_HANDLE;
 }
@@ -54,77 +48,59 @@ Expected<void> VulkanPipelineManager::loadShaderPrograms(VulkanShaderProgramMana
     return {};
 }
 
-namespace {
+Expected<VulkanPipelineManager::PassBindingMap> VulkanPipelineManager::buildPassBindingMap() const {
 
-[[nodiscard]] std::size_t hashGraphicsPipeline(
-    const VulkanPipelineId id, const VulkanGraphicsPipelineTarget& target
-) {
-    std::size_t seed = 0;
+    PassBindingMap map;
 
-    HashUtils::combine(seed, id);
+    std::unordered_map<std::uint32_t, std::string> nameOfBinding;
 
-    for (const vk::Format format : target.colorAttachmentFormats) {
-        HashUtils::combine(seed, static_cast<std::uint32_t>(format));
+    for (const VulkanShaderProgram* program : _shaderPrograms) {
+
+        for (const auto& [name, info] : program->getDescriptorBindings()) {
+
+            const auto expected = VulkanPassDescriptorBindingsInfo::typeOf(info.binding);
+            if (!expected || *expected != info.type) {
+                return VK_FAIL("\"" + name + "\" is outside the pass layout or has the wrong descriptor type.");
+            }
+
+            const auto [nameIt, nameNew] = map.try_emplace(name, info.binding);
+            if (!nameNew && nameIt->second != info.binding) {
+                return VK_FAIL("\"" + name + "\" is declared at different bindings in different shaders.");
+            }
+
+            const auto [bindIt, bindNew] = nameOfBinding.try_emplace(info.binding, name);
+            if (!bindNew && bindIt->second != name) {
+                return VK_FAIL("Binding " + std::to_string(info.binding) + " has two names: \"" + bindIt->second + "\" and \"" + name + "\".");
+            }
+        }
     }
-
-    HashUtils::combine(seed, static_cast<std::uint32_t>(target.depthAttachmentFormat));
-    HashUtils::combine(seed, target.depthWrite);
-
-    for (const vk::DescriptorSetLayout layout : target.layout.descriptorLayouts) {
-        HashUtils::combine(seed, static_cast<VkDescriptorSetLayout>(layout));
-    }
-
-    return seed;
+    
+    return Expected(std::move(map));
 }
 
-}
+Expected<void> VulkanPipelineManager::createPipelines(std::span<const vk::DescriptorSetLayout> setLayouts) {
 
-Expected<const VulkanGraphicsPipeline*> VulkanPipelineManager::getOrCreate(
-    const VulkanPipelineId              id,
-    const VulkanGraphicsPipelineTarget& target
-) {
+    _pipelines.resize(_definitions.size());
 
-    const std::size_t pipelineHash = hashGraphicsPipeline(id, target);
+    for (VulkanPipelineId id = 0; id < _definitions.size(); ++id) {
 
-    const auto pipelineIt = _graphicsPipelines.find(pipelineHash);
+        const auto* definition = std::get_if<VulkanGraphicsPipelineDefinition>(&_definitions[id]);
+        if (!definition) continue;
 
-    if (pipelineIt != _graphicsPipelines.end()) {
-        const VulkanGraphicsPipeline* pipelinePtr = pipelineIt->second.get();
-        return Expected(pipelinePtr);
+        const VulkanShaderProgram& program = getProgram(id);
+
+        VulkanGraphicsPipelineDescriptor descriptor{};
+        descriptor.shaderStages                = program.getStages();
+        descriptor.state                       = definition->state;
+        descriptor.layout.descriptorLayouts    = {setLayouts.begin(), setLayouts.end()};
+        descriptor.layout.pushConstantRanges   = program.getPushConstants();
+        descriptor.target                      = definition->target;
+
+        auto pipeline = std::make_unique<VulkanGraphicsPipeline>();
+        TRY(pipeline->create(_device, descriptor));
+
+        _pipelines[id] = std::move(pipeline);
     }
 
-    const VulkanGraphicsPipelineDefinition* definition =
-        std::get_if<VulkanGraphicsPipelineDefinition>(&_definitions[id]);
-
-    if (!definition) {
-        return VK_FAIL("Failed to create graphics pipeline: provided pipeline ID is compute.");
-    }
-
-    auto [layout, colorAttachmentFormats, depthAttachmentFormat, depthWrite] = target;
-
-    const VulkanShaderProgram* shaderProgram = _shaderPrograms[id];
-
-    layout.pushConstantRanges = shaderProgram->getPushConstants();
-
-    const VulkanGraphicsPipelineDescriptor descriptor(
-        shaderProgram->getStages(),
-        definition->state,
-        layout,
-        colorAttachmentFormats,
-        depthAttachmentFormat,
-        depthWrite
-    );
-
-    auto [cachedPipeline, inserted] = _graphicsPipelines.emplace(
-        pipelineHash, std::make_unique<VulkanGraphicsPipeline>()
-    );
-
-    TRY_CATCH(
-        cachedPipeline->second->create(_device, descriptor),
-        _graphicsPipelines.erase(cachedPipeline)
-    );
-
-    const VulkanGraphicsPipeline* pipelinePtr = cachedPipeline->second.get();
-
-    return Expected(pipelinePtr);
+    return {};
 }

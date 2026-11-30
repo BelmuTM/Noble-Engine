@@ -14,6 +14,14 @@ Expected<void> VulkanGraphResourceManager::create(
     _device         = &device;
     _framesInFlight = framesInFlight;
 
+    // Create descriptor manager
+    TRY(_descriptorManager.create(
+        device.getLogicalDevice(),
+        VulkanPassDescriptorBindingsInfo::makeScheme(),
+        framesInFlight,
+        64
+    ));
+
     return {};
 }
 
@@ -31,10 +39,7 @@ void VulkanGraphResourceManager::destroy() noexcept {
 
     _resourceImages.clear();
 
-    for (const auto& passBinding : _passBindings) {
-        passBinding->manager.destroy();
-    }
-
+    _descriptorManager.destroy();
     _passBindings.clear();
 
     _device = nullptr;
@@ -133,27 +138,21 @@ Expected<void> VulkanGraphResourceManager::allocateResources(const vk::Extent2D 
 Expected<const VulkanPassDescriptorBinding*> VulkanGraphResourceManager::allocateDescriptors(
     const VulkanPassDescriptor& passDescriptor
 ) {
-
     auto passBinding = std::make_unique<VulkanPassDescriptorBinding>();
 
-    passBinding->sampledResources = passDescriptor.getSampledResources();
+    for (const auto& use : passDescriptor.resources) {
+        if (use.usage != VulkanGraphResourceUsage::SampledRead) continue;
 
-    if (passBinding->sampledResources.empty()) {
-        return Expected<const VulkanPassDescriptorBinding*>(nullptr);
+        const auto slot = _bindingMap.find(use.binding);
+
+        if (slot == _bindingMap.end()) {
+            return VK_FAIL("Pass \"" + passDescriptor.name + "\" binds \"" + use.binding + "\", which no loaded shader declares.");
+        }
+
+        passBinding->bindings.push_back({.resourceId = use.resourceId, .binding = slot->second});
     }
 
-    // Building the descriptor scheme for the resources read in this pass
-    VulkanDescriptorScheme scheme{};
-    scheme.reserve(passBinding->sampledResources.size());
-
-    for (std::size_t i = 0; i < passBinding->sampledResources.size(); i++) {
-        scheme.emplace_back(i, vk::DescriptorType::eCombinedImageSampler, vk::ShaderStageFlagBits::eFragment);
-    }
-
-    // Create a descriptor manager for this pass and allocate its descriptor sets
-    TRY(passBinding->manager.create(_device->getLogicalDevice(), scheme, _framesInFlight, 1));
-
-    TRY_ASSIGN(passBinding->sets, passBinding->manager.allocate());
+    TRY_ASSIGN(passBinding->sets, _descriptorManager.allocate());
 
     const VulkanPassDescriptorBinding* passBindingPtr = passBinding.get();
 
@@ -164,15 +163,15 @@ Expected<const VulkanPassDescriptorBinding*> VulkanGraphResourceManager::allocat
     return Expected(passBindingPtr);
 }
 
-void VulkanGraphResourceManager::bindDescriptors(const VulkanPassDescriptorBinding* binding) {
+void VulkanGraphResourceManager::bindDescriptors(const VulkanPassDescriptorBinding* passBinding) {
 
-    for (std::uint32_t i = 0; i < binding->sampledResources.size(); i++) {
+    for (const auto& [resourceId, binding] : passBinding->bindings) {
 
-        const VulkanGraphResource* resource = getResource(binding->sampledResources[i]);
+        const VulkanGraphResource* resource = getResource(resourceId);
         if (!resource || !resource->image) continue;
 
         // Bind resource for each frame in flight
-        binding->sets->updatePerFrameDescriptorSets(resource->image->getDescriptorInfo(i));
+        passBinding->sets->updatePerFrameDescriptorSets(resource->image->getDescriptorInfo(binding));
     }
 }
 

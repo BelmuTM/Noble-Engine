@@ -1,17 +1,19 @@
 #include "VulkanRecordContext.h"
 
-#include "graphics/vulkan/pipeline/VulkanPipeline.h"
+#include "graphics/vulkan/pipeline/VulkanPipelineManager.h"
+
 #include "graphics/vulkan/rendergraph/draw/VulkanDrawBatchBuilder.h"
 
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorSets.h"
 #include "graphics/vulkan/resources/materials/VulkanMaterial.h"
 
-void VulkanRecordContext::bindPipeline(const std::size_t slot) {
-    _boundPipeline = _pass.pipelines[slot];
+void VulkanRecordContext::bindPipeline(const VulkanPipelineId id) {
+    _boundPipeline = _frame.pipelineManager->getPipeline(id);
     _commandBuffer.bindPipeline(_boundPipeline->getBindPoint(), _boundPipeline->handle());
 }
 
 void VulkanRecordContext::bindGlobalDescriptors() const {
+
     _commandBuffer.bindDescriptorSets(
         _boundPipeline->getBindPoint(), _boundPipeline->getLayout(),
         BindingSlots::FrameData,
@@ -30,6 +32,7 @@ void VulkanRecordContext::bindPassDescriptors() const {
 }
 
 void VulkanRecordContext::bindMaterial(const VulkanMaterial* material) {
+    
     if (!material || material == _boundMaterial) return;
 
     _commandBuffer.bindDescriptorSets(

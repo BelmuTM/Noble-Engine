@@ -4,6 +4,7 @@
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
+class VulkanPipelineManager;
 class VulkanDrawBatchBuilder;
 
 struct VulkanFrameContext {
@@ -19,6 +20,8 @@ struct VulkanFrameContext {
     vk::QueryPool queryPool{};
 
     const vk::detail::DispatchLoaderDynamic* dispatchLoader = nullptr;
+
+    const VulkanPipelineManager* pipelineManager = nullptr;
 
     const VulkanDrawBatchBuilder* drawBatchBuilder = nullptr;
 };

@@ -1,15 +1,12 @@
 #pragma once
 
 #include "core/debug/ErrorHandling.h"
-#include "core/render/DrawList.h"
 
 #include "graphics/vulkan/rendergraph/resources/VulkanGraphResource.h"
 
 #include <functional>
 #include <string>
 #include <vector>
-
-#include "graphics/vulkan/pipeline/VulkanPipeline.h"
 
 class VulkanRecordContext;
 
@@ -19,36 +16,27 @@ struct VulkanPassDescriptor {
 
     std::vector<VulkanPassResourceUse> resources{};
 
-    std::vector<VulkanPipelineId> pipelines{};
-
     std::function<Expected<void>(VulkanRecordContext&)> record;
 
     explicit VulkanPassDescriptor(std::string _name) : name(std::move(_name)) {}
 
     VulkanPassDescriptor& resource(const VulkanPassResourceUse& use) {
-        resources.emplace_back(use);
-        return *this;
+        resources.emplace_back(use); return *this;
     }
 
-    VulkanPassDescriptor& pipeline(const VulkanPipelineId id) {
-        pipelines.push_back(id);
-        return *this;
+    VulkanPassDescriptor& colorAttachment(const VulkanGraphResourceId id) {
+        resources.emplace_back(id, "", VulkanGraphResourceUsage::ColorAttachment); return *this;
+    }
+
+    VulkanPassDescriptor& depthAttachment(const VulkanGraphResourceId id) {
+        resources.emplace_back(id, "", VulkanGraphResourceUsage::DepthAttachment); return *this;
+    }
+
+    VulkanPassDescriptor& sampledRead(const VulkanGraphResourceId id, const std::string& binding) {
+        resources.emplace_back(id, binding, VulkanGraphResourceUsage::SampledRead); return *this;
     }
 
     VulkanPassDescriptor& execute(const std::function<Expected<void>(VulkanRecordContext&)>& recordFunction) {
-        record = recordFunction;
-        return *this;
-    }
-
-    [[nodiscard]] std::vector<VulkanGraphResourceId> getSampledResources() const {
-        std::vector<VulkanGraphResourceId> resourceIds{};
-
-        for (const auto& use : resources) {
-            if (use.usage == VulkanGraphResourceUsage::SampledRead) {
-                resourceIds.push_back(use.resourceId);
-            }
-        }
-
-        return resourceIds;
+        record = recordFunction; return *this;
     }
 };

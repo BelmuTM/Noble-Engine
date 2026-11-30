@@ -94,7 +94,6 @@ Expected<void> VulkanRenderGraph::executePass(
 ) {
 
     VulkanPassBindings passBindings(
-        pass.getPipelines(),
         pass.getDescriptorSets()
     );
 

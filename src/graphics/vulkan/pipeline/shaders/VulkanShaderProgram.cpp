@@ -1,5 +1,7 @@
 #include "VulkanShaderProgram.h"
 
+#include "core/render/BindingSlots.h"
+
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
 #include <filesystem>
@@ -108,11 +110,37 @@ Expected<void> VulkanShaderProgram::reflectShaderResources(
         return VK_FAIL("Failed to reflect SPIR-V shaders: invalid shader bytecode.");
     }
 
+    // Descriptors
+
+    uint32_t descriptorSetCount = 0;
+    result = spvReflectEnumerateDescriptorSets(&module, &descriptorSetCount, nullptr);
+    assert(result == SPV_REFLECT_RESULT_SUCCESS);
+
+    std::vector<SpvReflectDescriptorSet*> descriptorSets(descriptorSetCount);
+    result = spvReflectEnumerateDescriptorSets(&module, &descriptorSetCount, descriptorSets.data());
+    assert(result == SPV_REFLECT_RESULT_SUCCESS);
+
+    for (const SpvReflectDescriptorSet* descriptorSet : descriptorSets) {
+
+        if (descriptorSet->set != BindingSlots::PassData) continue;
+
+        for (std::uint32_t i = 0; i < descriptorSet->binding_count; i++) {
+
+            const SpvReflectDescriptorBinding* binding = descriptorSet->bindings[i];
+
+            _descriptorBindings.emplace(binding->name, DescriptorBindingInfo{
+                .binding = binding->binding,
+                .type    = static_cast<vk::DescriptorType>(binding->descriptor_type)
+            });
+        }
+    }
+
     // Push constants
 
     std::uint32_t pushConstantCount = 0;
     result = spvReflectEnumeratePushConstantBlocks(&module, &pushConstantCount, nullptr);
     assert(result == SPV_REFLECT_RESULT_SUCCESS);
+
     std::vector<SpvReflectBlockVariable*> pushConstants(pushConstantCount);
     result = spvReflectEnumeratePushConstantBlocks(&module, &pushConstantCount, pushConstants.data());
     assert(result == SPV_REFLECT_RESULT_SUCCESS);
