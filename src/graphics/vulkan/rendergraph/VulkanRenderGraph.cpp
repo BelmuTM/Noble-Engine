@@ -3,6 +3,7 @@
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
 #include "graphics/vulkan/rendergraph/record/VulkanRecordContext.h"
+#include "graphics/vulkan/resources/images/VulkanImageBarrier.h"
 
 Expected<void> VulkanRenderGraph::create() noexcept {
     return {};
@@ -31,10 +32,12 @@ namespace {
 void recordTransitions(
     const vk::CommandBuffer commandBuffer, const VulkanPass::TransitionsVector& transitions
 ) {
+    if (transitions.empty()) return;
+
     std::vector<vk::ImageMemoryBarrier2> barriers{};
     barriers.reserve(transitions.size());
 
-    for (const auto& [resource, src, dst] : transitions) {
+    for (const auto& [resource, srcState, dstState] : transitions) {
 
         const VulkanImage* resourceImage = resource->resolveImage();
         if (!resourceImage) continue;
@@ -48,27 +51,14 @@ void recordTransitions(
             .setBaseArrayLayer(0)
             .setLayerCount(vk::RemainingArrayLayers);
 
-        barriers.emplace_back(
-            vk::ImageMemoryBarrier2{}
-                .setSrcStageMask(src.stages)
-                .setSrcAccessMask(src.access)
-                .setDstStageMask(dst.stages)
-                .setDstAccessMask(dst.access)
-                .setOldLayout(src.layout)
-                .setNewLayout(dst.layout)
-                .setSrcQueueFamilyIndex(vk::QueueFamilyIgnored)
-                .setDstQueueFamilyIndex(vk::QueueFamilyIgnored)
-                .setImage(resourceImage->handle())
-                .setSubresourceRange(subresourceRange)
+        barriers.push_back(
+            VulkanImageBarrier::makeImageBarrier(resourceImage->handle(), subresourceRange, srcState, dstState)
         );
     }
 
     if (barriers.empty()) return;
 
-    vk::DependencyInfo dependencyInfo{};
-    dependencyInfo.setImageMemoryBarriers(barriers);
-
-    commandBuffer.pipelineBarrier2(dependencyInfo);
+    VulkanImageBarrier::executeImageBarriers(commandBuffer, barriers);
 }
 
 [[nodiscard]] vk::RenderingAttachmentInfo makeAttachmentInfo(
@@ -78,7 +68,7 @@ void recordTransitions(
 
     return vk::RenderingAttachmentInfo{}
         .setImageView(resource.resolveImage()->getImageView())
-        .setImageLayout(VulkanGraphResourceState::stateForUsage(use.usage, {}).layout)
+        .setImageLayout(VulkanGraphResource::stateForUsage(use.usage, {}).layout)
         .setLoadOp(loadOp)
         .setStoreOp(storeOp)
         .setClearValue(resource.descriptor.clearValue);

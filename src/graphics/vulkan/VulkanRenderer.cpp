@@ -37,7 +37,7 @@ Expected<void> VulkanRenderer::init(
     TRY(createVulkanEntity(&storageBufferManager, device, _framesInFlight));
 
     TRY(createVulkanEntity(&graphResources, device, _framesInFlight));
-    TRY(createVulkanEntity(&frameResources, device, imageManager, uniformBufferManager, _framesInFlight));
+    TRY(createVulkanEntity(&frameResources, device, uniformBufferManager, _framesInFlight));
 
     TRY(createVulkanEntity(&materialManager, device, imageManager, _framesInFlight));
 

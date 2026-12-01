@@ -1,9 +1,7 @@
 #pragma once
 
 #include "graphics/vulkan/resources/images/VulkanImage.h"
-
-#include <functional>
-#include <utility>
+#include "graphics/vulkan/resources/images/VulkanImageState.h"
 
 using VulkanGraphResourceId = std::uint32_t;
 
@@ -105,29 +103,8 @@ struct VulkanGraphResource {
         imageResolver = std::move(_imageResolver);
         return *this;
     }
-};
 
-struct VulkanGraphResourceState {
-    vk::ImageLayout         layout = vk::ImageLayout::eUndefined;
-    vk::PipelineStageFlags2 stages = vk::PipelineStageFlagBits2::eAllCommands;
-    vk::AccessFlags2        access = vk::AccessFlagBits2::eMemoryRead | vk::AccessFlagBits2::eMemoryWrite;
-
-    [[nodiscard]] static constexpr bool isWriteAccess(const vk::AccessFlags2 access) noexcept {
-        using Access = vk::AccessFlagBits2;
-        constexpr vk::AccessFlags2 writeMask =
-            Access::eColorAttachmentWrite |
-            Access::eDepthStencilAttachmentWrite |
-            Access::eShaderStorageWrite |
-            Access::eShaderWrite |
-            Access::eTransferWrite;
-        return static_cast<bool>(access & writeMask);
-    }
-
-    [[nodiscard]] bool needsBarrierTo(const VulkanGraphResourceState& nextState) const noexcept {
-        return layout != nextState.layout || isWriteAccess(access) || isWriteAccess(nextState.access);
-    }
-
-    [[nodiscard]] static VulkanGraphResourceState stateForUsage(
+    [[nodiscard]] static VulkanImageState stateForUsage(
         const VulkanGraphResourceUsage usage, const vk::PipelineStageFlags2 shaderStages
     ) {
         using Usage  = VulkanGraphResourceUsage;

@@ -10,6 +10,7 @@ Expected<void> VulkanStorageBufferManager::create(
 }
 
 void VulkanStorageBufferManager::destroy() noexcept {
+
     for (const auto& storageBuffer : _storageBuffers) {
         storageBuffer->destroy();
     }
@@ -20,6 +21,7 @@ void VulkanStorageBufferManager::destroy() noexcept {
 }
 
 Expected<VulkanStorageBuffer*> VulkanStorageBufferManager::allocateBuffer(const vk::DeviceSize size) {
+
     _storageBuffers.push_back(std::make_unique<VulkanStorageBuffer>());
 
     TRY(_storageBuffers.back()->create(*_device, _framesInFlight, size));

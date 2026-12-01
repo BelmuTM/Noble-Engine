@@ -2,7 +2,7 @@
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
-#include "VulkanImageLayoutTransitions.h"
+#include "VulkanImageBarrier.h"
 
 void VulkanImage::destroy() noexcept {
     if (!_device) return;
@@ -29,32 +29,39 @@ void VulkanImage::destroy() noexcept {
 
 Expected<void> VulkanImage::transitionLayout(
     const vk::CommandBuffer commandBuffer,
-    const vk::ImageLayout   oldLayout,
-    const vk::ImageLayout   newLayout,
+    const VulkanImageState& srcState,
+    const VulkanImageState& dstState,
     const std::uint32_t     mipLevels
 ) const {
-    TRY(VulkanImageLayoutTransitions::transitionImageLayout(
-        commandBuffer,
-        _image,
-        _aspectFlags,
-        oldLayout,
-        newLayout,
-        mipLevels
-    ));
+
+    vk::ImageSubresourceRange subresourceRange{};
+    subresourceRange
+        .setAspectMask(_aspectFlags)
+        .setBaseMipLevel(0)
+        .setLevelCount(mipLevels)
+        .setBaseArrayLayer(0)
+        .setLayerCount(1);
+
+    vk::ImageMemoryBarrier2 barrier = VulkanImageBarrier::makeImageBarrier(
+        _image, subresourceRange, srcState, dstState
+    );
+
+    VulkanImageBarrier::executeImageBarriers(commandBuffer, {barrier});
 
     return {};
 }
 
 Expected<void> VulkanImage::transitionLayout(
     const VulkanCommandManager* commandManager,
-    const vk::ImageLayout       oldLayout,
-    const vk::ImageLayout       newLayout,
+    const VulkanImageState&     srcState,
+    const VulkanImageState&     dstState,
     const std::uint32_t         mipLevels
 ) const {
+
     vk::CommandBuffer commandBuffer{};
     TRY(commandManager->beginSingleTimeCommands(commandBuffer));
 
-    TRY(transitionLayout(commandBuffer, oldLayout, newLayout, mipLevels));
+    TRY(transitionLayout(commandBuffer, srcState, dstState, mipLevels));
 
     TRY(commandManager->endSingleTimeCommands(commandBuffer));
 
@@ -165,6 +172,7 @@ void VulkanImage::copyBufferToImage(
     const vk::Buffer&       buffer,
     const vk::DeviceSize    offset
 ) const {
+
     vk::BufferImageCopy2 copyRegion{};
     copyRegion
         .setBufferOffset(offset)
@@ -205,35 +213,19 @@ void VulkanImage::generateMipmaps(
     for (std::uint32_t i = 1; i < mipLevels; i++) {
         // Transition level i - 1 to eTransferSrcOptimal
         // Waits for level i - 1 to be filled from previous vkCmdBlitImage
-        vk::ImageSubresourceRange subresourceRange{};
-        subresourceRange
+        vk::ImageSubresourceRange mipLevelRange{};
+        mipLevelRange
             .setAspectMask(vk::ImageAspectFlagBits::eColor)
             .setBaseMipLevel(i - 1)
             .setLevelCount(1)
             .setBaseArrayLayer(0)
             .setLayerCount(1);
 
-        auto oldLayout = vk::ImageLayout::eTransferDstOptimal;
-        auto newLayout = vk::ImageLayout::eTransferSrcOptimal;
+        vk::ImageMemoryBarrier2 barrierPreBlit = VulkanImageBarrier::makeImageBarrier(
+            _image, mipLevelRange, VulkanImageStates::TransferDst, VulkanImageStates::TransferSrc
+        );
 
-        auto transition = VulkanImageLayoutTransitions::getLayoutTransition(oldLayout, newLayout);
-        vk::ImageMemoryBarrier2 barrierPreBlit{};
-        barrierPreBlit
-            .setSrcStageMask(transition->srcStage)
-            .setSrcAccessMask(transition->srcAccessMask)
-            .setDstStageMask(transition->dstStage)
-            .setDstAccessMask(transition->dstAccessMask)
-            .setOldLayout(oldLayout)
-            .setNewLayout(newLayout)
-            .setSrcQueueFamilyIndex(vk::QueueFamilyIgnored)
-            .setDstQueueFamilyIndex(vk::QueueFamilyIgnored)
-            .setImage(_image)
-            .setSubresourceRange(subresourceRange);
-
-        vk::DependencyInfo dependencyInfoPreBlit{};
-        dependencyInfoPreBlit.setImageMemoryBarriers({barrierPreBlit});
-
-        commandBuffer.pipelineBarrier2(dependencyInfoPreBlit);
+        VulkanImageBarrier::executeImageBarriers(commandBuffer, {barrierPreBlit});
 
         // Specify the source/destination regions targeted by the blit operation
         vk::ArrayWrapper1D<vk::Offset3D, 2> srcOffsets, dstOffsets;
@@ -262,60 +254,28 @@ void VulkanImage::generateMipmaps(
 
         // Transition level i - 1 to eShaderReadOnlyOptimal
         // Waits for the current vkCmdBlitImage to finish
-        oldLayout = vk::ImageLayout::eTransferSrcOptimal;
-        newLayout = vk::ImageLayout::eShaderReadOnlyOptimal;
+        vk::ImageMemoryBarrier2 barrierPostBlit = VulkanImageBarrier::makeImageBarrier(
+            _image, mipLevelRange, VulkanImageStates::TransferSrc, VulkanImageStates::ShaderRead()
+        );
 
-        transition = VulkanImageLayoutTransitions::getLayoutTransition(oldLayout, newLayout);
-        vk::ImageMemoryBarrier2 barrierPostBlit{};
-        barrierPostBlit
-            .setSrcStageMask(transition->srcStage)
-            .setSrcAccessMask(transition->srcAccessMask)
-            .setDstStageMask(transition->dstStage)
-            .setDstAccessMask(transition->dstAccessMask)
-            .setOldLayout(oldLayout)
-            .setNewLayout(newLayout)
-            .setSrcQueueFamilyIndex(vk::QueueFamilyIgnored)
-            .setDstQueueFamilyIndex(vk::QueueFamilyIgnored)
-            .setImage(_image)
-            .setSubresourceRange(subresourceRange);
-
-        vk::DependencyInfo dependencyInfoPostBlit{};
-        dependencyInfoPostBlit.setImageMemoryBarriers({barrierPostBlit});
-
-        commandBuffer.pipelineBarrier2(dependencyInfoPostBlit);
+        VulkanImageBarrier::executeImageBarriers(commandBuffer, {barrierPostBlit});
     }
 
     // Transition last mip level to eShaderReadOnlyOptimal
     // The loop didn’t handle this, since the last mip level is never blitted from
-    vk::ImageSubresourceRange subresourceRange{};
-    subresourceRange
+    vk::ImageSubresourceRange lastMipLevelRange{};
+    lastMipLevelRange
         .setAspectMask(vk::ImageAspectFlagBits::eColor)
         .setBaseMipLevel(mipLevels - 1)
         .setLevelCount(1)
         .setBaseArrayLayer(0)
         .setLayerCount(1);
 
-    auto oldLayout = vk::ImageLayout::eTransferDstOptimal;
-    auto newLayout = vk::ImageLayout::eShaderReadOnlyOptimal;
+    vk::ImageMemoryBarrier2 barrierLastMipLevel = VulkanImageBarrier::makeImageBarrier(
+        _image, lastMipLevelRange, VulkanImageStates::TransferDst, VulkanImageStates::ShaderRead()
+    );
 
-    auto transition = VulkanImageLayoutTransitions::getLayoutTransition(oldLayout, newLayout);
-    vk::ImageMemoryBarrier2 barrier{};
-    barrier
-        .setSrcStageMask(transition->srcStage)
-        .setSrcAccessMask(transition->srcAccessMask)
-        .setDstStageMask(transition->dstStage)
-        .setDstAccessMask(transition->dstAccessMask)
-        .setOldLayout(oldLayout)
-        .setNewLayout(newLayout)
-        .setSrcQueueFamilyIndex(vk::QueueFamilyIgnored)
-        .setDstQueueFamilyIndex(vk::QueueFamilyIgnored)
-        .setImage(_image)
-        .setSubresourceRange(subresourceRange);
-
-    vk::DependencyInfo dependencyInfo{};
-    dependencyInfo.setImageMemoryBarriers({barrier});
-
-    commandBuffer.pipelineBarrier2(dependencyInfo);
+    VulkanImageBarrier::executeImageBarriers(commandBuffer, {barrierLastMipLevel});
 }
 
 Expected<void> VulkanImage::createFromBuffer(
@@ -331,19 +291,24 @@ Expected<void> VulkanImage::createFromBuffer(
 
     _device = device;
 
-    _format         = format;
-    _extent         = extent;
-    _aspectFlags    = vk::ImageAspectFlagBits::eColor;
-    _descriptorType = vk::DescriptorType::eCombinedImageSampler;
+    _format      = format;
+    _extent      = extent;
+    _aspectFlags = vk::ImageAspectFlagBits::eColor;
 
     _usageFlags = vk::ImageUsageFlagBits::eTransferDst | vk::ImageUsageFlagBits::eSampled;
+
     if (hasMipmaps) {
         _usageFlags |= vk::ImageUsageFlagBits::eTransferSrc;
     }
 
     TRY(createImage(vk::ImageType::e2D, format, extent, mipLevels, _usageFlags, VMA_MEMORY_USAGE_GPU_ONLY, device));
 
-    TRY(transitionLayout(commandBuffer, vk::ImageLayout::eUndefined, vk::ImageLayout::eTransferDstOptimal, mipLevels));
+    TRY(transitionLayout(
+        commandBuffer,
+        VulkanImageStates::Undefined,
+        VulkanImageStates::TransferDst,
+        mipLevels
+    ));
 
     copyBufferToImage(commandBuffer, buffer.handle(), bufferOffset);
 
@@ -354,8 +319,8 @@ Expected<void> VulkanImage::createFromBuffer(
     } else {
         TRY(transitionLayout(
             commandBuffer,
-            vk::ImageLayout::eTransferDstOptimal,
-            vk::ImageLayout::eShaderReadOnlyOptimal,
+            VulkanImageStates::TransferDst,
+            VulkanImageStates::ShaderRead(),
             mipLevels
         ));
     }

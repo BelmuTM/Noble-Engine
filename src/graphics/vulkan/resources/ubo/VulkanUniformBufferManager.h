@@ -19,21 +19,12 @@ public:
 
     void destroy() noexcept;
 
-    template<typename UniformBufferType>
-    [[nodiscard]] Expected<UniformBufferType*> allocateBuffer() {
-        _uniformBuffers.push_back(std::make_unique<UniformBufferType>());
-
-        TRY(_uniformBuffers.back()->create(*_device, _framesInFlight));
-
-        return Expected<UniformBufferType*>(
-            static_cast<UniformBufferType*>(_uniformBuffers.back().get())
-        );
-    }
+    [[nodiscard]] Expected<VulkanUniformBuffer*> allocateBuffer(vk::DeviceSize size);
 
 private:
     const VulkanDevice* _device = nullptr;
 
     std::uint32_t _framesInFlight = 0;
 
-    std::vector<std::unique_ptr<VulkanUniformBufferBase>> _uniformBuffers{};
+    std::vector<std::unique_ptr<VulkanUniformBuffer>> _uniformBuffers{};
 };

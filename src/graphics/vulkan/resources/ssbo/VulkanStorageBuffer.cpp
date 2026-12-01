@@ -17,6 +17,7 @@ Expected<void> VulkanStorageBuffer::create(
 }
 
 void VulkanStorageBuffer::destroy() noexcept {
+
     for (auto& storageBuffer : _storageBuffers) {
         storageBuffer.destroy();
     }
@@ -27,6 +28,7 @@ void VulkanStorageBuffer::destroy() noexcept {
 }
 
 Expected<void> VulkanStorageBuffer::createStorageBuffers() {
+
     if (!_device) {
         return VK_FAIL("Failed to create storage buffers: device is null.");
     }

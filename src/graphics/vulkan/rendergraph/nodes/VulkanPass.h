@@ -5,13 +5,14 @@
 #include "graphics/vulkan/rendergraph/resources/VulkanGraphResource.h"
 
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorSets.h"
+#include "graphics/vulkan/resources/images/VulkanImageState.h"
 
 #include <vector>
 
 struct VulkanPassTransition {
-    VulkanGraphResource*     resource = nullptr;
-    VulkanGraphResourceState src{};
-    VulkanGraphResourceState dst{};
+    VulkanGraphResource* resource = nullptr;
+    VulkanImageState     srcState{};
+    VulkanImageState     dstState{};
 };
 
 // Mutable, describes the pass state (data subject to hot reloading)

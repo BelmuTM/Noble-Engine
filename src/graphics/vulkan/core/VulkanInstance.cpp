@@ -69,6 +69,7 @@ std::vector<const char*> VulkanInstance::getRequiredExtensions() {
 }
 
 Expected<void> VulkanInstance::createInstance() {
+
     constexpr VkApplicationInfo applicationInfo{
         .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
         .pApplicationName   = "Noble Engine",
@@ -185,6 +186,7 @@ vk::Bool32 VulkanInstance::debugCallback(
 }
 
 Expected<void> VulkanInstance::setupDebugMessenger() {
+
     constexpr vk::DebugUtilsMessageSeverityFlagsEXT severityFlags(
         vk::DebugUtilsMessageSeverityFlagBitsEXT::eVerbose | vk::DebugUtilsMessageSeverityFlagBitsEXT::eInfo |
         vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning | vk::DebugUtilsMessageSeverityFlagBitsEXT::eError);

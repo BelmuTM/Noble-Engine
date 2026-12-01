@@ -92,8 +92,7 @@ Expected<void> VulkanGraphResourceManager::createResourceImage(
         .setFormat(format)
         .setExtent(extent3D)
         .setUsageFlags(usageFlags)
-        .setAspectFlags(aspectFlags)
-        .setDescriptorType(vk::DescriptorType::eCombinedImageSampler);
+        .setAspectFlags(aspectFlags);
 
     TRY(resourceImage.createImage(
         vk::ImageType::e2D, format, extent3D, 1, usageFlags, VMA_MEMORY_USAGE_GPU_ONLY, device
@@ -171,7 +170,11 @@ void VulkanGraphResourceManager::bindDescriptors(const VulkanPassDescriptorBindi
         if (!resource || !resource->image) continue;
 
         // Bind resource for each frame in flight
-        passBinding->sets->updatePerFrameDescriptorSets(resource->image->getDescriptorInfo(binding));
+        passBinding->sets->updatePerFrameDescriptorSets(
+            VulkanDescriptorInfo::makeCombinedImageSamplerInfo(
+                *resource->image, vk::ImageLayout::eShaderReadOnlyOptimal, binding
+            )
+        );
     }
 }
 

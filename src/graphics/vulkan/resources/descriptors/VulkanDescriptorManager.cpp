@@ -23,6 +23,7 @@ Expected<void> VulkanDescriptorManager::create(
 }
 
 void VulkanDescriptorManager::destroy() noexcept {
+
     if (_descriptorPool && _device) {
         _device.destroyDescriptorPool(_descriptorPool);
         _descriptorPool = VK_NULL_HANDLE;
@@ -52,6 +53,7 @@ Expected<void> VulkanDescriptorManager::allocateSets(
     std::vector<vk::DescriptorSet>&      descriptorSets,
     const vk::DescriptorSetAllocateInfo& descriptorSetInfo
 ) const {
+
     if (!_device) {
         return VK_FAIL("Failed to allocate descriptor sets: device is null.");
     }
@@ -68,22 +70,41 @@ void VulkanDescriptorManager::updateSets(const vk::WriteDescriptorSet& descripto
 }
 
 void VulkanDescriptorManager::buildDescriptorScheme(const VulkanDescriptorScheme& descriptorScheme) {
+
     _bindings.reserve(descriptorScheme.size());
     _poolSizes.reserve(descriptorScheme.size());
 
-    for (const auto& [binding, type, stageFlags, count] : descriptorScheme) {
+    for (const auto& [binding, type, stageFlags, count, bindingFlags] : descriptorScheme) {
+
         _bindings.emplace_back(binding, type, count, stageFlags, nullptr);
         _poolSizes.emplace_back(type, count * _setCount);
+
+        _bindingFlags.push_back(bindingFlags);
+
+        _hasBindingFlags |= static_cast<bool>(bindingFlags);
+        _updateAfterBind |= static_cast<bool>(bindingFlags & vk::DescriptorBindingFlagBits::eUpdateAfterBind);
     }
 }
 
 Expected<void> VulkanDescriptorManager::createSetLayout() {
+
     if (!_device) {
         return VK_FAIL("Failed to create descriptor set layout: device is null.");
     }
 
+    vk::DescriptorSetLayoutBindingFlagsCreateInfo flagsInfo{};
+    flagsInfo.setBindingFlags(_bindingFlags);
+
     vk::DescriptorSetLayoutCreateInfo descriptorSetLayoutInfo{};
     descriptorSetLayoutInfo.setBindings(_bindings);
+
+    if (_hasBindingFlags) {
+        descriptorSetLayoutInfo.setPNext(&flagsInfo);
+    }
+
+    if (_updateAfterBind) {
+        descriptorSetLayoutInfo.setFlags(vk::DescriptorSetLayoutCreateFlagBits::eUpdateAfterBindPool);
+    }
 
     VK_CREATE(_descriptorSetLayout, _device.createDescriptorSetLayout(descriptorSetLayoutInfo));
 
@@ -91,13 +112,20 @@ Expected<void> VulkanDescriptorManager::createSetLayout() {
 }
 
 Expected<void> VulkanDescriptorManager::createPool() {
+
     if (!_device) {
         return VK_FAIL("Failed to create descriptor pool: device is null.");
     }
 
+    vk::DescriptorPoolCreateFlags poolFlags = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet;
+
+    if (_updateAfterBind) {
+        poolFlags |= vk::DescriptorPoolCreateFlagBits::eUpdateAfterBind;
+    }
+
     vk::DescriptorPoolCreateInfo descriptorPoolInfo{};
     descriptorPoolInfo
-        .setFlags(vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet)
+        .setFlags(poolFlags)
         .setMaxSets(_setCount)
         .setPoolSizes(_poolSizes);
 

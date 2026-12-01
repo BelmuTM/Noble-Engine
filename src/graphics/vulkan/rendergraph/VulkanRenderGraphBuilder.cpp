@@ -45,7 +45,7 @@ Expected<void> VulkanRenderGraphBuilder::scheduleTransitions(
     VulkanPass* pass, ResourceStates& resourceStates, const vk::PipelineStageFlags2 shaderStages
 ) const {
 
-    const auto presentState = VulkanGraphResourceState::stateForUsage(VulkanGraphResourceUsage::Present, {});
+    const auto presentState = VulkanGraphResource::stateForUsage(VulkanGraphResourceUsage::Present, {});
 
     std::unordered_set<VulkanGraphResourceId> usedInPass{};
 
@@ -71,16 +71,16 @@ Expected<void> VulkanRenderGraphBuilder::scheduleTransitions(
             return VK_FAIL("Read-only depth attachment \"" + resource->descriptor.name + "\" must declare loadOp = Load.");
         }
 
-        const auto nextState    = VulkanGraphResourceState::stateForUsage(usage, shaderStages);
+        const auto nextState    = VulkanGraphResource::stateForUsage(usage, shaderStages);
         auto&      currentState = resourceStates.try_emplace(resource).first->second;
 
         if (currentState.needsBarrierTo(nextState)) {
-            pass->addEntryTransition({.resource = resource, .src = currentState, .dst = nextState});
+            pass->addEntryTransition({.resource = resource, .srcState = currentState, .dstState = nextState});
         }
 
         // Swapchain images go back to the present layout at the end of every pass that uses them
         if (resource->descriptor.type == VulkanGraphResourceType::SwapchainOutput) {
-            pass->addExitTransition({.resource = resource, .src = nextState, .dst = presentState});
+            pass->addExitTransition({.resource = resource, .srcState = nextState, .dstState = presentState});
             currentState = presentState;
 
         } else {

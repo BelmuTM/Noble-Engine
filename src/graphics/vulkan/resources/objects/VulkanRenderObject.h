@@ -1,6 +1,5 @@
 #pragma once
 
-#include "common/Utility.h"
 #include "core/debug/ErrorHandling.h"
 
 #include "graphics/vulkan/resources/meshes/VulkanRenderMesh.h"

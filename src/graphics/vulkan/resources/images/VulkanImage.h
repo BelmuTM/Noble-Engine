@@ -6,10 +6,11 @@
 
 #include "graphics/vulkan/core/VulkanCommandManager.h"
 #include "graphics/vulkan/core/VulkanDevice.h"
-#include "graphics/vulkan/core/memory/VulkanBuffer.h"
-#include "graphics/vulkan/resources/descriptors/VulkanDescriptorInfo.h"
 
 #include "graphics/vulkan/core/memory/VmaUsage.h"
+#include "graphics/vulkan/core/memory/VulkanBuffer.h"
+
+class VulkanImageState;
 
 class VulkanImage {
 public:
@@ -25,16 +26,16 @@ public:
     void destroy() noexcept;
 
     [[nodiscard]] Expected<void> transitionLayout(
-        vk::CommandBuffer commandBuffer,
-        vk::ImageLayout   oldLayout,
-        vk::ImageLayout   newLayout,
-        std::uint32_t     mipLevels = 1
+        vk::CommandBuffer       commandBuffer,
+        const VulkanImageState& srcState,
+        const VulkanImageState& dstState,
+        std::uint32_t           mipLevels
     ) const;
 
     [[nodiscard]] Expected<void> transitionLayout(
         const VulkanCommandManager* commandManager,
-        vk::ImageLayout             oldLayout,
-        vk::ImageLayout             newLayout,
+        const VulkanImageState&     srcState,
+        const VulkanImageState&     dstState,
         std::uint32_t               mipLevels = 1
     ) const;
 
@@ -98,14 +99,6 @@ public:
             || format == vk::Format::eD32SfloatS8Uint;
     }
 
-    [[nodiscard]] VulkanDescriptorInfo getDescriptorInfo(const std::uint32_t binding) const noexcept {
-        return {
-            .type      = _descriptorType,
-            .imageInfo = {_sampler, _imageView, vk::ImageLayout::eShaderReadOnlyOptimal},
-            .binding   = binding
-        };
-    }
-
     [[nodiscard]] vk::Image handle() const noexcept { return _image; }
     [[nodiscard]] vk::ImageView getImageView() const noexcept { return _imageView; }
     [[nodiscard]] vk::Sampler getSampler() const noexcept { return _sampler; }
@@ -124,9 +117,6 @@ public:
         _aspectFlags = aspectFlags; return *this;
     }
     VulkanImage& setExtent(const vk::Extent3D extent) noexcept { _extent = extent; return *this; }
-    VulkanImage& setDescriptorType(const vk::DescriptorType descriptorType) noexcept {
-        _descriptorType = descriptorType; return *this;
-    }
 
 private:
     const VulkanDevice* _device = nullptr;
@@ -142,6 +132,4 @@ private:
 
     vk::ImageUsageFlags  _usageFlags  = vk::ImageUsageFlagBits::eColorAttachment;
     vk::ImageAspectFlags _aspectFlags = vk::ImageAspectFlagBits::eColor;
-
-    vk::DescriptorType _descriptorType = vk::DescriptorType::eCombinedImageSampler;
 };

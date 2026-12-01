@@ -5,6 +5,7 @@
 #include "graphics/vulkan/common/VulkanHeader.h"
 
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorInfo.h"
+#include "graphics/vulkan/resources/descriptors/VulkanDescriptorScheme.h"
 
 class VulkanDescriptorSets;
 
@@ -57,6 +58,11 @@ private:
 
     std::vector<vk::DescriptorSetLayoutBinding> _bindings{};
     std::vector<vk::DescriptorPoolSize>         _poolSizes{};
+
+    std::vector<vk::DescriptorBindingFlags> _bindingFlags{};
+
+    bool _hasBindingFlags = false;
+    bool _updateAfterBind = false;
 
     vk::DescriptorSetLayout _descriptorSetLayout{};
     vk::DescriptorPool      _descriptorPool{};

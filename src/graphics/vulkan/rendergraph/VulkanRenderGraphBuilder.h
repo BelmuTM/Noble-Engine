@@ -42,7 +42,7 @@ public:
     }
 
 private:
-    using ResourceStates = std::unordered_map<VulkanGraphResource*, VulkanGraphResourceState>;
+    using ResourceStates = std::unordered_map<VulkanGraphResource*, VulkanImageState>;
 
     [[nodiscard]] Expected<VulkanPass*> allocatePass(const VulkanPassDescriptor& descriptor) const;
 

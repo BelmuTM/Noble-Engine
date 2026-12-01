@@ -2,14 +2,14 @@
 
 #include "core/debug/ErrorHandling.h"
 
+#include "core/render/FrameUniforms.h"
+
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorManager.h"
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorSets.h"
 
 #include "graphics/vulkan/resources/images/VulkanImageManager.h"
 
 #include "graphics/vulkan/resources/ubo/VulkanUniformBufferManager.h"
-
-#include "VulkanFrameUniformBuffer.h"
 
 class VulkanFrameResources {
 public:
@@ -24,7 +24,6 @@ public:
 
     [[nodiscard]] Expected<void> create(
         const VulkanDevice&         device,
-        const VulkanImageManager&   imageManager,
         VulkanUniformBufferManager& uniformBufferManager,
         std::uint32_t               framesInFlight
     ) noexcept;
@@ -47,8 +46,7 @@ public:
     [[nodiscard]] const VulkanDescriptorSets* getDescriptorSets() const noexcept { return _frameUBODescriptors; }
 
 private:
-    const VulkanDevice*       _device       = nullptr;
-    const VulkanImageManager* _imageManager = nullptr;
+    const VulkanDevice* _device = nullptr;
 
     std::uint32_t _framesInFlight = 0;
     std::uint32_t _frameIndex     = 0;
@@ -56,6 +54,6 @@ private:
 
     VulkanDescriptorManager _descriptorManager{};
 
-    VulkanFrameUniformBuffer* _frameUBO            = nullptr;
-    VulkanDescriptorSets*     _frameUBODescriptors = nullptr;
+    VulkanUniformBuffer*  _frameUBO            = nullptr;
+    VulkanDescriptorSets* _frameUBODescriptors = nullptr;
 };

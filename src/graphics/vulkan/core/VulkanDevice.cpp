@@ -67,6 +67,7 @@ void VulkanDevice::destroy() noexcept {
 }
 
 bool VulkanDevice::isPhysicalDeviceSuitable(const vk::PhysicalDevice device) {
+
     const vk::PhysicalDeviceProperties2& deviceProperties = device.getProperties2();
 
     // Eliminate current candidate device if critical conditions aren't met
@@ -93,6 +94,7 @@ bool VulkanDevice::isPhysicalDeviceSuitable(const vk::PhysicalDevice device) {
 }
 
 Expected<void> VulkanDevice::pickPhysicalDevice() {
+
     const auto availableDevices = VK_EXPECT(_instance.enumeratePhysicalDevices());
     TRY(availableDevices);
 
@@ -231,16 +233,19 @@ Expected<void> VulkanDevice::createLogicalDevice(const QueueFamilyIndices queueF
         );
     }
 
-    auto deviceFeatures = vk::PhysicalDeviceFeatures()
+    vk::PhysicalDeviceFeatures deviceFeatures{};
+    deviceFeatures
         .setFillModeNonSolid(vk::True)
         .setWideLines(vk::True)
         .setSamplerAnisotropy(vk::True)
         .setPipelineStatisticsQuery(vk::True);
 
-    auto deviceFeatures_1_1 = vk::PhysicalDeviceVulkan11Features()
+    vk::PhysicalDeviceVulkan11Features deviceFeatures_1_1{};
+    deviceFeatures_1_1
         .setShaderDrawParameters(vk::True);
 
-    auto deviceFeatures_1_2 = vk::PhysicalDeviceVulkan12Features()
+    vk::PhysicalDeviceVulkan12Features deviceFeatures_1_2{};
+    deviceFeatures_1_2
         .setPNext(&deviceFeatures_1_1)
         // Buffer device addresses
         .setBufferDeviceAddress(vk::True)
@@ -253,19 +258,23 @@ Expected<void> VulkanDevice::createLogicalDevice(const QueueFamilyIndices queueF
         .setDescriptorBindingStorageBufferUpdateAfterBind(vk::True)
         .setDescriptorBindingSampledImageUpdateAfterBind(vk::True)
         .setDescriptorBindingStorageImageUpdateAfterBind(vk::True)
+        .setDescriptorBindingUpdateUnusedWhilePending(vk::True)
         // Timeline semaphores
         .setTimelineSemaphore(vk::True);
 
-    auto deviceFeatures_1_3 = vk::PhysicalDeviceVulkan13Features()
+    vk::PhysicalDeviceVulkan13Features deviceFeatures_1_3{};
+    deviceFeatures_1_3
         .setPNext(&deviceFeatures_1_2)
         .setSynchronization2(vk::True)
         .setDynamicRendering(vk::True);
 
-    auto deviceDynamicRenderingFeatures = vk::PhysicalDeviceDynamicRenderingUnusedAttachmentsFeaturesEXT()
+    vk::PhysicalDeviceDynamicRenderingUnusedAttachmentsFeaturesEXT deviceDynamicRenderingFeatures{};
+    deviceDynamicRenderingFeatures
         .setPNext(&deviceFeatures_1_3)
         .setDynamicRenderingUnusedAttachments(vk::True);
 
-    auto deviceInfo = vk::DeviceCreateInfo()
+    vk::DeviceCreateInfo deviceInfo{};
+    deviceInfo
         .setPNext(deviceDynamicRenderingFeatures)
         .setQueueCreateInfos(queueCreateInfos)
         .setPEnabledExtensionNames(deviceExtensions)
@@ -300,6 +309,7 @@ Expected<void> VulkanDevice::createLogicalDevice(const QueueFamilyIndices queueF
 }
 
 Expected<void> VulkanDevice::createAllocator() {
+
     const VmaAllocatorCreateInfo allocatorInfo{
         .flags            = VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT,
         .physicalDevice   = _physicalDevice,
@@ -314,8 +324,8 @@ Expected<void> VulkanDevice::createAllocator() {
 }
 
 Expected<void> VulkanDevice::createQueryPool() {
-    vk::QueryPoolCreateInfo queryPoolInfo{};
-    queryPoolInfo
+
+    constexpr auto queryPoolInfo = vk::QueryPoolCreateInfo()
         .setQueryType(vk::QueryType::ePipelineStatistics)
         .setQueryCount(1)
         .setPipelineStatistics(vk::QueryPipelineStatisticFlagBits::eInputAssemblyPrimitives);

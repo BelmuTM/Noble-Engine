@@ -1,5 +1,7 @@
 #include "VulkanRenderObject.h"
 
+#include "common/Utility.h"
+
 Expected<void> VulkanRenderObject::create(
     const std::uint32_t    objectIndex,
     Object*                sourceObject,

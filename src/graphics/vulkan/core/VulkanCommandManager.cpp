@@ -25,6 +25,7 @@ void VulkanCommandManager::destroy() noexcept {
 }
 
 Expected<void> VulkanCommandManager::createCommandPool() {
+
     vk::CommandPoolCreateInfo commandPoolInfo{};
     commandPoolInfo
         .setFlags(vk::CommandPoolCreateFlagBits::eResetCommandBuffer)

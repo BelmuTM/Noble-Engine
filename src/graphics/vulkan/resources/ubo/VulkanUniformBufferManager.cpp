@@ -10,6 +10,7 @@ Expected<void> VulkanUniformBufferManager::create(
 }
 
 void VulkanUniformBufferManager::destroy() noexcept {
+
     for (const auto& uniformBuffer : _uniformBuffers) {
         uniformBuffer->destroy();
     }
@@ -17,4 +18,13 @@ void VulkanUniformBufferManager::destroy() noexcept {
     _uniformBuffers.clear();
 
     _device = nullptr;
+}
+
+Expected<VulkanUniformBuffer*> VulkanUniformBufferManager::allocateBuffer(const vk::DeviceSize size) {
+
+    _uniformBuffers.push_back(std::make_unique<VulkanUniformBuffer>());
+
+    TRY(_uniformBuffers.back()->create(*_device, _framesInFlight, size));
+
+    return Expected(_uniformBuffers.back().get());
 }

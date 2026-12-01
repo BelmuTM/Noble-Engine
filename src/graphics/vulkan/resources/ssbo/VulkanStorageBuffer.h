@@ -6,7 +6,6 @@
 
 #include "graphics/vulkan/core/VulkanDevice.h"
 #include "graphics/vulkan/core/memory/VulkanBuffer.h"
-#include "graphics/vulkan/resources/descriptors/VulkanDescriptorInfo.h"
 
 class VulkanStorageBuffer {
 public:
@@ -58,25 +57,22 @@ public:
         _storageBuffers[frameIndex].updateArrayMemory(container.data(), container.size(), offset);
     }
 
-    [[nodiscard]] VulkanDescriptorInfo getDescriptorInfo(
-        const std::uint32_t binding, const std::uint32_t frameIndex
-    ) const noexcept {
-        return {
-            .type       = vk::DescriptorType::eStorageBuffer,
-            .bufferInfo = {_storageBuffers[frameIndex].handle(), 0, getBufferSize()},
-            .binding    = binding
-        };
+    [[nodiscard]] vk::DeviceSize getBufferSize() const noexcept {
+        return VulkanBuffer::align(
+            _bufferSize,
+            _device->getLimits().minStorageBufferOffsetAlignment
+        );
     }
 
     [[nodiscard]]       std::vector<VulkanBuffer>& getBuffers()       noexcept { return _storageBuffers; }
     [[nodiscard]] const std::vector<VulkanBuffer>& getBuffers() const noexcept { return _storageBuffers; }
 
+    [[nodiscard]] const VulkanBuffer& getBuffer(const std::uint32_t frameIndex) const noexcept {
+        return _storageBuffers[frameIndex];
+    }
+
 protected:
     Expected<void> createStorageBuffers();
-
-    [[nodiscard]] vk::DeviceSize getBufferSize() const noexcept {
-        return VulkanBuffer::align(_bufferSize, _device->getLimits().minStorageBufferOffsetAlignment);
-    }
 
     const VulkanDevice* _device = nullptr;
 
