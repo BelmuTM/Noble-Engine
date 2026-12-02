@@ -89,7 +89,7 @@ Expected<void> VulkanDrawBatchBuilder::build(
         }
 
         // Key sorting
-        std::ranges::sort(_entries, [](const Entry& first, const Entry& second) {
+        std::ranges::sort(_entries, [](const DrawEntry& first, const DrawEntry& second) {
             return first.key != second.key ? first.key < second.key : first.objectIndex < second.objectIndex;
         });
 

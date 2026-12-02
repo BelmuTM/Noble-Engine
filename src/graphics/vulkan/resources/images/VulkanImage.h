@@ -57,12 +57,6 @@ public:
         const VulkanDevice*  device
     );
 
-    [[nodiscard]] Expected<void> createSampler(
-        vk::Filter             filter,
-        vk::SamplerAddressMode addressMode,
-        const VulkanDevice*    device
-    );
-
     void copyBufferToImage(
         vk::CommandBuffer commandBuffer,
         const vk::Buffer& buffer,
@@ -101,7 +95,6 @@ public:
 
     [[nodiscard]] vk::Image handle() const noexcept { return _image; }
     [[nodiscard]] vk::ImageView getImageView() const noexcept { return _imageView; }
-    [[nodiscard]] vk::Sampler getSampler() const noexcept { return _sampler; }
     [[nodiscard]] vk::Format getFormat() const noexcept { return _format; }
     [[nodiscard]] vk::Extent3D getExtent() const noexcept { return _extent; }
     [[nodiscard]] vk::ImageUsageFlags getUsageFlags() const noexcept { return _usageFlags; }
@@ -123,7 +116,6 @@ private:
 
     vk::Image     _image{};
     vk::ImageView _imageView{};
-    vk::Sampler   _sampler{};
 
     VmaAllocation _allocation = VK_NULL_HANDLE;
 

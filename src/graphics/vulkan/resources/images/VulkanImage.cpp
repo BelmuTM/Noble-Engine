@@ -7,16 +7,10 @@
 void VulkanImage::destroy() noexcept {
     if (!_device) return;
 
-    const vk::Device&   logicalDevice = _device->getLogicalDevice();
-    const VmaAllocator& allocator     = _device->getAllocator();
-
-    if (_sampler) {
-        logicalDevice.destroySampler(_sampler);
-        _sampler = VK_NULL_HANDLE;
-    }
+    const VmaAllocator& allocator = _device->getAllocator();
 
     if (_imageView) {
-        logicalDevice.destroyImageView(_imageView);
+        _device->getLogicalDevice().destroyImageView(_imageView);
         _imageView = VK_NULL_HANDLE;
     }
 
@@ -132,37 +126,6 @@ Expected<void> VulkanImage::createImageView(
         .setSubresourceRange(subresourceRange);
 
     VK_CREATE(_imageView, logicalDevice.createImageView(imageViewInfo));
-
-    return {};
-}
-
-Expected<void> VulkanImage::createSampler(
-    const vk::Filter             filter,
-    const vk::SamplerAddressMode addressMode,
-    const VulkanDevice*          device
-) {
-    const vk::Device&         logicalDevice  = device->getLogicalDevice();
-    const vk::PhysicalDevice& physicalDevice = device->getPhysicalDevice();
-
-    vk::SamplerCreateInfo samplerInfo{};
-    samplerInfo
-        .setMagFilter(filter)
-        .setMinFilter(filter)
-        .setMipmapMode(vk::SamplerMipmapMode::eLinear)
-        .setAddressModeU(addressMode)
-        .setAddressModeV(addressMode)
-        .setAddressModeW(addressMode)
-        .setMipLodBias(0.0f)
-        .setAnisotropyEnable(vk::True)
-        .setMaxAnisotropy(physicalDevice.getProperties().limits.maxSamplerAnisotropy)
-        .setCompareEnable(vk::False)
-        .setCompareOp(vk::CompareOp::eAlways)
-        .setMinLod(0.0f)
-        .setMaxLod(vk::LodClampNone)
-        .setBorderColor(vk::BorderColor::eIntOpaqueBlack)
-        .setUnnormalizedCoordinates(vk::False);
-
-    VK_CREATE(_sampler, logicalDevice.createSampler(samplerInfo));
 
     return {};
 }
@@ -326,8 +289,6 @@ Expected<void> VulkanImage::createFromBuffer(
     }
 
     TRY(createImageView(vk::ImageViewType::e2D, format, _aspectFlags, mipLevels, device));
-
-    TRY(createSampler(vk::Filter::eLinear, vk::SamplerAddressMode::eRepeat, device));
 
     return {};
 }

@@ -75,15 +75,15 @@ private:
         VulkanDrawCommandsVector batches;
     };
 
-    struct Entry {
+    struct DrawEntry {
         std::uint64_t key = 0;
         std::uint32_t objectIndex = 0;
 
         VulkanRenderMesh renderMesh{};
     };
 
-    std::vector<DrawList> _drawLists{};
-    std::vector<Entry>    _entries{};
+    std::vector<DrawList>  _drawLists{};
+    std::vector<DrawEntry> _entries{};
 
     std::vector<std::uint32_t> _indirection{};
 

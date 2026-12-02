@@ -23,6 +23,8 @@ Expected<void> VulkanFrameResources::create(
 void VulkanFrameResources::destroy() noexcept {
     _descriptorManager.destroy();
 
+    _frameUBO->destroy();
+
     _device = nullptr;
 }
 

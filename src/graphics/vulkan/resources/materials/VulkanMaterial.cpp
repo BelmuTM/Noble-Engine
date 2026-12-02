@@ -3,6 +3,7 @@
 Expected<void> VulkanMaterial::create(
     const Material&          sourceMaterial,
     VulkanImageManager*      imageManager,
+    VulkanSamplerManager*    samplerManager,
     VulkanDescriptorManager& descriptorManager
 ) {
     _sourceMaterial = sourceMaterial;
@@ -10,10 +11,15 @@ Expected<void> VulkanMaterial::create(
     // Load all textures
     TRY(loadTextures(imageManager));
 
+    // Fetch / create texture sampler
+    TRY_ASSIGN(_samplerId, samplerManager->getOrCreate({
+        .anisotropy = true
+    }));
+
     // Allocate descriptor sets
     TRY_ASSIGN(_descriptorSets, descriptorManager.allocate());
 
-    bindDescriptorSets();
+    bindDescriptorSets(samplerManager->getSampler(_samplerId));
 
     return {};
 }
@@ -44,7 +50,7 @@ Expected<void> VulkanMaterial::loadTextures(VulkanImageManager* imageManager) {
     return {};
 }
 
-void VulkanMaterial::bindDescriptorSets() const {
+void VulkanMaterial::bindDescriptorSets(const vk::Sampler sampler) const {
 
     for (std::size_t i = 0; i < _textureMap.textures.size(); i++) {
 
@@ -52,7 +58,10 @@ void VulkanMaterial::bindDescriptorSets() const {
 
             _descriptorSets->updatePerFrameDescriptorSets(
                 VulkanDescriptorInfo::makeCombinedImageSamplerInfo(
-                    *_textureMap.textures[i], vk::ImageLayout::eShaderReadOnlyOptimal, static_cast<std::uint32_t>(i)
+                    *_textureMap.textures[i],
+                    vk::ImageLayout::eShaderReadOnlyOptimal,
+                    sampler,
+                    static_cast<std::uint32_t>(i)
                 )
             );
         }

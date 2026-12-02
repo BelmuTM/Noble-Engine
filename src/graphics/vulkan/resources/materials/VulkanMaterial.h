@@ -2,12 +2,14 @@
 
 #include "core/debug/ErrorHandling.h"
 
+#include "core/resources/models/Material.h"
+
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorSets.h"
 
 #include "graphics/vulkan/resources/images/VulkanImage.h"
 #include "graphics/vulkan/resources/images/VulkanImageManager.h"
 
-#include "core/resources/models/Material.h"
+#include "graphics/vulkan/resources/samplers/VulkanSamplerManager.h"
 
 struct VulkanMaterialTextures {
     std::array<VulkanImage*, static_cast<std::size_t>(TextureType::Count)> textures{};
@@ -21,10 +23,11 @@ public:
     Expected<void> create(
         const Material&          sourceMaterial,
         VulkanImageManager*      imageManager,
+        VulkanSamplerManager*    samplerManager,
         VulkanDescriptorManager& descriptorManager
     );
 
-    void bindDescriptorSets() const;
+    void bindDescriptorSets(vk::Sampler sampler) const;
 
     [[nodiscard]] std::uint32_t getId() const noexcept { return _id; }
     void setId(const std::uint32_t id) noexcept { _id = id; }
@@ -56,6 +59,8 @@ private:
     Material _sourceMaterial{};
 
     VulkanMaterialTextures _textureMap{};
+
+    VulkanSamplerId _samplerId = 0;
 
     VulkanDescriptorSets* _descriptorSets = nullptr;
 };

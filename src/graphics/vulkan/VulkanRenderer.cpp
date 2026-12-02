@@ -32,14 +32,15 @@ Expected<void> VulkanRenderer::init(
     TRY(createVulkanEntity(&commandManager, device, _framesInFlight));
     TRY(createVulkanEntity(&meshManager, device, commandManager));
     TRY(createVulkanEntity(&imageManager, device, commandManager));
+    TRY(createVulkanEntity(&samplerManager, device));
 
     TRY(createVulkanEntity(&uniformBufferManager, device, _framesInFlight));
     TRY(createVulkanEntity(&storageBufferManager, device, _framesInFlight));
 
-    TRY(createVulkanEntity(&graphResources, device, _framesInFlight));
+    TRY(createVulkanEntity(&graphResources, device, samplerManager, _framesInFlight));
     TRY(createVulkanEntity(&frameResources, device, uniformBufferManager, _framesInFlight));
 
-    TRY(createVulkanEntity(&materialManager, device, imageManager, _framesInFlight));
+    TRY(createVulkanEntity(&materialManager, device, imageManager, samplerManager, _framesInFlight));
 
     TRY(createVulkanEntity(&renderObjectManager,
         VulkanRenderObjectCreateContext(

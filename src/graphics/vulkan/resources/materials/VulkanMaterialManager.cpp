@@ -3,11 +3,13 @@
 #include <ranges>
 
 Expected<void> VulkanMaterialManager::create(
-    const VulkanDevice& device,
-    VulkanImageManager& imageManager,
-    const std::uint32_t framesInFlight
+    const VulkanDevice&   device,
+    VulkanImageManager&   imageManager,
+    VulkanSamplerManager& samplerManager,
+    const std::uint32_t   framesInFlight
 ) noexcept {
-    _imageManager = &imageManager;
+    _imageManager   = &imageManager;
+    _samplerManager = &samplerManager;
 
     TRY(_descriptorManager.create(device.getLogicalDevice(), getDescriptorScheme(), framesInFlight, MAX_MATERIALS));
 
@@ -30,7 +32,7 @@ Expected<VulkanMaterial*> VulkanMaterialManager::getOrCreateMaterial(const Mater
     if (inserted) {
 
         TRY_CATCH(
-            cachedMaterial->second->create(sourceMaterial, _imageManager, _descriptorManager),
+            cachedMaterial->second->create(sourceMaterial, _imageManager, _samplerManager, _descriptorManager),
             _materials.erase(cachedMaterial)
         );
 

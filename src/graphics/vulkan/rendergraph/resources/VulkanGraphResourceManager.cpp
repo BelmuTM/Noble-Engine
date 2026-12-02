@@ -8,11 +8,18 @@
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorSets.h"
 
 Expected<void> VulkanGraphResourceManager::create(
-    const VulkanDevice& device,
-    const std::uint32_t framesInFlight
+    const VulkanDevice&   device,
+    VulkanSamplerManager& samplerManager,
+    const std::uint32_t   framesInFlight
 ) noexcept {
     _device         = &device;
+    _samplerManager = &samplerManager;
     _framesInFlight = framesInFlight;
+
+    VulkanSamplerId samplerId;
+    TRY_ASSIGN(samplerId, samplerManager.getOrCreate({}));
+
+    _sampler = samplerManager.getSampler(samplerId);
 
     // Create descriptor manager
     TRY(_descriptorManager.create(
@@ -100,8 +107,6 @@ Expected<void> VulkanGraphResourceManager::createResourceImage(
 
     TRY(resourceImage.createImageView(vk::ImageViewType::e2D, format, aspectFlags, 1, device));
 
-    TRY(resourceImage.createSampler(vk::Filter::eLinear, vk::SamplerAddressMode::eClampToEdge, device));
-
     return {};
 }
 
@@ -172,7 +177,10 @@ void VulkanGraphResourceManager::bindDescriptors(const VulkanPassDescriptorBindi
         // Bind resource for each frame in flight
         passBinding->sets->updatePerFrameDescriptorSets(
             VulkanDescriptorInfo::makeCombinedImageSamplerInfo(
-                *resource->image, vk::ImageLayout::eShaderReadOnlyOptimal, binding
+                *resource->image,
+                vk::ImageLayout::eShaderReadOnlyOptimal,
+                _sampler,
+                binding
             )
         );
     }

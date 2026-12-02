@@ -15,6 +15,7 @@
 #include "graphics/vulkan/resources/materials/VulkanMaterialManager.h"
 #include "graphics/vulkan/resources/meshes/VulkanMeshManager.h"
 #include "graphics/vulkan/resources/objects/VulkanRenderObjectManager.h"
+#include "graphics/vulkan/resources/samplers/VulkanSamplerManager.h"
 
 #include "graphics/vulkan/resources/ssbo/VulkanStorageBufferManager.h"
 #include "graphics/vulkan/resources/ubo/VulkanUniformBufferManager.h"
@@ -55,9 +56,13 @@ private:
     VulkanContext context{};
 
     VulkanSwapchainManager swapchainManager{};
+
     VulkanCommandManager   commandManager{};
+
     VulkanMeshManager      meshManager{};
+
     VulkanImageManager     imageManager{};
+    VulkanSamplerManager   samplerManager{};
 
     VulkanStorageBufferManager storageBufferManager{};
     VulkanUniformBufferManager uniformBufferManager{};

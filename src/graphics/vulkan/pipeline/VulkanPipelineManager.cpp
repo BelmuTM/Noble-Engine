@@ -39,7 +39,7 @@ Expected<void> VulkanPipelineManager::loadShaderPrograms(VulkanShaderProgramMana
         Expected<const VulkanShaderProgram*> shaderProgram = shaderProgramManager.load(path);
 
         if (shaderProgram.failed()) {
-            return VK_FAIL("Failed to load program \"" + path + "\" for pipeline " + std::to_string(id));
+            return VK_FAIL("Failed to load program \"" + path + "\" for pipeline " + std::to_string(id) + ".");
         }
 
         _shaderPrograms[id] = shaderProgram.value();

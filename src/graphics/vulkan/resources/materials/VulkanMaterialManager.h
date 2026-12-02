@@ -3,7 +3,9 @@
 #include "core/debug/ErrorHandling.h"
 
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorManager.h"
+#include "graphics/vulkan/resources/images/VulkanImageManager.h"
 #include "graphics/vulkan/resources/materials/VulkanMaterial.h"
+#include "graphics/vulkan/resources/samplers/VulkanSamplerManager.h"
 
 #include "core/resources/AssetManager.h"
 
@@ -21,9 +23,10 @@ public:
     VulkanMaterialManager& operator=(VulkanMaterialManager&&) = delete;
 
     [[nodiscard]] Expected<void> create(
-        const VulkanDevice& device,
-        VulkanImageManager& imageManager,
-        std::uint32_t       framesInFlight
+        const VulkanDevice&   device,
+        VulkanImageManager&   imageManager,
+        VulkanSamplerManager& samplerManager,
+        std::uint32_t         framesInFlight
     ) noexcept;
 
     void destroy() noexcept;
@@ -55,7 +58,8 @@ public:
     [[nodiscard]] const VulkanDescriptorManager& getDescriptorManager() const noexcept { return _descriptorManager; }
 
 private:
-    VulkanImageManager* _imageManager = nullptr;
+    VulkanImageManager*   _imageManager   = nullptr;
+    VulkanSamplerManager* _samplerManager = nullptr;
 
     VulkanDescriptorManager _descriptorManager{};
 

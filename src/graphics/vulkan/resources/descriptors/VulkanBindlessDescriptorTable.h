@@ -12,20 +12,20 @@
 using VulkanBindlessDescriptorIndex = std::uint32_t;
 
 enum class VulkanBindlessDescriptorBinding : std::uint8_t {
-    SampledImage = 0,
-    Sampler      = 1,
+    Sampler      = 0,
+    SampledImage = 1,
     StorageImage = 2,
     Count
 };
 
 class VulkanBindlessDescriptorTable {
 public:
-    static constexpr std::uint32_t BINDING_SAMPLED_IMAGES = 0;
-    static constexpr std::uint32_t BINDING_SAMPLERS       = 1;
+    static constexpr std::uint32_t BINDING_SAMPLERS       = 0;
+    static constexpr std::uint32_t BINDING_SAMPLED_IMAGES = 1;
     static constexpr std::uint32_t BINDING_STORAGE_IMAGES = 2;
 
+    static constexpr std::uint32_t MAX_SAMPLERS       = 2048;
     static constexpr std::uint32_t MAX_SAMPLED_IMAGES = 2048;
-    static constexpr std::uint32_t MAX_SAMPLERS       = 16;
     static constexpr std::uint32_t MAX_STORAGE_IMAGES = 2048;
 
     VulkanBindlessDescriptorTable()  = default;
@@ -56,8 +56,8 @@ public:
                              | vk::DescriptorBindingFlagBits::eUpdateUnusedWhilePending;
 
         return VulkanDescriptorScheme{
-            {BINDING_SAMPLED_IMAGES, vk::DescriptorType::eSampledImage, vk::ShaderStageFlagBits::eAll, MAX_SAMPLED_IMAGES, flags},
             {BINDING_SAMPLERS      , vk::DescriptorType::eSampler,      vk::ShaderStageFlagBits::eAll, MAX_SAMPLERS,       flags},
+            {BINDING_SAMPLED_IMAGES, vk::DescriptorType::eSampledImage, vk::ShaderStageFlagBits::eAll, MAX_SAMPLED_IMAGES, flags},
             {BINDING_STORAGE_IMAGES, vk::DescriptorType::eStorageImage, vk::ShaderStageFlagBits::eAll, MAX_STORAGE_IMAGES, flags},
         };
     }
@@ -69,11 +69,11 @@ private:
     static constexpr std::size_t BINDING_COUNT = static_cast<std::size_t>(VulkanBindlessDescriptorBinding::Count);
 
     static constexpr std::array<std::uint32_t, BINDING_COUNT> CAPACITIES{
-        MAX_SAMPLED_IMAGES, MAX_SAMPLERS, MAX_STORAGE_IMAGES
+        MAX_SAMPLERS, MAX_SAMPLED_IMAGES, MAX_STORAGE_IMAGES
     };
 
     static constexpr std::array<vk::DescriptorType, BINDING_COUNT> TYPES{
-        vk::DescriptorType::eSampledImage, vk::DescriptorType::eSampler, vk::DescriptorType::eStorageImage
+        vk::DescriptorType::eSampler, vk::DescriptorType::eSampledImage, vk::DescriptorType::eStorageImage
     };
 
     VulkanDescriptorManager _descriptorManager{};

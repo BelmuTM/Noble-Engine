@@ -15,9 +15,11 @@
 #include <memory>
 #include <vector>
 
+#include "graphics/vulkan/resources/samplers/VulkanSamplerManager.h"
+
 class VulkanGraphResourceManager {
 public:
-    using ResourcesMap = std::vector<std::unique_ptr<VulkanGraphResource>>;
+    using ResourcesVector = std::vector<std::unique_ptr<VulkanGraphResource>>;
 
     VulkanGraphResourceManager()  = default;
     ~VulkanGraphResourceManager() = default;
@@ -28,7 +30,11 @@ public:
     VulkanGraphResourceManager(VulkanGraphResourceManager&&)            = delete;
     VulkanGraphResourceManager& operator=(VulkanGraphResourceManager&&) = delete;
 
-    [[nodiscard]] Expected<void> create(const VulkanDevice& device, std::uint32_t framesInFlight) noexcept;
+    [[nodiscard]] Expected<void> create(
+        const VulkanDevice&   device,
+        VulkanSamplerManager& samplerManager,
+        std::uint32_t         framesInFlight
+    ) noexcept;
 
     void destroy() noexcept;
 
@@ -52,7 +58,7 @@ public:
         const VulkanPassDescriptor& passDescriptor
     );
 
-    [[nodiscard]] const ResourcesMap& getResources() const noexcept { return _resources; }
+    [[nodiscard]] const ResourcesVector& getResources() const noexcept { return _resources; }
 
     [[nodiscard]] VulkanGraphResource* getResource(const VulkanGraphResourceId id) noexcept {
         return id < _resources.size() ? _resources[id].get() : nullptr;
@@ -87,15 +93,19 @@ private:
 
     const VulkanDevice* _device = nullptr;
 
+    VulkanSamplerManager* _samplerManager = nullptr;
+
     std::uint32_t _framesInFlight = 0;
 
     std::vector<Registration> _registrations{};
 
     // Global resources cache
-    ResourcesMap _resources{};
+    ResourcesVector _resources{};
 
     // Instances of the images that resources hold pointers of
     std::vector<std::unique_ptr<VulkanImage>> _resourceImages{};
+
+    vk::Sampler _sampler{};
 
     VulkanDescriptorManager _descriptorManager{};
 

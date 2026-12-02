@@ -14,11 +14,21 @@ struct VulkanDescriptorInfo {
     std::uint32_t            arrayElement = 0;
 
     [[nodiscard]] static VulkanDescriptorInfo makeCombinedImageSamplerInfo(
-        const VulkanImage& image, vk::ImageLayout imageLayout, const std::uint32_t _binding
+        const VulkanImage& image, vk::ImageLayout imageLayout, vk::Sampler sampler, const std::uint32_t _binding
     ) {
         return VulkanDescriptorInfo {
             .type      = vk::DescriptorType::eCombinedImageSampler,
-            .imageInfo = {image.getSampler(), image.getImageView(), imageLayout},
+            .imageInfo = {sampler, image.getImageView(), imageLayout},
+            .binding   = _binding
+        };
+    }
+
+    [[nodiscard]] static VulkanDescriptorInfo makeSamplerInfo(
+        vk::Sampler sampler, const std::uint32_t _binding
+    ) {
+        return VulkanDescriptorInfo {
+            .type      = vk::DescriptorType::eSampler,
+            .imageInfo = {sampler, vk::ImageView{}, vk::ImageLayout{}},
             .binding   = _binding
         };
     }
@@ -28,7 +38,7 @@ struct VulkanDescriptorInfo {
     ) {
         return VulkanDescriptorInfo {
             .type      = vk::DescriptorType::eSampledImage,
-            .imageInfo = {{}, image.getImageView(), imageLayout},
+            .imageInfo = {vk::Sampler{}, image.getImageView(), imageLayout},
             .binding   = _binding
         };
     }
@@ -38,7 +48,7 @@ struct VulkanDescriptorInfo {
     ) {
         return VulkanDescriptorInfo {
             .type      = vk::DescriptorType::eStorageImage,
-            .imageInfo = {{}, image.getImageView(), vk::ImageLayout::eGeneral},
+            .imageInfo = {vk::Sampler{}, image.getImageView(), vk::ImageLayout::eGeneral},
             .binding   = _binding
         };
     }
