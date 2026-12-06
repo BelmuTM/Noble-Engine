@@ -20,6 +20,8 @@
 #include "graphics/vulkan/resources/ssbo/VulkanStorageBufferManager.h"
 #include "graphics/vulkan/resources/ubo/VulkanUniformBufferManager.h"
 
+#include "graphics/vulkan/resources/descriptors/VulkanBindlessDescriptorTable.h"
+
 #include "graphics/vulkan/pipeline/VulkanPipelineManager.h"
 #include "graphics/vulkan/pipeline/shaders/VulkanShaderProgramManager.h"
 
@@ -66,6 +68,8 @@ private:
 
     VulkanStorageBufferManager storageBufferManager{};
     VulkanUniformBufferManager uniformBufferManager{};
+
+    VulkanBindlessDescriptorTable descriptorTable{};
 
     VulkanFrameResources       frameResources{};
     VulkanGraphResourceManager graphResources{};

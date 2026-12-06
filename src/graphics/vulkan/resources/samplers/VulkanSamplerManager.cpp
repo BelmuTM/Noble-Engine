@@ -2,15 +2,15 @@
 
 Expected<void> VulkanSamplerManager::create(const VulkanDevice& device) noexcept {
     _device          = device.getLogicalDevice();
-    _maxSamplerCount = device.getPhysicalDevice().getProperties().limits.maxSamplerAllocationCount;
-    _maxAnisotropy   = device.getPhysicalDevice().getProperties().limits.maxSamplerAnisotropy;
+    _maxSamplerCount = device.getLimits().maxSamplerAllocationCount;
+    _maxAnisotropy   = device.getLimits().maxSamplerAnisotropy;
 
     return {};
 }
 
 void VulkanSamplerManager::destroy() noexcept {
 
-    for (const auto& [descriptor, sampler] : _entries) {
+    for (const auto& [info, sampler] : _entries) {
         _device.destroySampler(sampler);
     }
 
@@ -19,10 +19,10 @@ void VulkanSamplerManager::destroy() noexcept {
     _device = VK_NULL_HANDLE;
 }
 
-Expected<VulkanSamplerId> VulkanSamplerManager::getOrCreate(const VulkanSamplerDescriptor& descriptor) {
+Expected<VulkanSamplerId> VulkanSamplerManager::getOrCreate(const VulkanSamplerInfo& info) {
 
     for (VulkanSamplerId id = 0; id < _entries.size(); id++) {
-        if (_entries[id].descriptor == descriptor) return Expected(id);
+        if (_entries[id].info == info) return Expected(id);
     }
 
     if (_entries.size() + 1 >= _maxSamplerCount) {
@@ -30,26 +30,26 @@ Expected<VulkanSamplerId> VulkanSamplerManager::getOrCreate(const VulkanSamplerD
     }
 
     vk::Sampler sampler{};
-    TRY_ASSIGN(sampler, createSampler(descriptor));
+    TRY_ASSIGN(sampler, createSampler(info));
 
-    _entries.push_back({.descriptor = descriptor, .sampler = sampler});
+    _entries.push_back({.info = info, .sampler = sampler});
 
     return Expected(static_cast<VulkanSamplerId>(_entries.size() - 1));
 }
 
-Expected<vk::Sampler> VulkanSamplerManager::createSampler(const VulkanSamplerDescriptor& descriptor) const {
+Expected<vk::Sampler> VulkanSamplerManager::createSampler(const VulkanSamplerInfo& info) const {
 
     vk::SamplerCreateInfo samplerInfo{};
     samplerInfo
-        .setMagFilter(descriptor.magFilter)
-        .setMinFilter(descriptor.minFilter)
-        .setMipmapMode(descriptor.mipmapMode)
-        .setAddressModeU(descriptor.addressU)
-        .setAddressModeV(descriptor.addressV)
-        .setAddressModeW(descriptor.addressW)
+        .setMagFilter(info.magFilter)
+        .setMinFilter(info.minFilter)
+        .setMipmapMode(info.mipmapMode)
+        .setAddressModeU(info.addressU)
+        .setAddressModeV(info.addressV)
+        .setAddressModeW(info.addressW)
         .setMipLodBias(0.0f)
-        .setAnisotropyEnable(descriptor.anisotropy)
-        .setMaxAnisotropy(descriptor.anisotropy ? _maxAnisotropy : 1.0f)
+        .setAnisotropyEnable(info.anisotropy)
+        .setMaxAnisotropy(info.anisotropy ? _maxAnisotropy : 1.0f)
         .setCompareEnable(vk::False)
         .setCompareOp(vk::CompareOp::eAlways)
         .setMinLod(0.0f)

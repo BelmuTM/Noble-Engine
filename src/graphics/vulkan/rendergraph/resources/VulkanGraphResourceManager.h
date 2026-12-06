@@ -6,16 +6,14 @@
 
 #include "graphics/vulkan/core/VulkanDevice.h"
 
-#include "graphics/vulkan/pipeline/VulkanPipelineManager.h"
+#include "graphics/vulkan/resources/descriptors/VulkanBindlessDescriptorTable.h"
+#include "graphics/vulkan/resources/samplers/VulkanSamplerManager.h"
 
-#include "graphics/vulkan/rendergraph/nodes/VulkanPassBindings.h"
-#include "graphics/vulkan/rendergraph/nodes/VulkanPassDescriptor.h"
+#include "graphics/vulkan/rendergraph/nodes/VulkanPassInfo.h"
 #include "graphics/vulkan/rendergraph/resources/VulkanGraphResource.h"
 
 #include <memory>
 #include <vector>
-
-#include "graphics/vulkan/resources/samplers/VulkanSamplerManager.h"
 
 class VulkanGraphResourceManager {
 public:
@@ -31,32 +29,29 @@ public:
     VulkanGraphResourceManager& operator=(VulkanGraphResourceManager&&) = delete;
 
     [[nodiscard]] Expected<void> create(
-        const VulkanDevice&   device,
-        VulkanSamplerManager& samplerManager,
-        std::uint32_t         framesInFlight
+        const VulkanDevice&                  device,
+        VulkanSamplerManager&                samplerManager,
+        const VulkanBindlessDescriptorTable& descriptorTable,
+        std::uint32_t                        framesInFlight
     ) noexcept;
 
     void destroy() noexcept;
 
-    [[nodiscard]] VulkanGraphResourceId registerResource(const VulkanGraphResourceDescriptor& descriptor) {
-        _registrations.push_back({.descriptor = descriptor});
+    [[nodiscard]] VulkanGraphResourceId registerResource(const VulkanGraphResourceInfo& info) {
+        _registrations.push_back({.info = info});
         return static_cast<VulkanGraphResourceId>(_registrations.size() - 1);
     }
 
     [[nodiscard]] VulkanGraphResourceId registerExternalResource(
-        const VulkanGraphResourceDescriptor& descriptor, const std::function<VulkanImage*()>& imageResolver
+        const VulkanGraphResourceInfo& info, const std::function<VulkanImage*()>& imageResolver
     ) {
-        _registrations.push_back({.descriptor = descriptor, .imageResolver = imageResolver});
+        _registrations.push_back({.info = info, .imageResolver = imageResolver});
         return static_cast<VulkanGraphResourceId>(_registrations.size() - 1);
     }
 
-    [[nodiscard]] Expected<void> recreate(vk::Extent2D extent);
+    [[nodiscard]] Expected<void> recreate(vk::Extent2D extent) const;
 
     [[nodiscard]] Expected<void> allocateResources(vk::Extent2D extent);
-
-    [[nodiscard]] Expected<const VulkanPassDescriptorBinding*> allocateDescriptors(
-        const VulkanPassDescriptor& passDescriptor
-    );
 
     [[nodiscard]] const ResourcesVector& getResources() const noexcept { return _resources; }
 
@@ -68,15 +63,9 @@ public:
         return id < _resources.size() ? _resources[id].get() : nullptr;
     }
 
-    [[nodiscard]] const VulkanDescriptorManager& getDescriptorManager() const noexcept { return _descriptorManager; }
-
-    void setPassBindingMap(const VulkanPipelineManager::PassBindingMap& map) noexcept {
-        _bindingMap = map;
-    }
-
 private:
     struct Registration {
-        VulkanGraphResourceDescriptor descriptor;
+        VulkanGraphResourceInfo info;
         std::function<VulkanImage*()> imageResolver{};
     };
 
@@ -87,13 +76,11 @@ private:
         const VulkanDevice* device
     );
 
-    void bindDescriptors(const VulkanPassDescriptorBinding* passBinding);
-
-    void rebindDescriptors();
-
     const VulkanDevice* _device = nullptr;
 
     VulkanSamplerManager* _samplerManager = nullptr;
+
+    const VulkanBindlessDescriptorTable* _descriptorTable = nullptr;
 
     std::uint32_t _framesInFlight = 0;
 
@@ -104,13 +91,4 @@ private:
 
     // Instances of the images that resources hold pointers of
     std::vector<std::unique_ptr<VulkanImage>> _resourceImages{};
-
-    vk::Sampler _sampler{};
-
-    VulkanDescriptorManager _descriptorManager{};
-
-    // Per-pass descriptor bindings
-    std::vector<std::unique_ptr<VulkanPassDescriptorBinding>> _passBindings{};
-
-    VulkanPipelineManager::PassBindingMap _bindingMap{};
 };

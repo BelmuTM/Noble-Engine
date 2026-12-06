@@ -12,7 +12,7 @@ struct VulkanFrameContext {
 
     std::uint32_t frameIndex = 0;
 
-    std::array<vk::DescriptorSet, BindingSlots::PassData> globalSets{};
+    std::array<vk::DescriptorSet, BindingSlots::MaterialData> globalSets{};
 
     vk::Buffer vertexBuffer{};
     vk::Buffer indexBuffer{};

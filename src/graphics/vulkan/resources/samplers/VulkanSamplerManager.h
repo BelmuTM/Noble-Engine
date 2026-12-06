@@ -10,7 +10,7 @@
 
 using VulkanSamplerId = std::uint32_t;
 
-struct VulkanSamplerDescriptor {
+struct VulkanSamplerInfo {
     vk::Filter             magFilter  = vk::Filter::eLinear;
     vk::Filter             minFilter  = vk::Filter::eLinear;
     vk::SamplerMipmapMode  mipmapMode = vk::SamplerMipmapMode::eLinear;
@@ -19,7 +19,7 @@ struct VulkanSamplerDescriptor {
     vk::SamplerAddressMode addressW   = vk::SamplerAddressMode::eRepeat;
     bool                   anisotropy = false;
 
-    bool operator==(const VulkanSamplerDescriptor&) const = default;
+    bool operator==(const VulkanSamplerInfo&) const = default;
 };
 
 class VulkanSamplerManager {
@@ -37,17 +37,19 @@ public:
 
     void destroy() noexcept;
 
-    [[nodiscard]] Expected<VulkanSamplerId> getOrCreate(const VulkanSamplerDescriptor& descriptor);
+    [[nodiscard]] Expected<VulkanSamplerId> getOrCreate(const VulkanSamplerInfo& info);
 
     [[nodiscard]] vk::Sampler getSampler(const VulkanSamplerId id) const noexcept { return _entries[id].sampler; }
 
+    [[nodiscard]] std::size_t getSamplersCount() const noexcept { return _entries.size(); }
+
 private:
     struct SamplerEntry {
-        VulkanSamplerDescriptor descriptor;
+        VulkanSamplerInfo info;
         vk::Sampler sampler;
     };
 
-    [[nodiscard]] Expected<vk::Sampler> createSampler(const VulkanSamplerDescriptor& descriptor) const;
+    [[nodiscard]] Expected<vk::Sampler> createSampler(const VulkanSamplerInfo& info) const;
 
     vk::Device    _device{};
     std::uint32_t _maxSamplerCount = 0;

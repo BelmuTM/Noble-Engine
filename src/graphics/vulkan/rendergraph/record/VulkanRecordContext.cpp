@@ -21,16 +21,6 @@ void VulkanRecordContext::bindGlobalDescriptors() const {
     );
 }
 
-void VulkanRecordContext::bindPassDescriptors() const {
-    if (!_pass.sets) return;
-
-    _commandBuffer.bindDescriptorSets(
-        _boundPipeline->getBindPoint(), _boundPipeline->getLayout(),
-        BindingSlots::PassData,
-        _pass.sets->getSet(_frame.frameIndex), nullptr
-    );
-}
-
 void VulkanRecordContext::bindMaterial(const VulkanMaterial* material) {
     
     if (!material || material == _boundMaterial) return;

@@ -4,8 +4,6 @@
 
 #include <ranges>
 
-#include "graphics/vulkan/rendergraph/nodes/VulkanPassBindings.h"
-
 Expected<void> VulkanPipelineManager::create(const vk::Device& device) noexcept {
     _device = device;
 
@@ -48,36 +46,6 @@ Expected<void> VulkanPipelineManager::loadShaderPrograms(VulkanShaderProgramMana
     return {};
 }
 
-Expected<VulkanPipelineManager::PassBindingMap> VulkanPipelineManager::buildPassBindingMap() const {
-
-    PassBindingMap map;
-
-    std::unordered_map<std::uint32_t, std::string> nameOfBinding;
-
-    for (const VulkanShaderProgram* program : _shaderPrograms) {
-
-        for (const auto& [name, info] : program->getDescriptorBindings()) {
-
-            const auto expected = VulkanPassDescriptorBindingsInfo::typeOf(info.binding);
-            if (!expected || *expected != info.type) {
-                return VK_FAIL("\"" + name + "\" is outside the pass layout or has the wrong descriptor type.");
-            }
-
-            const auto [nameIt, nameNew] = map.try_emplace(name, info.binding);
-            if (!nameNew && nameIt->second != info.binding) {
-                return VK_FAIL("\"" + name + "\" is declared at different bindings in different shaders.");
-            }
-
-            const auto [bindIt, bindNew] = nameOfBinding.try_emplace(info.binding, name);
-            if (!bindNew && bindIt->second != name) {
-                return VK_FAIL("Binding " + std::to_string(info.binding) + " has two names: \"" + bindIt->second + "\" and \"" + name + "\".");
-            }
-        }
-    }
-    
-    return Expected(std::move(map));
-}
-
 Expected<void> VulkanPipelineManager::createPipelines(std::span<const vk::DescriptorSetLayout> setLayouts) {
 
     _pipelines.resize(_definitions.size());
@@ -89,15 +57,15 @@ Expected<void> VulkanPipelineManager::createPipelines(std::span<const vk::Descri
 
         const VulkanShaderProgram& program = getProgram(id);
 
-        VulkanGraphicsPipelineDescriptor descriptor{};
-        descriptor.shaderStages                = program.getStages();
-        descriptor.state                       = definition->state;
-        descriptor.layout.descriptorLayouts    = {setLayouts.begin(), setLayouts.end()};
-        descriptor.layout.pushConstantRanges   = program.getPushConstants();
-        descriptor.target                      = definition->target;
+        VulkanGraphicsPipelineInfo info{};
+        info.shaderStages                = program.getStages();
+        info.state                       = definition->state;
+        info.layout.descriptorLayouts    = {setLayouts.begin(), setLayouts.end()};
+        info.layout.pushConstantRanges   = program.getPushConstants();
+        info.target                      = definition->target;
 
         auto pipeline = std::make_unique<VulkanGraphicsPipeline>();
-        TRY(pipeline->create(_device, descriptor));
+        TRY(pipeline->create(_device, info));
 
         _pipelines[id] = std::move(pipeline);
     }

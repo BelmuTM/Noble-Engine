@@ -1,8 +1,12 @@
+#include "include/bindless.slang"
 #include "include/common.slang"
 #include "include/uniforms.slang"
 #include "include/color.slang"
 #include "include/transforms.slang"
 #include "include/palette.slang"
+
+struct Composite1Push { uint depth; uint albedo; uint normal; uint debug; uint composite; uint samplerIndex; }
+[[vk::push_constant]] ConstantBuffer<Composite1Push> push;
 
 struct VSInput {
     uint id : SV_VertexID;
@@ -26,13 +30,6 @@ VSOutput vertMain(VSInput input) {
 
 layout (location = 0) out float4 swapchainOutput;
 
-layout (set = 2, binding = 0) Sampler2D depthBuffer;
-layout (set = 2, binding = 1) Sampler2D albedoBuffer;
-layout (set = 2, binding = 2) Sampler2D normalBuffer;
-layout (set = 2, binding = 3) Sampler2D debugBuffer;
-
-layout (set = 2, binding = 4) Sampler2D compositeBuffer;
-
 void quantizeColor(inout float3 color, float quantizationPeriod) {
     color = floor((color + quantizationPeriod * 0.5) / quantizationPeriod) * quantizationPeriod;
 }
@@ -43,18 +40,10 @@ void ditherColor(inout float3 color, float2 coords, float quantizationPeriod) {
 
 void debugOutput(inout float3 color, float2 coords) {
     switch (uniforms.debugMode) {
-        case DEBUG_ALBEDO:
-            color = albedoBuffer.Sample(coords).rgb; break;
-
-        case DEBUG_NORMAL:
-            color = normalBuffer.Sample(coords).rgb; break;
-
-        case DEBUG_DEPTH:
-            color = depthBuffer.Sample(coords).r; break;
-
-        case DEBUG_MESH:
-            color += debugBuffer.Sample(coords).rgb; break;
-
+        case DEBUG_ALBEDO: color  = sampleTexture(push.albedo, push.samplerIndex, coords).rgb; break;
+        case DEBUG_NORMAL: color  = sampleTexture(push.normal, push.samplerIndex, coords).rgb; break;
+        case DEBUG_DEPTH:  color  = sampleTexture(push.depth,  push.samplerIndex, coords).r;   break;
+        case DEBUG_MESH:   color += sampleTexture(push.debug,  push.samplerIndex, coords).rgb; break;
         default: break;
     }
 }
@@ -65,7 +54,7 @@ void fragMain(VSOutput vertIn) : SV_TARGET {
 
     float2 coords = vertIn.uv * resolution;
 
-    float3 color = compositeBuffer.Sample(vertIn.uv).rgb;
+    float3 color = sampleTexture(push.composite, push.samplerIndex, vertIn.uv).rgb;
 
     const int   colorPaletteSize   = 8;
     const float quantizationPeriod = 1.0 / colorPaletteSize;

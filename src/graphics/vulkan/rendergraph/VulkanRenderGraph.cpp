@@ -71,27 +71,19 @@ void recordTransitions(
         .setImageLayout(VulkanGraphResource::stateForUsage(use.usage, {}).layout)
         .setLoadOp(loadOp)
         .setStoreOp(storeOp)
-        .setClearValue(resource.descriptor.clearValue);
+        .setClearValue(resource.info.clearValue);
 }
 
 }
 
 Expected<void> VulkanRenderGraph::executePass(
-    vk::CommandBuffer                 commandBuffer,
+    const vk::CommandBuffer           commandBuffer,
     const VulkanFrameContext&         frameContext,
     const VulkanGraphResourceManager& resources,
     const VulkanPass&                 pass
 ) {
 
-    VulkanPassBindings passBindings(
-        pass.getDescriptorSets()
-    );
-
-    VulkanRecordContext recordContext(
-        commandBuffer,
-        frameContext,
-        passBindings
-    );
+    VulkanRecordContext recordContext(commandBuffer, frameContext);
 
     // Transition resources for current pass
     recordTransitions(commandBuffer, pass.getEntryTransitions());
@@ -100,7 +92,7 @@ Expected<void> VulkanRenderGraph::executePass(
     std::vector<vk::RenderingAttachmentInfo>   colorAttachments{};
     std::optional<vk::RenderingAttachmentInfo> depthAttachment{};
 
-    for (const auto& use : pass.getPassDescriptor().resources) {
+    for (const auto& use : pass.getPassInfo().resources) {
 
         if (!VulkanPassResourceUse::isAttachmentUsage(use.usage)) continue;
 
@@ -111,7 +103,7 @@ Expected<void> VulkanRenderGraph::executePass(
         }
 
         if (!resource->resolveImage()) {
-            return VK_FAIL("Attachment resource \"" + resource->descriptor.name + "\" has no image.");
+            return VK_FAIL("Attachment resource \"" + resource->info.name + "\" has no image.");
         }
 
         const vk::RenderingAttachmentInfo attachmentInfo = makeAttachmentInfo(*resource, use);
@@ -137,10 +129,10 @@ Expected<void> VulkanRenderGraph::executePass(
     }
 
 #ifdef VULKAN_DEBUG_UTILS
-    VulkanDebugger::beginLabel(commandBuffer, *frameContext.dispatchLoader, pass.getPassDescriptor().name);
+    VulkanDebugger::beginLabel(commandBuffer, *frameContext.dispatchLoader, pass.getPassInfo().name);
 #endif
 
-    const VulkanPassDescriptor& passDescriptor = pass.getPassDescriptor();
+    const VulkanPassInfo& passDescriptor = pass.getPassInfo();
 
     // Start rendering
     commandBuffer.beginRendering(renderingInfo);

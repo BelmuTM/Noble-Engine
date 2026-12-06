@@ -1,5 +1,9 @@
+#include "include/bindless.slang"
 #include "include/common.slang"
 #include "include/uniforms.slang"
+
+struct Composite0Push { uint depth; uint albedo; uint normal; uint samplerIndex; }
+[[vk::push_constant]] ConstantBuffer<Composite0Push> push;
 
 struct VSInput {
     uint id : SV_VertexID;
@@ -23,20 +27,16 @@ VSOutput vertMain(VSInput input) {
 
 layout (location = 0) out float4 compositeBuffer;
 
-layout (set = 2, binding = 0) Sampler2D depthBuffer;
-layout (set = 2, binding = 1) Sampler2D albedoBuffer;
-layout (set = 2, binding = 2) Sampler2D normalBuffer;
-
 #define TAU 2.0 * 3.14159
 
 #include "include/transforms.slang"
 
 [shader("fragment")]
 void fragMain(VSOutput vertIn) : SV_TARGET {
-    float3 albedo = albedoBuffer.Sample(vertIn.uv).rgb;
-    float3 normal = normalBuffer.Sample(vertIn.uv).rgb * 2.0 - 1.0;
 
-    float depth = depthBuffer.Sample(vertIn.uv).r;
+    float3 albedo = sampleTexture(push.albedo, push.samplerIndex, vertIn.uv).rgb;
+    float3 normal = sampleTexture(push.normal, push.samplerIndex, vertIn.uv).rgb * 2.0 - 1.0;
+    float  depth  = sampleTexture(push.depth,  push.samplerIndex, vertIn.uv).r;
 
     float3 screenPosition = float3(vertIn.uv, depth);
     float3 viewPosition   = screenToView(screenPosition, uniforms.projectionInverse);

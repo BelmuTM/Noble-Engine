@@ -21,22 +21,22 @@ void VulkanPipeline::destroy() noexcept {
 }
 
 Expected<void> VulkanPipeline::createPipelineLayout(
-    const vk::Device& device, const VulkanPipelineLayoutDescriptor& descriptor
+    const vk::Device& device, const VulkanPipelineLayoutInfo& info
 ) {
     std::vector<vk::PushConstantRange> pushConstantRanges{};
 
-    for (const auto& [stageFlags, offset, size] : descriptor.pushConstantRanges | std::views::values) {
+    for (const auto& [stageFlags, offset, size] : info.pushConstantRanges | std::views::values) {
         pushConstantRanges.emplace_back(stageFlags, offset, size);
     }
 
     vk::PipelineLayoutCreateInfo layoutInfo{};
     layoutInfo
-        .setSetLayouts(descriptor.descriptorLayouts)
+        .setSetLayouts(info.descriptorLayouts)
         .setPushConstantRanges(pushConstantRanges);
 
     VK_CREATE(_pipelineLayout, device.createPipelineLayout(layoutInfo));
 
-    _pushConstantRanges = descriptor.pushConstantRanges;
+    _pushConstantRanges = info.pushConstantRanges;
 
     return {};
 }

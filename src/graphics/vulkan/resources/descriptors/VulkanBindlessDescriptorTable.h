@@ -7,6 +7,8 @@
 #include "VulkanDescriptorManager.h"
 #include "VulkanDescriptorSets.h"
 
+#include "graphics/vulkan/resources/samplers/VulkanSamplerManager.h"
+
 #include <array>
 
 using VulkanBindlessDescriptorIndex = std::uint32_t;
@@ -49,6 +51,14 @@ public:
         VulkanDescriptorInfo            info
     ) const;
 
+    void updateSampledImage(
+        VulkanBindlessDescriptorIndex index,
+        const VulkanImage&            image,
+        vk::ImageLayout               layout
+    ) const;
+
+    [[nodiscard]] Expected<void> syncSamplerDescriptors(const VulkanSamplerManager& samplerManager);
+
     [[nodiscard]] static VulkanDescriptorScheme getDescriptorScheme() noexcept {
 
         constexpr auto flags = vk::DescriptorBindingFlagBits::ePartiallyBound
@@ -81,4 +91,6 @@ private:
     const VulkanDescriptorSets* _descriptorSet = nullptr;
 
     std::array<std::uint32_t, BINDING_COUNT> _nextIndex{};
+
+    std::uint32_t _registeredSamplers = 0;
 };

@@ -36,13 +36,13 @@ public:
 
     void destroy() noexcept;
 
-    [[nodiscard]] DrawListId registerDrawList(const DrawListDescriptor& descriptor) {
+    [[nodiscard]] DrawListId registerDrawList(const DrawListInfo& info) {
 
         for (DrawListId id = 0; id < _drawLists.size(); id++) {
-            if (_drawLists[id].descriptor == descriptor) return id;
+            if (_drawLists[id].info == info) return id;
         }
 
-        _drawLists.push_back({.descriptor = descriptor});
+        _drawLists.push_back({.info = info});
 
         return static_cast<DrawListId>(_drawLists.size() - 1);
     }
@@ -71,7 +71,7 @@ public:
 
 private:
     struct DrawList {
-        DrawListDescriptor descriptor;
+        DrawListInfo info;
         VulkanDrawCommandsVector batches;
     };
 

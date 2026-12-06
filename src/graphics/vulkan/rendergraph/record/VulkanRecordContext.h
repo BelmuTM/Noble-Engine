@@ -7,7 +7,6 @@
 #include "graphics/vulkan/rendergraph/VulkanFrameContext.h"
 #include "graphics/vulkan/rendergraph/draw/VulkanDrawCommand.h"
 #include "graphics/vulkan/rendergraph/draw/VulkanDrawBatchBuilder.h"
-#include "graphics/vulkan/rendergraph/nodes/VulkanPassBindings.h"
 
 #include <string>
 #include <type_traits>
@@ -18,11 +17,10 @@ class VulkanRecordContext {
 public:
     VulkanRecordContext(
         const vk::CommandBuffer   commandBuffer,
-        const VulkanFrameContext& frame,
-        const VulkanPassBindings& pass
+        const VulkanFrameContext& frame
     ) noexcept
         :
-        _commandBuffer(commandBuffer), _frame(frame), _pass(pass)
+        _commandBuffer(commandBuffer), _frame(frame)
     {}
 
     ~VulkanRecordContext() = default;
@@ -37,7 +35,6 @@ public:
 
     void bindPipeline(VulkanPipelineId id);
     void bindGlobalDescriptors() const;
-    void bindPassDescriptors() const;
 
     void bindMaterial(const VulkanMaterial* material);
     void bindGeometryBuffers() const;
@@ -82,7 +79,6 @@ private:
     vk::CommandBuffer _commandBuffer;
 
     const VulkanFrameContext& _frame;
-    const VulkanPassBindings& _pass;
 
     const VulkanPipeline* _boundPipeline = nullptr;
     const VulkanMaterial* _boundMaterial = nullptr;

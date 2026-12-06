@@ -28,8 +28,6 @@ struct VulkanAttachmentOps {
 struct VulkanPassResourceUse {
     VulkanGraphResourceId resourceId = 0;
 
-    std::string binding{};
-
     VulkanGraphResourceUsage usage = VulkanGraphResourceUsage::ColorAttachment;
 
     std::optional<VulkanAttachmentOps> attachment;
@@ -52,7 +50,7 @@ struct VulkanPassResourceUse {
     }
 };
 
-struct VulkanGraphResourceDescriptor {
+struct VulkanGraphResourceInfo {
     std::string name = "Undefined_Resource";
 
     vk::Format format;
@@ -61,32 +59,31 @@ struct VulkanGraphResourceDescriptor {
 
     vk::ClearValue clearValue = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 1.0f);
 
-    VulkanGraphResourceDescriptor& setName(const std::string& _name) noexcept {
+    VulkanGraphResourceInfo& setName(const std::string& _name) noexcept {
         name = _name; return *this;
     }
 
-    VulkanGraphResourceDescriptor& setFormat(const vk::Format _format) noexcept {
+    VulkanGraphResourceInfo& setFormat(const vk::Format _format) noexcept {
         format = _format; return *this;
     }
 
-    VulkanGraphResourceDescriptor& setType(const VulkanGraphResourceType _type) noexcept {
+    VulkanGraphResourceInfo& setType(const VulkanGraphResourceType _type) noexcept {
         type = _type; return *this;
     }
 
-    VulkanGraphResourceDescriptor& setClearValue(const vk::ClearValue _clearValue) noexcept {
+    VulkanGraphResourceInfo& setClearValue(const vk::ClearValue _clearValue) noexcept {
         clearValue = _clearValue; return *this;
     }
 };
 
 struct VulkanGraphResource {
-    VulkanGraphResourceDescriptor descriptor{};
+    VulkanGraphResourceInfo info{};
 
     VulkanImage* image = nullptr;
 
     std::function<VulkanImage*()> imageResolver;
 
-    explicit VulkanGraphResource(VulkanGraphResourceDescriptor _descriptor)
-        : descriptor(std::move(_descriptor)) {}
+    explicit VulkanGraphResource(VulkanGraphResourceInfo _info) : info(std::move(_info)) {}
 
     explicit operator bool() const noexcept {
         return static_cast<bool>(resolveImage());

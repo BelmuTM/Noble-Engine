@@ -2,24 +2,13 @@
 
 #include "core/debug/ErrorHandling.h"
 
-#include "graphics/vulkan/pipeline/VulkanPipelineManager.h"
-
 #include "graphics/vulkan/rendergraph/VulkanRenderGraph.h"
-#include "graphics/vulkan/rendergraph/draw/VulkanDrawBatchBuilder.h"
-
-#include "graphics/vulkan/resources/frame/VulkanFrameResources.h"
-#include "graphics/vulkan/resources/objects/VulkanRenderObjectManager.h"
+#include "graphics/vulkan/rendergraph/resources/VulkanGraphResourceManager.h"
 
 struct VulkanRenderGraphBuilderContext {
-    VulkanRenderGraph&          renderGraph;
+    VulkanRenderGraph& renderGraph;
 
-    VulkanFrameResources&       frameResources;
     VulkanGraphResourceManager& graphResources;
-
-    VulkanMaterialManager&      materialManager;
-    VulkanRenderObjectManager&  renderObjectManager;
-
-    VulkanDrawBatchBuilder&     drawBatchBuilder;
 };
 
 class VulkanRenderGraphBuilder {
@@ -36,15 +25,15 @@ public:
 
     [[nodiscard]] Expected<void> build() const;
 
-    VulkanRenderGraphBuilder& addPass(const VulkanPassDescriptor& descriptor) {
-        _passDescriptors.push_back(descriptor);
+    VulkanRenderGraphBuilder& addPass(const VulkanPassInfo& info) {
+        _passDescriptors.push_back(info);
         return *this;
     }
 
 private:
     using ResourceStates = std::unordered_map<VulkanGraphResource*, VulkanImageState>;
 
-    [[nodiscard]] Expected<VulkanPass*> allocatePass(const VulkanPassDescriptor& descriptor) const;
+    [[nodiscard]] Expected<VulkanPass*> allocatePass(const VulkanPassInfo& info) const;
 
     [[nodiscard]] Expected<void> scheduleTransitions(
         VulkanPass* pass, ResourceStates& resourceStates, vk::PipelineStageFlags2 shaderStages
@@ -52,5 +41,5 @@ private:
 
     const VulkanRenderGraphBuilderContext _context;
 
-    std::vector<VulkanPassDescriptor> _passDescriptors{};
+    std::vector<VulkanPassInfo> _passDescriptors{};
 };

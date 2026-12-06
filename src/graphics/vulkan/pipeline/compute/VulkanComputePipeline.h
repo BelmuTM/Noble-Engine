@@ -14,9 +14,9 @@ struct VulkanComputePipelineDefinition {
     bool operator==(const VulkanComputePipelineDefinition&) const = default;
 };
 
-struct VulkanComputePipelineDescriptor {
+struct VulkanComputePipelineInfo {
     vk::PipelineShaderStageCreateInfo shaderStage;
-    VulkanPipelineLayoutDescriptor    layout{};
+    VulkanPipelineLayoutInfo          layout{};
 };
 
 class VulkanComputePipeline final : public VulkanPipeline {
@@ -30,7 +30,7 @@ public:
     VulkanComputePipeline& operator=(VulkanComputePipeline&&) = delete;
 
     [[nodiscard]] Expected<void> create(
-        const vk::Device& device, const VulkanComputePipelineDescriptor& descriptor
+        const vk::Device& device, const VulkanComputePipelineInfo& info
     ) noexcept;
 
     [[nodiscard]] vk::PipelineBindPoint getBindPoint() const noexcept override {
@@ -39,6 +39,6 @@ public:
 
 private:
     [[nodiscard]] Expected<void> createComputePipeline(
-        const vk::Device& device, const VulkanComputePipelineDescriptor& descriptor
+        const vk::Device& device, const VulkanComputePipelineInfo& info
     );
 };

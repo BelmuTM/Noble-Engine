@@ -1,5 +1,6 @@
 #include "VulkanRenderer.h"
 
+#include "core/debug/ScopedTimer.h"
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
 #include "graphics/vulkan/rendergraph/VulkanRenderGraphBuilder.h"
@@ -37,7 +38,9 @@ Expected<void> VulkanRenderer::init(
     TRY(createVulkanEntity(&uniformBufferManager, device, _framesInFlight));
     TRY(createVulkanEntity(&storageBufferManager, device, _framesInFlight));
 
-    TRY(createVulkanEntity(&graphResources, device, samplerManager, _framesInFlight));
+    TRY(createVulkanEntity(&descriptorTable, logicalDevice));
+
+    TRY(createVulkanEntity(&graphResources, device, samplerManager, descriptorTable, _framesInFlight));
     TRY(createVulkanEntity(&frameResources, device, uniformBufferManager, _framesInFlight));
 
     TRY(createVulkanEntity(&materialManager, device, imageManager, samplerManager, _framesInFlight));
@@ -63,16 +66,13 @@ Expected<void> VulkanRenderer::init(
     TRY(createVulkanEntity(&shaderProgramManager, logicalDevice));
     TRY(createVulkanEntity(&pipelineManager, logicalDevice));
 
-    VulkanRenderGraphBuilder renderGraphBuilder(
-        VulkanRenderGraphBuilderContext(
-            renderGraph,
-            frameResources,
-            graphResources,
-            materialManager,
-            renderObjectManager,
-            drawBatchBuilder
-        )
-    );
+    VulkanRenderGraphBuilder renderGraphBuilder(VulkanRenderGraphBuilderContext(renderGraph, graphResources));
+
+    ScopedTimer renderGraphTimer("Building render graph", [](const std::string& name, auto duration) {
+        Logger::info(name + " took " + std::to_string(duration.count()) + " ms");
+    });
+
+    renderGraphTimer.start();
 
     const DrawListId opaqueDrawList = drawBatchBuilder.registerDrawList({.drawFlags = DrawFlags::Bit::Opaque, .cullMode = CullMode::Frustum});
     const DrawListId debugDrawList  = drawBatchBuilder.registerDrawList({.drawFlags = DrawFlags::Bit::Debug, .cullMode = CullMode::Frustum});
@@ -129,10 +129,18 @@ Expected<void> VulkanRenderer::init(
         }
     );
 
+    VulkanSamplerId passSampler;
+    TRY_ASSIGN(passSampler, samplerManager.getOrCreate({}));
+
+    VulkanSamplerId materialSampler;
+    TRY_ASSIGN(materialSampler, samplerManager.getOrCreate({
+        .anisotropy = true
+    }));
+
     const auto recordGbuffer = [gbufferPipeline, opaqueDrawList](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.beginQuery();
         ctx.bindPipeline(gbufferPipeline);
-        ctx.bindGlobalDescriptors(); ctx.bindPassDescriptors();
+        ctx.bindGlobalDescriptors();
         ctx.setViewport(); ctx.setScissor();
         ctx.drawBatches(opaqueDrawList);
         ctx.endQuery();
@@ -141,24 +149,36 @@ Expected<void> VulkanRenderer::init(
 
     const auto recordDebug = [debugPipeline, debugDrawList](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.bindPipeline(debugPipeline);
-        ctx.bindGlobalDescriptors(); ctx.bindPassDescriptors();
+        ctx.bindGlobalDescriptors();
         ctx.setViewport(); ctx.setScissor();
         ctx.drawBatches(debugDrawList);
         return {};
     };
 
-    const auto recordComposite0 = [compositePipeline0](VulkanRecordContext& ctx) -> Expected<void> {
+    struct Composite0Data { std::uint32_t depth, albedo, normal, sampler; };
+    const Composite0Data composite0Data(depthBuffer, albedoBuffer, normalBuffer, passSampler);
+
+    const auto recordComposite0 = [compositePipeline0, composite0Data](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.bindPipeline(compositePipeline0);
-        ctx.bindGlobalDescriptors(); ctx.bindPassDescriptors();
+        ctx.bindGlobalDescriptors();
+
+        ctx.pushConstant("push", composite0Data);
+
         ctx.setViewport(); ctx.setScissor();
         ctx.bindGeometryBuffers();
         ctx.draw(3);
         return {};
     };
 
-    const auto recordComposite1 = [compositePipeline1](VulkanRecordContext& ctx) -> Expected<void> {
+    struct Composite1Data { std::uint32_t depth, albedo, normal, debug, composite, sampler; };
+    const Composite1Data composite1Data(depthBuffer, albedoBuffer, normalBuffer, debugBuffer, compositeBuffer, passSampler);
+
+    const auto recordComposite1 = [compositePipeline1, composite1Data](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.bindPipeline(compositePipeline1);
-        ctx.bindGlobalDescriptors(); ctx.bindPassDescriptors();
+        ctx.bindGlobalDescriptors();
+
+        ctx.pushConstant("push", composite1Data);
+
         ctx.setViewport(); ctx.setScissor();
         ctx.bindGeometryBuffers();
         ctx.draw(3);
@@ -169,49 +189,47 @@ Expected<void> VulkanRenderer::init(
 
     renderGraphBuilder
         .addPass(
-            VulkanPassDescriptor("Gbuffer_Pass")
+            VulkanPassInfo::Graphics("Gbuffer_Pass")
                 .depthAttachment(depthBuffer)
                 .colorAttachment(albedoBuffer)
                 .colorAttachment(normalBuffer)
                 .execute(recordGbuffer)
         )
         .addPass(
-            VulkanPassDescriptor("Debug_Pass")
+            VulkanPassInfo::Graphics("Debug_Pass")
                 .colorAttachment(debugBuffer)
                 .resource({.resourceId = depthBuffer, .usage = VulkanGraphResourceUsage::DepthAttachment, .attachment = loadOps})
                 .execute(recordDebug)
         )
         .addPass(
-            VulkanPassDescriptor("Composite0_Pass")
-                .sampledRead(depthBuffer, "depthBuffer")
-                .sampledRead(albedoBuffer, "albedoBuffer")
-                .sampledRead(normalBuffer, "normalBuffer")
+            VulkanPassInfo::Graphics("Composite0_Pass")
+                .sampledRead(depthBuffer)
+                .sampledRead(albedoBuffer)
+                .sampledRead(normalBuffer)
                 .colorAttachment(compositeBuffer)
                 .execute(recordComposite0)
         )
         .addPass(
-            VulkanPassDescriptor("Composite1_Pass")
-                .sampledRead(depthBuffer, "depthBuffer")
-                .sampledRead(albedoBuffer, "albedoBuffer")
-                .sampledRead(normalBuffer, "normalBuffer")
-                .sampledRead(debugBuffer, "debugBuffer")
-                .sampledRead(compositeBuffer, "compositeBuffer")
+            VulkanPassInfo::Graphics("Composite1_Pass")
+                .sampledRead(depthBuffer)
+                .sampledRead(albedoBuffer)
+                .sampledRead(normalBuffer)
+                .sampledRead(debugBuffer)
+                .sampledRead(compositeBuffer)
                 .colorAttachment(swapchainOutput)
                 .execute(recordComposite1)
         );
 
     TRY(pipelineManager.loadShaderPrograms(shaderProgramManager));
 
-    VulkanPipelineManager::PassBindingMap bindingMap;
-    TRY_ASSIGN(bindingMap, pipelineManager.buildPassBindingMap());
-    graphResources.setPassBindingMap(bindingMap);
-
     const std::vector layouts = {
         frameResources.getDescriptorManager().getLayout(),
         drawBatchBuilder.getDescriptorManager().getLayout(),
-        graphResources.getDescriptorManager().getLayout(),
+        descriptorTable.getLayout(),
         materialManager.getDescriptorManager().getLayout()
     };
+
+    TRY(descriptorTable.syncSamplerDescriptors(samplerManager));
 
     TRY(pipelineManager.createPipelines(layouts));
 
@@ -268,8 +286,9 @@ Expected<void> VulkanRenderer::drawFrame(const FrameUniforms& uniforms) {
         .extent     = context.getSwapchain().getExtent(),
         .frameIndex = currentFrame,
         .globalSets = {
-            frameResources  .getDescriptorSets()->getSet(currentFrame),
-            drawBatchBuilder.getDescriptorSets()->getSet(currentFrame)
+            frameResources.getDescriptorSets()->getSet(currentFrame),
+            drawBatchBuilder.getDescriptorSets()->getSet(currentFrame),
+            descriptorTable.getSet()
         },
         .vertexBuffer     = meshManager.getVertexBuffer().handle(),
         .indexBuffer      = meshManager.getIndexBuffer().handle(),

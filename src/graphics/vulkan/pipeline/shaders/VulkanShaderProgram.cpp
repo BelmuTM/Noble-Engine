@@ -100,6 +100,7 @@ Expected<void> VulkanShaderProgram::load(const std::string& path, const vk::Devi
 Expected<void> VulkanShaderProgram::reflectShaderResources(
     const std::vector<std::uint32_t>& bytecode, const vk::ShaderStageFlags stage
 ) {
+
     const void*       bytecodeData = bytecode.data();
     const std::size_t bytecodeSize = bytecode.size() * sizeof(std::uint32_t);
 
@@ -108,31 +109,6 @@ Expected<void> VulkanShaderProgram::reflectShaderResources(
 
     if (result != SPV_REFLECT_RESULT_SUCCESS) {
         return VK_FAIL("Failed to reflect SPIR-V shaders: invalid shader bytecode.");
-    }
-
-    // Descriptors
-
-    uint32_t descriptorSetCount = 0;
-    result = spvReflectEnumerateDescriptorSets(&module, &descriptorSetCount, nullptr);
-    assert(result == SPV_REFLECT_RESULT_SUCCESS);
-
-    std::vector<SpvReflectDescriptorSet*> descriptorSets(descriptorSetCount);
-    result = spvReflectEnumerateDescriptorSets(&module, &descriptorSetCount, descriptorSets.data());
-    assert(result == SPV_REFLECT_RESULT_SUCCESS);
-
-    for (const SpvReflectDescriptorSet* descriptorSet : descriptorSets) {
-
-        if (descriptorSet->set != BindingSlots::PassData) continue;
-
-        for (std::uint32_t i = 0; i < descriptorSet->binding_count; i++) {
-
-            const SpvReflectDescriptorBinding* binding = descriptorSet->bindings[i];
-
-            _descriptorBindings.emplace(binding->name, DescriptorBindingInfo{
-                .binding = binding->binding,
-                .type    = static_cast<vk::DescriptorType>(binding->descriptor_type)
-            });
-        }
     }
 
     // Push constants
@@ -146,15 +122,20 @@ Expected<void> VulkanShaderProgram::reflectShaderResources(
     assert(result == SPV_REFLECT_RESULT_SUCCESS);
 
     for (const auto& pushConstant : pushConstants) {
+
         const std::string& name = pushConstant->name;
 
-        const VulkanPushConstantRange pushConstantRange{
-            .stageFlags = stage,
-            .offset     = 0,
-            .size       = pushConstant->size
-        };
+        vk::ShaderStageFlags stageFlags = stage;
 
-        _pushConstants[name] = pushConstantRange;
+        if (_pushConstants.contains(name)) {
+            stageFlags |= _pushConstants[name].stageFlags;
+        }
+
+        _pushConstants.emplace(name, VulkanPushConstantRange{
+            .stageFlags = stageFlags,
+            .offset = 0,
+            .size = pushConstant->size
+        });
     }
 
     spvReflectDestroyShaderModule(&module);
@@ -172,6 +153,7 @@ std::string VulkanShaderProgram::extractStageExtension(const std::string& path) 
 }
 
 std::vector<std::uint32_t> VulkanShaderProgram::readShaderSPIRVBytecode(const std::string& path) noexcept {
+
     std::ifstream file(path, std::ios::ate | std::ios::binary);
 
     if (!file.is_open()) {

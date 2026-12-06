@@ -41,8 +41,6 @@ public:
 
     [[nodiscard]] Expected<void> loadShaderPrograms(VulkanShaderProgramManager& shaderProgramManager);
 
-    [[nodiscard]]  Expected<PassBindingMap> buildPassBindingMap() const;
-
     [[nodiscard]] Expected<void> createPipelines(std::span<const vk::DescriptorSetLayout> setLayouts);
 
     [[nodiscard]] const PipelineDefinition& getPipelineDefinition(const VulkanPipelineId id) const noexcept {

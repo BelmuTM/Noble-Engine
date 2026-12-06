@@ -3,22 +3,22 @@
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
 Expected<void> VulkanComputePipeline::create(
-    const vk::Device& device, const VulkanComputePipelineDescriptor& descriptor
+    const vk::Device& device, const VulkanComputePipelineInfo& info
 ) noexcept {
     _device = device;
 
-    TRY(createPipelineLayout(device, descriptor.layout));
-    TRY(createComputePipeline(device, descriptor));
+    TRY(createPipelineLayout(device, info.layout));
+    TRY(createComputePipeline(device, info));
 
     return {};
 }
 
 Expected<void> VulkanComputePipeline::createComputePipeline(
-    const vk::Device& device, const VulkanComputePipelineDescriptor& descriptor
+    const vk::Device& device, const VulkanComputePipelineInfo& info
 ) {
     vk::ComputePipelineCreateInfo pipelineInfo{};
     pipelineInfo
-        .setStage(descriptor.shaderStage)
+        .setStage(info.shaderStage)
         .setLayout(_pipelineLayout);
 
     VK_CREATE(_pipeline, device.createComputePipeline(nullptr, pipelineInfo));

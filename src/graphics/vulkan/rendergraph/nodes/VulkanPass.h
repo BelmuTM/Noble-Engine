@@ -1,10 +1,9 @@
 #pragma once
 
-#include "VulkanPassDescriptor.h"
+#include "VulkanPassInfo.h"
 
 #include "graphics/vulkan/rendergraph/resources/VulkanGraphResource.h"
 
-#include "graphics/vulkan/resources/descriptors/VulkanDescriptorSets.h"
 #include "graphics/vulkan/resources/images/VulkanImageState.h"
 
 #include <vector>
@@ -20,7 +19,7 @@ class VulkanPass {
 public:
     using TransitionsVector = std::vector<VulkanPassTransition>;
 
-    explicit VulkanPass(VulkanPassDescriptor descriptor) : _passDescriptor(std::move(descriptor)) {}
+    explicit VulkanPass(VulkanPassInfo info) : _passInfo(std::move(info)) {}
 
     ~VulkanPass() = default;
 
@@ -32,10 +31,7 @@ public:
 
     // Getters
 
-    [[nodiscard]] const VulkanPassDescriptor& getPassDescriptor() const noexcept { return _passDescriptor; }
-
-    [[nodiscard]]       VulkanDescriptorSets* getDescriptorSets()       noexcept { return _descriptorSets; }
-    [[nodiscard]] const VulkanDescriptorSets* getDescriptorSets() const noexcept { return _descriptorSets; }
+    [[nodiscard]] const VulkanPassInfo& getPassInfo() const noexcept { return _passInfo; }
 
     [[nodiscard]]       TransitionsVector& getEntryTransitions()       noexcept { return _entryTransitions; }
     [[nodiscard]] const TransitionsVector& getEntryTransitions() const noexcept { return _entryTransitions; }
@@ -44,10 +40,6 @@ public:
     [[nodiscard]] const TransitionsVector& getExitTransitions() const noexcept { return _exitTransitions; }
 
     // Setters
-
-    VulkanPass& setDescriptorSets(VulkanDescriptorSets* descriptorSets) noexcept {
-        _descriptorSets = descriptorSets; return *this;
-    }
 
     VulkanPass& addEntryTransition(const VulkanPassTransition& entryTransition) {
         _entryTransitions.push_back(entryTransition); return *this;
@@ -58,9 +50,7 @@ public:
     }
 
 private:
-    const VulkanPassDescriptor _passDescriptor;
-
-    VulkanDescriptorSets* _descriptorSets = nullptr;
+    const VulkanPassInfo _passInfo;
 
     TransitionsVector _entryTransitions{};
     TransitionsVector _exitTransitions{};

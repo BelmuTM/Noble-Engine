@@ -1,16 +1,10 @@
 #include "VulkanRenderGraphBuilder.h"
 
-#include "core/debug/ScopedTimer.h"
-
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
+#include <unordered_set>
+
 Expected<void> VulkanRenderGraphBuilder::build() const {
-
-    ScopedTimer renderGraphTimer("Building render graph", [](const std::string& name, auto duration) {
-        Logger::info(name + " took " + std::to_string(duration.count()) + " ms");
-    });
-
-    renderGraphTimer.start();
 
     ResourceStates resourceStates;
 
@@ -20,12 +14,11 @@ Expected<void> VulkanRenderGraphBuilder::build() const {
         VulkanPass* pass;
         TRY_ASSIGN(pass, allocatePass(passDescriptor));
 
-        TRY(scheduleTransitions(pass, resourceStates, vk::PipelineStageFlagBits2::eFragmentShader));
+        const vk::PipelineStageFlags2 pipelineStageFlags = passDescriptor.type == VulkanPassType::Graphics
+            ? vk::PipelineStageFlagBits2::eFragmentShader
+            : vk::PipelineStageFlagBits2::eComputeShader;
 
-        const VulkanPassDescriptorBinding* descriptorBinding = nullptr;
-        TRY_ASSIGN(descriptorBinding, _context.graphResources.allocateDescriptors(pass->getPassDescriptor()));
-
-        pass->setDescriptorSets(descriptorBinding ? descriptorBinding->sets : nullptr);
+        TRY(scheduleTransitions(pass, resourceStates, pipelineStageFlags));
     }
 
     // TODO: Add validation step
@@ -33,11 +26,8 @@ Expected<void> VulkanRenderGraphBuilder::build() const {
     return {};
 }
 
-Expected<VulkanPass*> VulkanRenderGraphBuilder::allocatePass(
-    const VulkanPassDescriptor& descriptor
-) const {
-
-    _context.renderGraph.addPass(std::make_unique<VulkanPass>(descriptor));
+Expected<VulkanPass*> VulkanRenderGraphBuilder::allocatePass(const VulkanPassInfo& info) const {
+    _context.renderGraph.addPass(std::make_unique<VulkanPass>(info));
     return Expected(_context.renderGraph.getPasses().back().get());
 }
 
@@ -49,17 +39,17 @@ Expected<void> VulkanRenderGraphBuilder::scheduleTransitions(
 
     std::unordered_set<VulkanGraphResourceId> usedInPass{};
 
-    for (const auto& [resourceId, binding, usage, attachment] : pass->getPassDescriptor().resources) {
+    for (const auto& [resourceId, usage, attachment] : pass->getPassInfo().resources) {
 
         VulkanGraphResource* resource = _context.graphResources.getResource(resourceId);
 
         if (!resource) {
-            return VK_FAIL("Failed to resolve resource \"" + resource->descriptor.name + "\".");
+            return VK_FAIL("Failed to resolve resource \"" + resource->info.name + "\".");
         }
 
         if (!usedInPass.insert(resourceId).second) {
             return VK_FAIL(
-                "Pass \"" + pass->getPassDescriptor().name + "\" uses resource \"" + resource->descriptor.name + "\" more than once."
+                "Pass \"" + pass->getPassInfo().name + "\" uses resource \"" + resource->info.name + "\" more than once."
             );
         }
 
@@ -68,7 +58,7 @@ Expected<void> VulkanRenderGraphBuilder::scheduleTransitions(
             usage == VulkanGraphResourceUsage::DepthReadOnly &&
             attachment.value_or(VulkanAttachmentOps{}).loadOp == vk::AttachmentLoadOp::eClear
         ) {
-            return VK_FAIL("Read-only depth attachment \"" + resource->descriptor.name + "\" must declare loadOp = Load.");
+            return VK_FAIL("Read-only depth attachment \"" + resource->info.name + "\" must declare loadOp = Load.");
         }
 
         const auto nextState    = VulkanGraphResource::stateForUsage(usage, shaderStages);
@@ -79,7 +69,7 @@ Expected<void> VulkanRenderGraphBuilder::scheduleTransitions(
         }
 
         // Swapchain images go back to the present layout at the end of every pass that uses them
-        if (resource->descriptor.type == VulkanGraphResourceType::SwapchainOutput) {
+        if (resource->info.type == VulkanGraphResourceType::SwapchainOutput) {
             pass->addExitTransition({.resource = resource, .srcState = nextState, .dstState = presentState});
             currentState = presentState;
 

@@ -11,11 +11,6 @@
 
 class VulkanShaderProgram {
 public:
-    struct DescriptorBindingInfo {
-        std::uint32_t      binding;
-        vk::DescriptorType type;
-    };
-
     VulkanShaderProgram()  = default;
     ~VulkanShaderProgram() = default;
 
@@ -33,10 +28,6 @@ public:
 
     [[nodiscard]] const std::vector<vk::PipelineShaderStageCreateInfo>& getStages() const noexcept {
         return _shaderStages;
-    }
-
-    [[nodiscard]] const std::unordered_map<std::string, DescriptorBindingInfo>& getDescriptorBindings() const noexcept {
-        return _descriptorBindings;
     }
 
     [[nodiscard]] const VulkanPushConstantRangesMap& getPushConstants() const noexcept {
@@ -62,8 +53,6 @@ private:
 
     std::vector<vk::ShaderModule>                  _shaderModules{};
     std::vector<vk::PipelineShaderStageCreateInfo> _shaderStages{};
-
-    std::unordered_map<std::string, DescriptorBindingInfo> _descriptorBindings{};
 
     VulkanPushConstantRangesMap _pushConstants{};
 };

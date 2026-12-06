@@ -8,7 +8,7 @@
 
 using VulkanPipelineId = std::uint32_t;
 
-struct VulkanPipelineLayoutDescriptor {
+struct VulkanPipelineLayoutInfo {
     std::vector<vk::DescriptorSetLayout> descriptorLayouts{};
     VulkanPushConstantRangesMap          pushConstantRanges{};
 };
@@ -27,7 +27,7 @@ public:
     void destroy() noexcept;
 
     [[nodiscard]] Expected<void> createPipelineLayout(
-        const vk::Device& device, const VulkanPipelineLayoutDescriptor& descriptor
+        const vk::Device& device, const VulkanPipelineLayoutInfo& info
     );
 
     [[nodiscard]] vk::Pipeline handle() const noexcept { return _pipeline; }

@@ -5,12 +5,12 @@
 #include "graphics/vulkan/resources/meshes/VulkanVertex.h"
 
 Expected<void> VulkanGraphicsPipeline::create(
-    const vk::Device& device, const VulkanGraphicsPipelineDescriptor& descriptor
+    const vk::Device& device, const VulkanGraphicsPipelineInfo& info
 ) noexcept {
     _device = device;
 
-    TRY(createPipelineLayout(device, descriptor.layout));
-    TRY(createGraphicsPipeline(device, descriptor));
+    TRY(createPipelineLayout(device, info.layout));
+    TRY(createGraphicsPipeline(device, info));
 
     return {};
 }
@@ -70,16 +70,16 @@ vk::PipelineDynamicStateCreateInfo makeDynamicState() noexcept {
 }
 
 Expected<void> VulkanGraphicsPipeline::createGraphicsPipeline(
-    const vk::Device& device, const VulkanGraphicsPipelineDescriptor& descriptor
+    const vk::Device& device, const VulkanGraphicsPipelineInfo& info
 ) {
     // Color attachment state
 
     const auto colorBlendAttachmentState = makeColorBlendAttachmentState();
 
     std::vector<vk::PipelineColorBlendAttachmentState> colorBlendAttachments{};
-    colorBlendAttachments.reserve(descriptor.target.colorAttachmentFormats.size());
+    colorBlendAttachments.reserve(info.target.colorAttachmentFormats.size());
 
-    for (const auto& _ : descriptor.target.colorAttachmentFormats) {
+    for (const auto& _ : info.target.colorAttachmentFormats) {
         colorBlendAttachments.push_back(colorBlendAttachmentState);
     }
 
@@ -87,8 +87,8 @@ Expected<void> VulkanGraphicsPipeline::createGraphicsPipeline(
 
     vk::PipelineRenderingCreateInfo renderingInfo{};
     renderingInfo
-        .setColorAttachmentFormats(descriptor.target.colorAttachmentFormats)
-        .setDepthAttachmentFormat(descriptor.target.depthAttachmentFormat);
+        .setColorAttachmentFormats(info.target.colorAttachmentFormats)
+        .setDepthAttachmentFormat(info.target.depthAttachmentFormat);
 
     // Vertex input state
 
@@ -97,7 +97,7 @@ Expected<void> VulkanGraphicsPipeline::createGraphicsPipeline(
     const auto& bindingDescription    = VulkanVertex::getBindingDescription();
     const auto& attributeDescriptions = VulkanVertex::getAttributeDescriptions();
 
-    if (descriptor.state.meshVertexInput) {
+    if (info.state.meshVertexInput) {
         vertexInputState
             .setVertexBindingDescriptions(bindingDescription)
             .setVertexAttributeDescriptions(attributeDescriptions);
@@ -108,7 +108,7 @@ Expected<void> VulkanGraphicsPipeline::createGraphicsPipeline(
     vk::PipelineInputAssemblyStateCreateInfo inputAssemblyState{};
     inputAssemblyState
         .setPrimitiveRestartEnable(vk::False)
-        .setTopology(descriptor.state.topology);
+        .setTopology(info.state.topology);
     // Viewport state
 
     const auto viewportState = makeViewportState();
@@ -119,11 +119,11 @@ Expected<void> VulkanGraphicsPipeline::createGraphicsPipeline(
     rasterizationState
         .setDepthClampEnable(vk::False)
         .setRasterizerDiscardEnable(vk::False)
-        .setPolygonMode(descriptor.state.polygonMode)
-        .setCullMode(descriptor.state.cullMode)
+        .setPolygonMode(info.state.polygonMode)
+        .setCullMode(info.state.cullMode)
         .setFrontFace(vk::FrontFace::eCounterClockwise)
         .setDepthBiasEnable(vk::False)
-        .setLineWidth(descriptor.state.lineWidth);
+        .setLineWidth(info.state.lineWidth);
 
     // Multisample state
 
@@ -134,7 +134,7 @@ Expected<void> VulkanGraphicsPipeline::createGraphicsPipeline(
     vk::PipelineDepthStencilStateCreateInfo depthStencilState{};
     depthStencilState
         .setDepthTestEnable(vk::True)
-        .setDepthWriteEnable(descriptor.state.depthWrite)
+        .setDepthWriteEnable(info.state.depthWrite)
         .setDepthCompareOp(vk::CompareOp::eGreaterOrEqual)
         .setDepthBoundsTestEnable(vk::False)
         .setStencilTestEnable(vk::False);
@@ -156,7 +156,7 @@ Expected<void> VulkanGraphicsPipeline::createGraphicsPipeline(
     vk::GraphicsPipelineCreateInfo pipelineInfo{};
     pipelineInfo
         .setPNext(&renderingInfo)
-        .setStages(descriptor.shaderStages)
+        .setStages(info.shaderStages)
         .setPVertexInputState(&vertexInputState)
         .setPInputAssemblyState(&inputAssemblyState)
         .setPViewportState(&viewportState)

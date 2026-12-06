@@ -7,12 +7,12 @@ enum class CullMode : std::uint8_t {
     Frustum
 };
 
-struct DrawListDescriptor {
+struct DrawListInfo {
     DrawFlags drawFlags{};
 
     CullMode cullMode = CullMode::None;
 
-    bool operator==(const DrawListDescriptor&) const = default;
+    bool operator==(const DrawListInfo&) const = default;
 };
 
 using DrawListId = std::uint32_t;

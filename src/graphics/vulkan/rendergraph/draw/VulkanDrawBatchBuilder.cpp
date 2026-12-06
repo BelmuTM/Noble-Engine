@@ -66,15 +66,15 @@ Expected<void> VulkanDrawBatchBuilder::build(
 ) {
     _indirection.clear();
 
-    for (auto& [descriptor, batches] : _drawLists) {
+    for (auto& [info, batches] : _drawLists) {
 
         batches.clear();
 
-        if (descriptor.drawFlags.empty()) continue;
+        if (info.drawFlags.empty()) continue;
 
         _entries.clear();
 
-        const auto renderItems = descriptor.cullMode == CullMode::None
+        const auto renderItems = info.cullMode == CullMode::None
             ? allItems
             : visibleItems;
 
@@ -82,7 +82,7 @@ Expected<void> VulkanDrawBatchBuilder::build(
             if (
                 !renderMesh.mesh ||
                 renderMesh.mesh->getIndices().empty() ||
-                !renderMesh.drawFlags.intersects(descriptor.drawFlags)
+                !renderMesh.drawFlags.intersects(info.drawFlags)
             ) continue;
 
             _entries.emplace_back(makeSortKey(renderMesh), handle.objectIndex, renderMesh);

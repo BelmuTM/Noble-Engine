@@ -13,6 +13,8 @@ void VulkanBindlessDescriptorTable::destroy() noexcept {
     _descriptorManager.destroy();
 
     _descriptorSet = nullptr;
+
+    _registeredSamplers = 0;
 }
 
 Expected<VulkanBindlessDescriptorIndex> VulkanBindlessDescriptorTable::allocate(
@@ -35,11 +37,40 @@ void VulkanBindlessDescriptorTable::update(
 ) const {
     const auto slot = static_cast<std::size_t>(binding);
 
-    assert(_descriptorSet && index < _nextIndex[slot]);
-
     info.type         = TYPES[slot];
     info.binding      = static_cast<std::uint32_t>(binding);
     info.arrayElement = index;
 
     _descriptorSet->updateDescriptorSets(info, 0);
+}
+
+void VulkanBindlessDescriptorTable::updateSampledImage(
+    const VulkanBindlessDescriptorIndex index,
+    const VulkanImage&                  image,
+    const vk::ImageLayout               layout
+) const {
+    update(
+        VulkanBindlessDescriptorBinding::SampledImage,
+        index,
+        VulkanDescriptorInfo::makeSampledImageInfo(image, layout, BINDING_SAMPLED_IMAGES)
+    );
+}
+
+Expected<void> VulkanBindlessDescriptorTable::syncSamplerDescriptors(const VulkanSamplerManager& samplerManager) {
+
+    while (_registeredSamplers < samplerManager.getSamplersCount()) {
+
+        VulkanBindlessDescriptorIndex samplerDescriptorId;
+        TRY_ASSIGN(samplerDescriptorId, allocate(VulkanBindlessDescriptorBinding::Sampler));
+
+        update(
+            VulkanBindlessDescriptorBinding::Sampler,
+            samplerDescriptorId,
+            VulkanDescriptorInfo::makeSamplerInfo(samplerManager.getSampler(_registeredSamplers), BINDING_SAMPLERS)
+        );
+
+        _registeredSamplers++;
+    }
+
+    return {};
 }
