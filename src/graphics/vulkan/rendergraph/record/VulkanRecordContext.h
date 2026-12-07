@@ -1,17 +1,15 @@
 #pragma once
 
+#include "core/render/DrawList.h"
+
 #include "graphics/vulkan/common/VulkanHeader.h"
 
 #include "graphics/vulkan/pipeline/VulkanPipeline.h"
 
 #include "graphics/vulkan/rendergraph/VulkanFrameContext.h"
-#include "graphics/vulkan/rendergraph/draw/VulkanDrawCommand.h"
-#include "graphics/vulkan/rendergraph/draw/VulkanDrawBatchBuilder.h"
 
 #include <string>
 #include <type_traits>
-
-class VulkanMaterial;
 
 class VulkanRecordContext {
 public:
@@ -36,7 +34,6 @@ public:
     void bindPipeline(VulkanPipelineId id);
     void bindGlobalDescriptors() const;
 
-    void bindMaterial(const VulkanMaterial* material);
     void bindGeometryBuffers() const;
 
     // Drawing
@@ -48,8 +45,8 @@ public:
         std::uint32_t firstInstance = 0
     ) const;
 
-    void drawBatch(const VulkanDrawCommand& batch);
-    void drawBatches(DrawListId drawListId);
+    void drawBatch(const vk::DrawIndexedIndirectCommand& cmd) const;
+    void drawBatches(DrawListId drawListId) const;
 
     // Dynamic state
 
@@ -81,5 +78,4 @@ private:
     const VulkanFrameContext& _frame;
 
     const VulkanPipeline* _boundPipeline = nullptr;
-    const VulkanMaterial* _boundMaterial = nullptr;
 };

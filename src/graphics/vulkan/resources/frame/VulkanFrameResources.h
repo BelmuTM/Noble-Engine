@@ -7,9 +7,7 @@
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorManager.h"
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorSets.h"
 
-#include "graphics/vulkan/resources/images/VulkanImageManager.h"
-
-#include "graphics/vulkan/resources/ubo/VulkanUniformBufferManager.h"
+#include <memory>
 
 class VulkanFrameResources {
 public:
@@ -23,9 +21,7 @@ public:
     VulkanFrameResources& operator=(VulkanFrameResources&&) = delete;
 
     [[nodiscard]] Expected<void> create(
-        const VulkanDevice&         device,
-        VulkanUniformBufferManager& uniformBufferManager,
-        std::uint32_t               framesInFlight
+        const VulkanDevice& device, std::uint32_t framesInFlight
     ) noexcept;
 
     void destroy() noexcept;
@@ -43,7 +39,7 @@ public:
 
     [[nodiscard]] const VulkanDescriptorManager& getDescriptorManager() const noexcept { return _descriptorManager; }
 
-    [[nodiscard]] const VulkanDescriptorSets* getDescriptorSets() const noexcept { return _frameUBODescriptors; }
+    [[nodiscard]] const VulkanDescriptorSets* getDescriptorSets() const noexcept { return _descriptors; }
 
 private:
     const VulkanDevice* _device = nullptr;
@@ -52,8 +48,8 @@ private:
     std::uint32_t _frameIndex     = 0;
     std::uint32_t _imageIndex     = 0;
 
-    VulkanDescriptorManager _descriptorManager{};
+    VulkanUniformBuffer _frameBuffer{};
 
-    VulkanUniformBuffer*  _frameUBO            = nullptr;
-    VulkanDescriptorSets* _frameUBODescriptors = nullptr;
+    VulkanDescriptorManager _descriptorManager{};
+    VulkanDescriptorSets*   _descriptors = nullptr;
 };

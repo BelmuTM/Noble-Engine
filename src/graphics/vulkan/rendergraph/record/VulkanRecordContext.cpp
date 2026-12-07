@@ -4,10 +4,8 @@
 
 #include "graphics/vulkan/rendergraph/draw/VulkanDrawBatchBuilder.h"
 
-#include "graphics/vulkan/resources/descriptors/VulkanDescriptorSets.h"
-#include "graphics/vulkan/resources/materials/VulkanMaterial.h"
-
 void VulkanRecordContext::bindPipeline(const VulkanPipelineId id) {
+
     _boundPipeline = _frame.pipelineManager->getPipeline(id);
     _commandBuffer.bindPipeline(_boundPipeline->getBindPoint(), _boundPipeline->handle());
 }
@@ -19,19 +17,6 @@ void VulkanRecordContext::bindGlobalDescriptors() const {
         BindingSlots::FrameData,
         _frame.globalSets, nullptr
     );
-}
-
-void VulkanRecordContext::bindMaterial(const VulkanMaterial* material) {
-    
-    if (!material || material == _boundMaterial) return;
-
-    _commandBuffer.bindDescriptorSets(
-        _boundPipeline->getBindPoint(), _boundPipeline->getLayout(),
-        BindingSlots::MaterialData,
-        material->getDescriptorSets()->getSet(_frame.frameIndex), nullptr
-    );
-
-    _boundMaterial = material;
 }
 
 void VulkanRecordContext::bindGeometryBuffers() const {
@@ -48,21 +33,18 @@ void VulkanRecordContext::draw(
     _commandBuffer.draw(vertexCount, instanceCount, firstVertex, firstInstance);
 }
 
-void VulkanRecordContext::drawBatch(const VulkanDrawCommand& batch) {
-    bindMaterial(batch.material);
-
-    const auto& cmd = batch.command;
+void VulkanRecordContext::drawBatch(const vk::DrawIndexedIndirectCommand& cmd) const {
     _commandBuffer.drawIndexed(cmd.indexCount, cmd.instanceCount, cmd.firstIndex, cmd.vertexOffset, cmd.firstInstance);
 }
 
-void VulkanRecordContext::drawBatches(const DrawListId drawListId) {
+void VulkanRecordContext::drawBatches(const DrawListId drawListId) const {
     const auto& drawBatches = _frame.drawBatchBuilder->getDrawList(drawListId);
 
     if (drawBatches.empty()) return;
 
     bindGeometryBuffers();
 
-    for (const VulkanDrawCommand& batch : drawBatches) {
+    for (const vk::DrawIndexedIndirectCommand& batch : drawBatches) {
         drawBatch(batch);
     }
 }

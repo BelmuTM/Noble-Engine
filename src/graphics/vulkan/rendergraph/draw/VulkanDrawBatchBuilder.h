@@ -2,17 +2,18 @@
 
 #include "core/render/DrawList.h"
 
-#include "graphics/vulkan/rendergraph/draw/VulkanDrawCommand.h"
 #include "graphics/vulkan/rendergraph/draw/VulkanRenderItem.h"
 
 #include "graphics/vulkan/rendergraph/resources/VulkanGraphResourceManager.h"
 
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorManager.h"
 #include "graphics/vulkan/resources/meshes/VulkanRenderMesh.h"
-#include "graphics/vulkan/resources/ssbo/VulkanStorageBufferManager.h"
 
+#include <memory>
 #include <span>
 #include <vector>
+
+using VulkanDrawBatchVector = std::vector<vk::DrawIndexedIndirectCommand>;
 
 class VulkanDrawBatchBuilder {
 public:
@@ -28,10 +29,9 @@ public:
     VulkanDrawBatchBuilder& operator=(VulkanDrawBatchBuilder&&) = delete;
 
     [[nodiscard]] Expected<void> create(
-        const VulkanDevice&         device,
-        VulkanStorageBufferManager& storageBufferManager,
-        const VulkanStorageBuffer*  objectBuffer,
-        std::uint32_t               framesInFlight
+        const VulkanDevice&        device,
+        const VulkanStorageBuffer& objectBuffer,
+        std::uint32_t              framesInFlight
     ) noexcept;
 
     void destroy() noexcept;
@@ -53,8 +53,8 @@ public:
         std::uint32_t                     frameIndex
    );
 
-    [[nodiscard]] const VulkanDrawCommandsVector& getDrawList(const DrawListId id) const {
-        static constexpr VulkanDrawCommandsVector empty{};
+    [[nodiscard]] const VulkanDrawBatchVector& getDrawList(const DrawListId id) const {
+        static constexpr VulkanDrawBatchVector empty{};
         return id < _drawLists.size() ? _drawLists[id].batches : empty;
     }
 
@@ -72,7 +72,7 @@ public:
 private:
     struct DrawList {
         DrawListInfo info;
-        VulkanDrawCommandsVector batches;
+        VulkanDrawBatchVector batches;
     };
 
     struct DrawEntry {
@@ -85,10 +85,9 @@ private:
     std::vector<DrawList>  _drawLists{};
     std::vector<DrawEntry> _entries{};
 
-    std::vector<std::uint32_t> _indirection{};
+    std::vector<VulkanInstanceHandle> _indirection{};
+    VulkanStorageBuffer               _indirectionBuffer{};
 
     VulkanDescriptorManager _descriptorManager{};
     VulkanDescriptorSets*   _descriptors = nullptr;
-
-    VulkanStorageBuffer* _indirectionBuffer = nullptr;
 };

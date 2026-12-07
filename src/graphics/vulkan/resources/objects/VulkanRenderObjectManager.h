@@ -7,6 +7,8 @@
 
 #include "core/entities/objects/ObjectManager.h"
 
+#include <memory>
+
 class VulkanRenderObjectManager {
 public:
     static constexpr std::uint32_t MAX_RENDER_OBJECTS = 2048;
@@ -37,7 +39,7 @@ public:
 
     [[nodiscard]] const RenderItemsVector& getRenderItems() const noexcept { return _renderItems; }
 
-    [[nodiscard]] const VulkanStorageBuffer* getObjectBuffer() const noexcept { return _objectBuffer; }
+    [[nodiscard]] const VulkanStorageBuffer& getObjectBuffer() const noexcept { return _objectBuffer; }
 
 private:
     VulkanRenderObjectCreateContext _context{};
@@ -45,5 +47,5 @@ private:
     RenderObjectsVector _renderObjects{};
     RenderItemsVector   _renderItems{};
 
-    VulkanStorageBuffer* _objectBuffer = nullptr;
+    VulkanStorageBuffer _objectBuffer{};
 };

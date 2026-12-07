@@ -17,9 +17,6 @@
 #include "graphics/vulkan/resources/objects/VulkanRenderObjectManager.h"
 #include "graphics/vulkan/resources/samplers/VulkanSamplerManager.h"
 
-#include "graphics/vulkan/resources/ssbo/VulkanStorageBufferManager.h"
-#include "graphics/vulkan/resources/ubo/VulkanUniformBufferManager.h"
-
 #include "graphics/vulkan/resources/descriptors/VulkanBindlessDescriptorTable.h"
 
 #include "graphics/vulkan/pipeline/VulkanPipelineManager.h"
@@ -59,15 +56,12 @@ private:
 
     VulkanSwapchainManager swapchainManager{};
 
-    VulkanCommandManager   commandManager{};
+    VulkanCommandManager commandManager{};
 
-    VulkanMeshManager      meshManager{};
+    VulkanMeshManager meshManager{};
 
-    VulkanImageManager     imageManager{};
-    VulkanSamplerManager   samplerManager{};
-
-    VulkanStorageBufferManager storageBufferManager{};
-    VulkanUniformBufferManager uniformBufferManager{};
+    VulkanImageManager   imageManager{};
+    VulkanSamplerManager samplerManager{};
 
     VulkanBindlessDescriptorTable descriptorTable{};
 

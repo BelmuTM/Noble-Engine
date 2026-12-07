@@ -26,15 +26,14 @@ Expected<void> VulkanRenderObject::create(
         submesh.mesh = meshManager->allocateMesh(mesh);
 
         // Load material
-        VulkanMaterial* material;
-        TRY_ASSIGN(material, materialManager->getOrCreateMaterial(mesh.getMaterial()));
+        VulkanMaterialId materialId;
+        TRY_ASSIGN(materialId, materialManager->getOrCreateMaterial(mesh.getMaterial()));
 
-        submesh.material = material;
+        submesh.materialId = materialId;
 
         // TODO: Move this somewhere else
         VulkanRenderMesh debug{};
         debug.mesh      = meshManager->allocateMesh(Mesh::makeOBBLines(mesh.getOBB()));
-        debug.material  = nullptr;
         debug.drawFlags = DrawFlags::Bit::Debug;
         _meshes.push_back(debug);
 

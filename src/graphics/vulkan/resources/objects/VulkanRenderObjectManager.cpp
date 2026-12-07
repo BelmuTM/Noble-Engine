@@ -6,8 +6,8 @@
 Expected<void> VulkanRenderObjectManager::create(const VulkanRenderObjectCreateContext& context) noexcept {
     _context = context;
 
-    // Create object buffer
-    TRY_ASSIGN(_objectBuffer, context.storageBufferManager->allocateBuffer(MAX_RENDER_OBJECTS * sizeof(ObjectDataGPU)));
+    // Create objects buffer
+    TRY(_objectBuffer.create(*context.device, context.framesInFlight, MAX_RENDER_OBJECTS * sizeof(ObjectDataGPU)));
 
     // Load textures
 
@@ -28,7 +28,9 @@ Expected<void> VulkanRenderObjectManager::create(const VulkanRenderObjectCreateC
     return {};
 }
 
-void VulkanRenderObjectManager::destroy() noexcept {}
+void VulkanRenderObjectManager::destroy() noexcept {
+    _objectBuffer.destroy();
+}
 
 Expected<void> VulkanRenderObjectManager::createRenderObjects(const ObjectManager::ObjectsVector& objects) {
 
@@ -80,7 +82,7 @@ void VulkanRenderObjectManager::updateObjects(const std::uint32_t frameIndex) co
             continue;
         }
 
-        _objectBuffer->updateMemory(
+        _objectBuffer.updateMemory(
             frameIndex,
             renderObject->getGPUData(),
             renderObject->getInstanceHandle().objectIndex * sizeof(ObjectDataGPU)

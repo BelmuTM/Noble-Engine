@@ -5,6 +5,8 @@
 #include "graphics/vulkan/rendergraph/record/VulkanRecordContext.h"
 #include "graphics/vulkan/resources/images/VulkanImageBarrier.h"
 
+#include "graphics/vulkan/rendergraph/resources/VulkanGraphResourceManager.h"
+
 Expected<void> VulkanRenderGraph::create() noexcept {
     return {};
 }

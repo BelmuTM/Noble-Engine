@@ -9,14 +9,19 @@ struct VSInput {
     float2 texCoords : TEXCOORD0;
 };
 
+struct InstanceHandle {
+    uint objectIndex;
+    uint materialIndex;
+};
+
 struct ObjectData {
     float4x4 modelMatrix;
     float4x4 normalMatrix;
     float3   debugColor;
 };
 
-[[vk::binding(0, 1)]] StructuredBuffer<ObjectData> objects;
-[[vk::binding(1, 1)]] StructuredBuffer<uint> objectIndices;
+[[vk::binding(0, 1)]] StructuredBuffer<ObjectData>     objects;
+[[vk::binding(1, 1)]] StructuredBuffer<InstanceHandle> instances;
 
 struct VSOutput {
     float4 position : SV_Position;
@@ -25,8 +30,9 @@ struct VSOutput {
 
 [shader("vertex")]
 VSOutput vertMain(VSInput input, uint instanceID : SV_InstanceID, uint baseInstance : SV_StartInstanceLocation) {
-    uint objectIndex  = objectIndices[baseInstance + instanceID];
-    ObjectData object = objects[objectIndex];
+
+    InstanceHandle instance = instances[baseInstance + instanceID];
+    ObjectData     object   = objects[instance.objectIndex];
 
     float4 worldPosition = mul(object.modelMatrix, float4(input.position, 1.0));
 
@@ -41,6 +47,7 @@ layout (location = 0) out float4 debugBuffer;
 
 [shader("fragment")]
 void fragMain(VSOutput vertIn) : SV_TARGET {
+
     if (uniforms.debugMode != DEBUG_MESH) discard;
 
     debugBuffer = float4(vertIn.color, 1.0);

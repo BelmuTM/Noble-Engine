@@ -2,12 +2,14 @@
 
 #include "core/render/DrawFlags.h"
 
+#include "graphics/vulkan/resources/materials/VulkanMaterialId.h"
+
 class VulkanMesh;
-class VulkanMaterial;
 
 struct VulkanRenderMesh {
-    VulkanMesh*     mesh     = nullptr;
-    VulkanMaterial* material = nullptr;
+    const VulkanMesh* mesh = nullptr;
+
+    VulkanMaterialId materialId = INVALID_MATERIAL_ID;
 
     DrawFlags drawFlags = DrawFlags::Bit::Opaque;
 };

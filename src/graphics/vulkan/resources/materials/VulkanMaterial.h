@@ -4,45 +4,36 @@
 
 #include "core/resources/models/Material.h"
 
-#include "graphics/vulkan/resources/descriptors/VulkanDescriptorSets.h"
-
 #include "graphics/vulkan/resources/images/VulkanImage.h"
 #include "graphics/vulkan/resources/images/VulkanImageManager.h"
 
-#include "graphics/vulkan/resources/samplers/VulkanSamplerManager.h"
-
-struct VulkanMaterialTextures {
-    std::array<VulkanImage*, static_cast<std::size_t>(TextureType::Count)> textures{};
+struct alignas(16) VulkanMaterialDataGPU {
+    std::uint32_t albedoTexture   = 0;
+    std::uint32_t normalTexture   = 0;
+    std::uint32_t specularTexture = 0;
+    std::uint32_t samplerIndex    = 0;
 };
 
 class VulkanMaterial {
 public:
+    using Textures = std::array<VulkanImage*, static_cast<std::size_t>(TextureType::Count)>;
+
     VulkanMaterial()  = default;
     ~VulkanMaterial() = default;
 
-    Expected<void> create(
-        const Material&          sourceMaterial,
-        VulkanImageManager*      imageManager,
-        VulkanSamplerManager*    samplerManager,
-        VulkanDescriptorManager& descriptorManager
-    );
+    Expected<void> create(const Material& sourceMaterial, VulkanImageManager* imageManager);
 
-    void bindDescriptorSets(vk::Sampler sampler) const;
+    [[nodiscard]] const Material& getSourceMaterial() const noexcept { return _sourceMaterial; }
 
-    [[nodiscard]] std::uint32_t getId() const noexcept { return _id; }
-    void setId(const std::uint32_t id) noexcept { _id = id; }
-
-    [[nodiscard]] const std::string& getName() const noexcept { return _sourceMaterial.name; }
+    [[nodiscard]] const Textures& getTextures() const noexcept { return _textures; }
 
     [[nodiscard]] VulkanImage* getTexture(const TextureType type) const {
-        return _textureMap.textures[static_cast<std::size_t>(type)];
+        return _textures[static_cast<std::size_t>(type)];
     }
 
     void setTexture(const TextureType type, VulkanImage* image) {
-        _textureMap.textures[static_cast<std::size_t>(type)] = image;
+        _textures[static_cast<std::size_t>(type)] = image;
     }
-
-    [[nodiscard]] const VulkanDescriptorSets* getDescriptorSets() const noexcept { return _descriptorSets; }
 
 private:
     Expected<void> loadTexture(
@@ -54,13 +45,7 @@ private:
 
     Expected<void> loadTextures(VulkanImageManager* imageManager);
 
-    std::uint32_t _id = 0;
-
     Material _sourceMaterial{};
 
-    VulkanMaterialTextures _textureMap{};
-
-    VulkanSamplerId _samplerId = 0;
-
-    VulkanDescriptorSets* _descriptorSets = nullptr;
+    Textures _textures{};
 };

@@ -35,30 +35,27 @@ Expected<void> VulkanRenderer::init(
     TRY(createVulkanEntity(&imageManager, device, commandManager));
     TRY(createVulkanEntity(&samplerManager, device));
 
-    TRY(createVulkanEntity(&uniformBufferManager, device, _framesInFlight));
-    TRY(createVulkanEntity(&storageBufferManager, device, _framesInFlight));
-
     TRY(createVulkanEntity(&descriptorTable, logicalDevice));
 
     TRY(createVulkanEntity(&graphResources, device, samplerManager, descriptorTable, _framesInFlight));
-    TRY(createVulkanEntity(&frameResources, device, uniformBufferManager, _framesInFlight));
+    TRY(createVulkanEntity(&frameResources, device, _framesInFlight));
 
-    TRY(createVulkanEntity(&materialManager, device, imageManager, samplerManager, _framesInFlight));
+    TRY(createVulkanEntity(&materialManager, device, imageManager, samplerManager, descriptorTable));
 
     TRY(createVulkanEntity(&renderObjectManager,
         VulkanRenderObjectCreateContext(
             &objectManager,
             &assetManager,
+            &device,
             &meshManager,
             &materialManager,
-            &storageBufferManager,
             _framesInFlight
         )
     ));
 
     TRY(
         createVulkanEntity(
-            &drawBatchBuilder, device, storageBufferManager, renderObjectManager.getObjectBuffer(), _framesInFlight
+            &drawBatchBuilder, device, renderObjectManager.getObjectBuffer(), _framesInFlight
         )
     );
 
@@ -137,21 +134,30 @@ Expected<void> VulkanRenderer::init(
         .anisotropy = true
     }));
 
-    const auto recordGbuffer = [gbufferPipeline, opaqueDrawList](VulkanRecordContext& ctx) -> Expected<void> {
+    struct GBufferData { vk::DeviceAddress materials; DrawListId drawList; };
+    const GBufferData gbufferData{materialManager.getBufferAddress(), opaqueDrawList};
+
+    const auto recordGBuffer = [gbufferPipeline, gbufferData](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.beginQuery();
         ctx.bindPipeline(gbufferPipeline);
         ctx.bindGlobalDescriptors();
+
+        ctx.pushConstant("push", gbufferData.materials);
+
         ctx.setViewport(); ctx.setScissor();
-        ctx.drawBatches(opaqueDrawList);
+        ctx.drawBatches(gbufferData.drawList);
         ctx.endQuery();
         return {};
     };
 
-    const auto recordDebug = [debugPipeline, debugDrawList](VulkanRecordContext& ctx) -> Expected<void> {
+    struct DebugData { DrawListId drawList; };
+    const DebugData debugData{debugDrawList};
+
+    const auto recordDebug = [debugPipeline, debugData](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.bindPipeline(debugPipeline);
         ctx.bindGlobalDescriptors();
         ctx.setViewport(); ctx.setScissor();
-        ctx.drawBatches(debugDrawList);
+        ctx.drawBatches(debugData.drawList);
         return {};
     };
 
@@ -193,7 +199,7 @@ Expected<void> VulkanRenderer::init(
                 .depthAttachment(depthBuffer)
                 .colorAttachment(albedoBuffer)
                 .colorAttachment(normalBuffer)
-                .execute(recordGbuffer)
+                .execute(recordGBuffer)
         )
         .addPass(
             VulkanPassInfo::Graphics("Debug_Pass")
@@ -225,8 +231,7 @@ Expected<void> VulkanRenderer::init(
     const std::vector layouts = {
         frameResources.getDescriptorManager().getLayout(),
         drawBatchBuilder.getDescriptorManager().getLayout(),
-        descriptorTable.getLayout(),
-        materialManager.getDescriptorManager().getLayout()
+        descriptorTable.getLayout()
     };
 
     TRY(descriptorTable.syncSamplerDescriptors(samplerManager));
@@ -239,12 +244,15 @@ Expected<void> VulkanRenderer::init(
 
     TRY(renderGraphBuilder.build());
 
+    materialManager.updateMaterials();
+
     guard.release();
 
     return {};
 }
 
 void VulkanRenderer::shutdown() {
+
     if (context.getDevice().getLogicalDevice()) {
         VK_FIRE_AND_FORGET(context.getDevice().getLogicalDevice().waitIdle());
     }

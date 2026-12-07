@@ -2,9 +2,13 @@
 
 #include "core/debug/ErrorHandling.h"
 
-#include "graphics/vulkan/resources/descriptors/VulkanDescriptorManager.h"
+#include "graphics/vulkan/resources/descriptors/VulkanBindlessDescriptorTable.h"
+
 #include "graphics/vulkan/resources/images/VulkanImageManager.h"
+
 #include "graphics/vulkan/resources/materials/VulkanMaterial.h"
+#include "graphics/vulkan/resources/materials/VulkanMaterialId.h"
+
 #include "graphics/vulkan/resources/samplers/VulkanSamplerManager.h"
 
 #include "core/resources/AssetManager.h"
@@ -23,47 +27,38 @@ public:
     VulkanMaterialManager& operator=(VulkanMaterialManager&&) = delete;
 
     [[nodiscard]] Expected<void> create(
-        const VulkanDevice&   device,
-        VulkanImageManager&   imageManager,
-        VulkanSamplerManager& samplerManager,
-        std::uint32_t         framesInFlight
+        const VulkanDevice&            device,
+        VulkanImageManager&            imageManager,
+        VulkanSamplerManager&          samplerManager,
+        VulkanBindlessDescriptorTable& descriptorTable
     ) noexcept;
 
     void destroy() noexcept;
 
-    Expected<VulkanMaterial*> getOrCreateMaterial(const Material& sourceMaterial);
+    Expected<VulkanMaterialId> getOrCreateMaterial(const Material& sourceMaterial);
 
     [[nodiscard]] Expected<void> loadTextures(const AssetManager::TexturesMap& textures) const;
 
-    [[nodiscard]] static const VulkanDescriptorScheme& getDescriptorScheme() noexcept {
+    void updateMaterials() const;
 
-        static const VulkanDescriptorScheme scheme = [] {
-            VulkanDescriptorScheme result;
-
-            // Include all possible texture types in the descriptor scheme
-            for (std::size_t i = 0; i < static_cast<std::size_t>(TextureType::Count); i++) {
-                result.emplace_back(
-                    i,
-                    vk::DescriptorType::eCombinedImageSampler,
-                    vk::ShaderStageFlagBits::eFragment
-                );
-            }
-
-            return result;
-        }();
-
-        return scheme;
+    [[nodiscard]] const VulkanMaterial* getMaterial(const VulkanMaterialId id) const noexcept {
+        return _materials[id].get();
     }
 
-    [[nodiscard]] const VulkanDescriptorManager& getDescriptorManager() const noexcept { return _descriptorManager; }
+    [[nodiscard]] vk::DeviceAddress getBufferAddress() const noexcept {
+        return _materialBuffer.getDeviceAddress();
+    }
 
 private:
-    VulkanImageManager*   _imageManager   = nullptr;
-    VulkanSamplerManager* _samplerManager = nullptr;
+    VulkanImageManager*            _imageManager    = nullptr;
+    VulkanSamplerManager*          _samplerManager  = nullptr;
+    VulkanBindlessDescriptorTable* _descriptorTable = nullptr;
 
-    VulkanDescriptorManager _descriptorManager{};
+    std::vector<std::unique_ptr<VulkanMaterial>> _materials{};
 
-    std::unordered_map<Material, std::unique_ptr<VulkanMaterial>, MaterialHash> _materials;
+    std::vector<VulkanMaterialDataGPU> _materialData{};
 
-    std::uint32_t _nextMaterialId = 0;
+    VulkanBuffer _materialBuffer{};
+
+    VulkanSamplerId _samplerId = 0;
 };

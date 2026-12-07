@@ -1,20 +1,23 @@
 #pragma once
 
-#include "core/entities/objects/ObjectManager.h"
+#include <cstdint>
 
-#include "graphics/vulkan/resources/materials/VulkanMaterialManager.h"
-#include "graphics/vulkan/resources/meshes/VulkanMeshManager.h"
+class AssetManager;
+class ObjectManager;
 
-#include "graphics/vulkan/resources/ssbo/VulkanStorageBufferManager.h"
+class VulkanDevice;
+
+class VulkanMaterialManager;
+class VulkanMeshManager;
 
 struct VulkanRenderObjectCreateContext {
     const ObjectManager* objectManager = nullptr;
     const AssetManager*  assetManager  = nullptr;
 
+    const VulkanDevice* device = nullptr;
+
     VulkanMeshManager*     meshManager     = nullptr;
     VulkanMaterialManager* materialManager = nullptr;
-
-    VulkanStorageBufferManager* storageBufferManager = nullptr;
 
     std::uint32_t framesInFlight = 0;
 };

@@ -6,54 +6,54 @@
 #include <algorithm>
 
 Expected<void> VulkanDrawBatchBuilder::create(
-    const VulkanDevice&         device,
-    VulkanStorageBufferManager& storageBufferManager,
-    const VulkanStorageBuffer*  objectBuffer,
-    const std::uint32_t         framesInFlight
+    const VulkanDevice&        device,
+    const VulkanStorageBuffer& objectBuffer,
+    const std::uint32_t        framesInFlight
 ) noexcept {
-    // Create descriptor manager
-    TRY(_descriptorManager.create(device.getLogicalDevice(), getDescriptorScheme(), framesInFlight, 1));
 
     // Create indirection buffer
-    TRY_ASSIGN(_indirectionBuffer, storageBufferManager.allocateBuffer(MAX_INSTANCES * sizeof(uint32_t)));
+    TRY(_indirectionBuffer.create(device, framesInFlight, MAX_INSTANCES * sizeof(VulkanInstanceHandle)));
+
+    // Create descriptor manager
+    TRY(_descriptorManager.create(device.getLogicalDevice(), getDescriptorScheme(), framesInFlight, 1));
 
     // Allocate descriptors
     TRY_ASSIGN(_descriptors, _descriptorManager.allocate());
 
     // Update descriptors
-    _descriptors->updatePerFrameSSBODescriptorSets(*objectBuffer, 0);
-    _descriptors->updatePerFrameSSBODescriptorSets(*_indirectionBuffer, 1);
+    _descriptors->updatePerFrameSSBODescriptorSets(objectBuffer, 0);
+    _descriptors->updatePerFrameSSBODescriptorSets(_indirectionBuffer, 1);
 
     return {};
 }
 
 void VulkanDrawBatchBuilder::destroy() noexcept {
+
+    _indirectionBuffer.destroy();
+
     _descriptorManager.destroy();
 }
 
 namespace {
 
 std::uint64_t makeSortKey(const VulkanRenderMesh& renderMesh) noexcept {
-    const std::uint32_t materialId = renderMesh.material ? renderMesh.material->getId() : 0xFFFFFFFFu;
     // Material-major key, 32 highest significant bits hold material ID, the remaining 32 hold mesh first index
-    return (static_cast<std::uint64_t>(materialId) << 32) | renderMesh.mesh->getFirstIndex();
+    return (static_cast<std::uint64_t>(renderMesh.materialId) << 32) | renderMesh.mesh->getFirstIndex();
 }
 
-VulkanDrawCommand makeDrawCommand(
+vk::DrawIndexedIndirectCommand makeDrawCommand(
     const VulkanRenderMesh& renderMesh,
     const std::uint32_t     instanceCount,
     const std::uint32_t     firstInstance
 ) {
     const VulkanMesh& mesh = *renderMesh.mesh;
-    return {
-        .material = renderMesh.material,
-        .command  = vk::DrawIndexedIndirectCommand{
-            static_cast<std::uint32_t>(mesh.getIndices().size()),
-            instanceCount,
-            mesh.getFirstIndex(),
-            mesh.getVertexOffset(),
-            firstInstance
-        }
+
+    return vk::DrawIndexedIndirectCommand{
+        static_cast<std::uint32_t>(mesh.getIndices().size()),
+        instanceCount,
+        mesh.getFirstIndex(),
+        mesh.getVertexOffset(),
+        firstInstance
     };
 }
 
@@ -105,7 +105,8 @@ Expected<void> VulkanDrawBatchBuilder::build(
             std::size_t j = i;
 
             while (j < _entries.size() && _entries[j].key == _entries[i].key) {
-                _indirection.push_back(_entries[j++].objectIndex);
+                _indirection.emplace_back(_entries[j].objectIndex, _entries[j].renderMesh.materialId);
+                j++;
             }
 
             batches.push_back(
@@ -121,7 +122,7 @@ Expected<void> VulkanDrawBatchBuilder::build(
     }
 
     if (!_indirection.empty()) {
-        _indirectionBuffer->updateArrayMemory(frameIndex, _indirection);
+        _indirectionBuffer.updateArrayMemory(frameIndex, _indirection);
     }
 
     return {};

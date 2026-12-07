@@ -3,5 +3,6 @@
 #include <cstdint>
 
 struct VulkanInstanceHandle {
-    std::uint32_t objectIndex = 0;
+    std::uint32_t objectIndex;
+    std::uint32_t materialIndex;
 };
