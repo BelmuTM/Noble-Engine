@@ -51,7 +51,7 @@ public:
 
     [[nodiscard]] Expected<void> recreate(vk::Extent2D extent) const;
 
-    [[nodiscard]] Expected<void> allocateResources(vk::Extent2D extent);
+    [[nodiscard]] Expected<void> allocateResources();
 
     [[nodiscard]] const ResourcesVector& getResources() const noexcept { return _resources; }
 
@@ -72,7 +72,7 @@ private:
     [[nodiscard]] static Expected<void> createResourceImage(
         VulkanImage&        resourceImage,
         vk::Format          format,
-        vk::Extent2D        extent,
+        vk::Extent3D        extent,
         const VulkanDevice* device
     );
 

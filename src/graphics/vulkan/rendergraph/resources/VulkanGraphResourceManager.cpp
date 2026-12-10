@@ -44,7 +44,9 @@ Expected<void> VulkanGraphResourceManager::recreate(const vk::Extent2D extent) c
 
         resourceImage->destroy();
 
-        TRY(createResourceImage(*resourceImage, resourceImage->getFormat(), extent, _device));
+        const auto extent3D = vk::Extent3D(extent.width, extent.height, 1);
+
+        TRY(createResourceImage(*resourceImage, resourceImage->getFormat(), extent3D, _device));
 
         _descriptorTable->updateSampledImage(id, *resourceImage, vk::ImageLayout::eShaderReadOnlyOptimal);
     }
@@ -55,12 +57,10 @@ Expected<void> VulkanGraphResourceManager::recreate(const vk::Extent2D extent) c
 Expected<void> VulkanGraphResourceManager::createResourceImage(
     VulkanImage&        resourceImage,
     const vk::Format    format,
-    const vk::Extent2D  extent,
+    const vk::Extent3D  extent,
     const VulkanDevice* device
 ) {
     const bool isDepth = VulkanImage::isDepthBuffer(format);
-
-    const auto extent3D = vk::Extent3D(extent.width, extent.height, 1);
 
     const vk::ImageUsageFlags usageFlags = isDepth
         ? vk::ImageUsageFlagBits::eDepthStencilAttachment | vk::ImageUsageFlagBits::eSampled
@@ -76,12 +76,12 @@ Expected<void> VulkanGraphResourceManager::createResourceImage(
 
     resourceImage
         .setFormat(format)
-        .setExtent(extent3D)
+        .setExtent(extent)
         .setUsageFlags(usageFlags)
         .setAspectFlags(aspectFlags);
 
     TRY(resourceImage.createImage(
-        vk::ImageType::e2D, format, extent3D, 1, usageFlags, VMA_MEMORY_USAGE_GPU_ONLY, device
+        vk::ImageType::e2D, format, extent, 1, usageFlags, VMA_MEMORY_USAGE_GPU_ONLY, device
     ));
 
     TRY(resourceImage.createImageView(vk::ImageViewType::e2D, format, aspectFlags, 1, device));
@@ -89,7 +89,7 @@ Expected<void> VulkanGraphResourceManager::createResourceImage(
     return {};
 }
 
-Expected<void> VulkanGraphResourceManager::allocateResources(const vk::Extent2D extent) {
+Expected<void> VulkanGraphResourceManager::allocateResources() {
 
     _resources.resize(_registrations.size());
     _resourceImages.resize(_registrations.size());
@@ -105,7 +105,7 @@ Expected<void> VulkanGraphResourceManager::allocateResources(const vk::Extent2D 
         } else {
 
             auto image = std::make_unique<VulkanImage>();
-            TRY(createResourceImage(*image, info.format, extent, _device));
+            TRY(createResourceImage(*image, info.format, info.size, _device));
 
             _descriptorTable->updateSampledImage(id, *image, vk::ImageLayout::eShaderReadOnlyOptimal);
 

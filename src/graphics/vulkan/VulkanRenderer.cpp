@@ -79,11 +79,13 @@ Expected<void> VulkanRenderer::init(
     constexpr auto compositeFormat = vk::Format::eR16G16B16A16Sfloat;
     constexpr auto swapchainFormat = vk::Format::eB8G8R8A8Srgb;
 
-    const VulkanGraphResourceId depthBuffer = graphResources.registerResource({.name = "depthBuffer", .format = depthFormat});
-    const VulkanGraphResourceId albedoBuffer = graphResources.registerResource({.name = "albedoBuffer", .format = colorFormat});
-    const VulkanGraphResourceId normalBuffer = graphResources.registerResource({.name = "normalBuffer", .format = colorFormat});
-    const VulkanGraphResourceId debugBuffer = graphResources.registerResource({.name = "debugBuffer", .format = colorFormat});
-    const VulkanGraphResourceId compositeBuffer = graphResources.registerResource({.name = "compositeBuffer", .format = compositeFormat});
+    const auto swapchainExtent = vk::Extent3D(swapchain.getExtent().width, swapchain.getExtent().height, 1);
+
+    const VulkanGraphResourceId depthBuffer = graphResources.registerResource({.name = "depthBuffer", .format = depthFormat, .size = swapchainExtent});
+    const VulkanGraphResourceId albedoBuffer = graphResources.registerResource({.name = "albedoBuffer", .format = colorFormat, .size = swapchainExtent});
+    const VulkanGraphResourceId normalBuffer = graphResources.registerResource({.name = "normalBuffer", .format = colorFormat, .size = swapchainExtent});
+    const VulkanGraphResourceId debugBuffer = graphResources.registerResource({.name = "debugBuffer", .format = colorFormat, .size = swapchainExtent});
+    const VulkanGraphResourceId compositeBuffer = graphResources.registerResource({.name = "compositeBuffer", .format = compositeFormat, .size = swapchainExtent});
 
     const VulkanGraphResourceId swapchainOutput = graphResources.registerExternalResource(
         {.name = "swapchainOutput", .format = swapchainFormat, .type = VulkanGraphResourceType::SwapchainOutput},
@@ -128,11 +130,6 @@ Expected<void> VulkanRenderer::init(
 
     VulkanSamplerId passSampler;
     TRY_ASSIGN(passSampler, samplerManager.getOrCreate({}));
-
-    VulkanSamplerId materialSampler;
-    TRY_ASSIGN(materialSampler, samplerManager.getOrCreate({
-        .anisotropy = true
-    }));
 
     struct GBufferData { vk::DeviceAddress materials; DrawListId drawList; };
     const GBufferData gbufferData{materialManager.getBufferAddress(), opaqueDrawList};
@@ -240,7 +237,7 @@ Expected<void> VulkanRenderer::init(
 
     TRY(meshManager.fillBuffers());
 
-    TRY(graphResources.allocateResources(swapchain.getExtent()));
+    TRY(graphResources.allocateResources());
 
     TRY(renderGraphBuilder.build());
 

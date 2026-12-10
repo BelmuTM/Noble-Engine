@@ -55,6 +55,8 @@ struct VulkanGraphResourceInfo {
 
     vk::Format format;
 
+    vk::Extent3D size;
+
     VulkanGraphResourceType type = VulkanGraphResourceType::Transient;
 
     vk::ClearValue clearValue = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 1.0f);
