@@ -17,8 +17,6 @@
 
 class VulkanGraphResourceManager {
 public:
-    using ResourcesVector = std::vector<std::unique_ptr<VulkanGraphResource>>;
-
     VulkanGraphResourceManager()  = default;
     ~VulkanGraphResourceManager() = default;
 
@@ -49,24 +47,27 @@ public:
         return static_cast<VulkanGraphResourceId>(_registrations.size() - 1);
     }
 
-    [[nodiscard]] Expected<void> recreate(vk::Extent2D extent) const;
+    [[nodiscard]] Expected<void> recreate(vk::Extent2D swapchainExtent) const;
 
-    [[nodiscard]] Expected<void> allocateResources();
-
-    [[nodiscard]] const ResourcesVector& getResources() const noexcept { return _resources; }
+    [[nodiscard]] Expected<void> allocateResources(vk::Extent2D swapchainExtent);
 
     [[nodiscard]] VulkanGraphResource* getResource(const VulkanGraphResourceId id) noexcept {
-        return id < _resources.size() ? _resources[id].get() : nullptr;
+        return id < _entries.size() ? _entries[id].resource.get() : nullptr;
     }
 
     [[nodiscard]] const VulkanGraphResource* getResource(const VulkanGraphResourceId id) const noexcept {
-        return id < _resources.size() ? _resources[id].get() : nullptr;
+        return id < _entries.size() ? _entries[id].resource.get() : nullptr;
     }
 
 private:
     struct Registration {
         VulkanGraphResourceInfo info;
         std::function<VulkanImage*()> imageResolver{};
+    };
+
+    struct Entry {
+        std::unique_ptr<VulkanGraphResource> resource{};
+        std::unique_ptr<VulkanImage>         image{};
     };
 
     [[nodiscard]] static Expected<void> createResourceImage(
@@ -86,9 +87,5 @@ private:
 
     std::vector<Registration> _registrations{};
 
-    // Global resources cache
-    ResourcesVector _resources{};
-
-    // Instances of the images that resources hold pointers of
-    std::vector<std::unique_ptr<VulkanImage>> _resourceImages{};
+    std::vector<Entry> _entries{};
 };

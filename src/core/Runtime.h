@@ -1,17 +1,19 @@
 #pragma once
 
-#include "engine/Engine.h"
+#include "core/engine/Engine.h"
 
-#include "platform/Window.h"
-#include "platform/WindowContext.h"
+#include "core/platform/Window.h"
+#include "core/platform/WindowContext.h"
 
-#include "input/InputManager.h"
+#include "core/input/InputManager.h"
 
-#include "entities/camera/Camera.h"
-#include "entities/camera/ICameraBehavior.h"
+#include "core/entities/camera/Camera.h"
+#include "core/entities/camera/ICameraBehavior.h"
 
 #include "core/resources/AssetManager.h"
-#include "entities/objects/ObjectManager.h"
+#include "core/entities/objects/ObjectManager.h"
+
+#include "core/render/frame/FramePacket.h"
 
 #include "graphics/vulkan/VulkanRenderer.h"
 
@@ -42,10 +44,6 @@ private:
 
     Camera                           _camera{};
     std::unique_ptr<ICameraBehavior> _cameraBehavior{};
-
-    struct FramePacket {
-        FrameUniforms uniforms;
-    };
 
     std::array<FramePacket, Engine::MAX_FRAMES_IN_FLIGHT> _framePackets{};
 

@@ -4,9 +4,6 @@
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
-#include "graphics/vulkan/resources/ssbo/VulkanStorageBuffer.h"
-#include "graphics/vulkan/resources/ubo/VulkanUniformBuffer.h"
-
 #include "VulkanDescriptorManager.h"
 #include "VulkanDescriptorInfo.h"
 
@@ -26,12 +23,17 @@ public:
 
     [[nodiscard]] Expected<void> allocate();
 
-    void updateDescriptorSets(const VulkanDescriptorInfo& info, std::uint32_t frameIndex) const;
+    void update(std::uint32_t frameIndex, const VulkanDescriptorInfo& info) const;
 
-    void updatePerFrameDescriptorSets(const VulkanDescriptorInfo& info) const;
+    template <typename DescriptorInfoCreateFunction>
+    void updatePerFrame(DescriptorInfoCreateFunction&& makeInfo) const {
 
-    void updatePerFrameUBODescriptorSets(const VulkanUniformBuffer& ubo, std::uint32_t binding) const;
-    void updatePerFrameSSBODescriptorSets(const VulkanStorageBuffer& ssbo, std::uint32_t binding) const;
+        if (!_manager) return;
+
+        for (std::uint32_t frameIndex = 0; frameIndex < _manager->getFramesInFlight(); frameIndex++) {
+            update(frameIndex, makeInfo(frameIndex));
+        }
+    }
 
     [[nodiscard]] const std::vector<vk::DescriptorSet>& getSets() const noexcept { return _descriptorSets; }
 

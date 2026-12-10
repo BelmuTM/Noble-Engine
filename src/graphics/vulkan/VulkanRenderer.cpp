@@ -79,13 +79,11 @@ Expected<void> VulkanRenderer::init(
     constexpr auto compositeFormat = vk::Format::eR16G16B16A16Sfloat;
     constexpr auto swapchainFormat = vk::Format::eB8G8R8A8Srgb;
 
-    const auto swapchainExtent = vk::Extent3D(swapchain.getExtent().width, swapchain.getExtent().height, 1);
-
-    const VulkanGraphResourceId depthBuffer = graphResources.registerResource({.name = "depthBuffer", .format = depthFormat, .size = swapchainExtent});
-    const VulkanGraphResourceId albedoBuffer = graphResources.registerResource({.name = "albedoBuffer", .format = colorFormat, .size = swapchainExtent});
-    const VulkanGraphResourceId normalBuffer = graphResources.registerResource({.name = "normalBuffer", .format = colorFormat, .size = swapchainExtent});
-    const VulkanGraphResourceId debugBuffer = graphResources.registerResource({.name = "debugBuffer", .format = colorFormat, .size = swapchainExtent});
-    const VulkanGraphResourceId compositeBuffer = graphResources.registerResource({.name = "compositeBuffer", .format = compositeFormat, .size = swapchainExtent});
+    const VulkanGraphResourceId depthBuffer = graphResources.registerResource({.name = "depthBuffer", .format = depthFormat});
+    const VulkanGraphResourceId albedoBuffer = graphResources.registerResource({.name = "albedoBuffer", .format = colorFormat});
+    const VulkanGraphResourceId normalBuffer = graphResources.registerResource({.name = "normalBuffer", .format = colorFormat});
+    const VulkanGraphResourceId debugBuffer = graphResources.registerResource({.name = "debugBuffer", .format = colorFormat});
+    const VulkanGraphResourceId compositeBuffer = graphResources.registerResource({.name = "compositeBuffer", .format = compositeFormat});
 
     const VulkanGraphResourceId swapchainOutput = graphResources.registerExternalResource(
         {.name = "swapchainOutput", .format = swapchainFormat, .type = VulkanGraphResourceType::SwapchainOutput},
@@ -237,7 +235,7 @@ Expected<void> VulkanRenderer::init(
 
     TRY(meshManager.fillBuffers());
 
-    TRY(graphResources.allocateResources());
+    TRY(graphResources.allocateResources(swapchain.getExtent()));
 
     TRY(renderGraphBuilder.build());
 
@@ -257,7 +255,7 @@ void VulkanRenderer::shutdown() {
     flushDeletionQueue();
 }
 
-Expected<void> VulkanRenderer::drawFrame(const FrameUniforms& uniforms) {
+Expected<void> VulkanRenderer::drawFrame(const FramePacket& frame) {
 
     TRY(onFramebufferResize());
 
@@ -271,11 +269,11 @@ Expected<void> VulkanRenderer::drawFrame(const FrameUniforms& uniforms) {
     const uint32_t imageIndex = imageAcquireResult.value.value();
 
     // Frame data update
-    frameResources.update(currentFrame, imageIndex, uniforms);
+    frameResources.update(currentFrame, imageIndex, frame);
     // Render objects update
     renderObjectManager.updateObjects(currentFrame);
     // Frustum culling
-    frameCuller.cull(renderObjectManager, uniforms);
+    frameCuller.cull(renderObjectManager, frame.cameraUniforms);
 
     // Build draw commands
     TRY(

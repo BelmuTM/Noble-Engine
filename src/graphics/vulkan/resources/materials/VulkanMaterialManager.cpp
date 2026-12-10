@@ -60,7 +60,7 @@ Expected<VulkanMaterialId> VulkanMaterialManager::getOrCreateMaterial(const Mate
 
     materialData.samplerIndex = _samplerId;
 
-    VulkanMaterialId materialId = static_cast<VulkanMaterialId>(_materials.size());
+    auto materialId = static_cast<VulkanMaterialId>(_materials.size());
 
     _materials.push_back(std::move(material));
     _materialData.push_back(materialData);

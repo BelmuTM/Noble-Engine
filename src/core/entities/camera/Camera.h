@@ -49,11 +49,11 @@ public:
     [[nodiscard]] float getNearPlane() const noexcept { return _nearPlane; }
     [[nodiscard]] float getFarPlane() const noexcept { return _farPlane; }
 
-    [[nodiscard]] const glm::mat4& getViewMatrix() noexcept;
-    [[nodiscard]] const glm::mat4& getViewInverseMatrix() noexcept;
+    [[nodiscard]] const glm::mat4& getViewMatrix() const noexcept;
+    [[nodiscard]] const glm::mat4& getViewInverseMatrix() const noexcept;
 
-    [[nodiscard]] const glm::mat4& getProjectionMatrix() noexcept;
-    [[nodiscard]] const glm::mat4& getProjectionInverseMatrix() noexcept;
+    [[nodiscard]] const glm::mat4& getProjectionMatrix() const noexcept;
+    [[nodiscard]] const glm::mat4& getProjectionInverseMatrix() const noexcept;
 
     // Setters
 
@@ -154,15 +154,15 @@ private:
     float _farPlane    = 100.0f;
 
     // Matrices
-    glm::mat4 _viewMatrix        = {1.0f};
-    glm::mat4 _viewInverseMatrix = {1.0f};
+    mutable glm::mat4 _viewMatrix        = {1.0f};
+    mutable glm::mat4 _viewInverseMatrix = {1.0f};
 
-    glm::mat4 _projectionMatrix        = {0.0f};
-    glm::mat4 _projectionInverseMatrix = {0.0f};
+    mutable glm::mat4 _projectionMatrix        = {0.0f};
+    mutable glm::mat4 _projectionInverseMatrix = {0.0f};
 
-    bool _viewMatrixDirty  = true;
-    bool _viewInverseValid = false;
+    mutable bool _viewMatrixDirty  = true;
+    mutable bool _viewInverseValid = false;
 
-    bool _projectionMatrixDirty  = true;
-    bool _projectionInverseValid = false;
+    mutable bool _projectionMatrixDirty  = true;
+    mutable bool _projectionInverseValid = false;
 };

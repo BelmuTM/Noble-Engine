@@ -6,17 +6,24 @@ Expected<void> VulkanFrameResources::create(
     _device         = &device;
     _framesInFlight = framesInFlight;
 
-    // Create frame uniforms buffer
+    // Create uniform buffers
     TRY(_frameBuffer.create(device, framesInFlight, sizeof(FrameUniforms)));
+    TRY(_cameraBuffer.create(device, framesInFlight, sizeof(CameraUniforms)));
 
     // Create descriptor manager
     TRY(_descriptorManager.create(device.getLogicalDevice(), getDescriptorScheme(), framesInFlight, 1));
 
     // Allocate descriptors
-    TRY_ASSIGN(_descriptors, _descriptorManager.allocate());
+    TRY_ASSIGN(_descriptorSets, _descriptorManager.allocate());
 
     // Update descriptors
-    _descriptors->updatePerFrameUBODescriptorSets(_frameBuffer, 0);
+    _descriptorSets->updatePerFrame([&](const std::uint32_t frameIndex) {
+        return VulkanDescriptorInfo::makeUniformBufferInfo(_frameBuffer, 0, frameIndex);
+    });
+
+    _descriptorSets->updatePerFrame([&](const std::uint32_t frameIndex) {
+        return VulkanDescriptorInfo::makeUniformBufferInfo(_cameraBuffer, 1, frameIndex);
+    });
 
     return {};
 }
@@ -31,9 +38,10 @@ void VulkanFrameResources::destroy() noexcept {
 }
 
 void VulkanFrameResources::update(
-    const std::uint32_t frameIndex, const std::uint32_t imageIndex, const FrameUniforms& uniforms
+    const std::uint32_t frameIndex, const std::uint32_t imageIndex, const FramePacket& frame
 ) {
-    _frameBuffer.updateMemory(frameIndex, uniforms);
+    _frameBuffer.updateMemory(frameIndex, frame.frameUniforms);
+    _cameraBuffer.updateMemory(frameIndex, frame.cameraUniforms);
 
     _frameIndex = frameIndex;
     _imageIndex = imageIndex;

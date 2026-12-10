@@ -22,33 +22,34 @@ void VulkanGraphResourceManager::destroy() noexcept {
 
     _registrations.clear();
 
-    _resources.clear();
-
-    for (const auto& resourceImage : _resourceImages) {
-        if (resourceImage) {
-            resourceImage->destroy();
+    for (const auto& [resource, image] : _entries) {
+        if (image) {
+            image->destroy();
         }
     }
 
-    _resourceImages.clear();
+    _entries.clear();
 
     _device = nullptr;
 }
 
-Expected<void> VulkanGraphResourceManager::recreate(const vk::Extent2D extent) const {
+Expected<void> VulkanGraphResourceManager::recreate(const vk::Extent2D swapchainExtent) const {
 
-    for (VulkanGraphResourceId id = 0; id < _resourceImages.size(); id++) {
+    for (VulkanGraphResourceId id = 0; id < _entries.size(); id++) {
 
-        const auto& resourceImage = _resourceImages[id];
-        if (!resourceImage) continue;
+        auto& [resource, image] = _entries[id];
 
-        resourceImage->destroy();
+        if (!image) continue;
 
-        const auto extent3D = vk::Extent3D(extent.width, extent.height, 1);
+        const vk::Extent3D extent = resource->info.size.resolve(swapchainExtent);
 
-        TRY(createResourceImage(*resourceImage, resourceImage->getFormat(), extent3D, _device));
+        if (extent == image->getExtent()) continue; // Fixed-size resource, or unchanged
 
-        _descriptorTable->updateSampledImage(id, *resourceImage, vk::ImageLayout::eShaderReadOnlyOptimal);
+        image->destroy();
+
+        TRY(createResourceImage(*image, image->getFormat(), extent, _device));
+
+        _descriptorTable->updateSampledImage(id, *image, vk::ImageLayout::eShaderReadOnlyOptimal);
     }
 
     return {};
@@ -89,10 +90,9 @@ Expected<void> VulkanGraphResourceManager::createResourceImage(
     return {};
 }
 
-Expected<void> VulkanGraphResourceManager::allocateResources() {
+Expected<void> VulkanGraphResourceManager::allocateResources(const vk::Extent2D swapchainExtent) {
 
-    _resources.resize(_registrations.size());
-    _resourceImages.resize(_registrations.size());
+    _entries.resize(_registrations.size());
 
     for (VulkanGraphResourceId id = 0; id < _registrations.size(); id++) {
 
@@ -105,16 +105,16 @@ Expected<void> VulkanGraphResourceManager::allocateResources() {
         } else {
 
             auto image = std::make_unique<VulkanImage>();
-            TRY(createResourceImage(*image, info.format, info.size, _device));
+            TRY(createResourceImage(*image, info.format, info.size.resolve(swapchainExtent), _device));
 
             _descriptorTable->updateSampledImage(id, *image, vk::ImageLayout::eShaderReadOnlyOptimal);
 
             resource->setImage(image.get());
 
-            _resourceImages[id] = std::move(image);
+            _entries[id].image = std::move(image);
         }
 
-        _resources[id] = std::move(resource);
+        _entries[id].resource = std::move(resource);
     }
 
     return {};

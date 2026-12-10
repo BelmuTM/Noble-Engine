@@ -97,14 +97,11 @@ void Runtime::run() {
 
         _camera.setAspectRatio(static_cast<float>(windowWidth) / static_cast<float>(windowHeight));
 
-        auto& framePacket = _framePackets[frameIndex % Engine::MAX_FRAMES_IN_FLIGHT];
+        auto& [frameUniforms, cameraUniforms] = _framePackets[frameIndex % Engine::MAX_FRAMES_IN_FLIGHT];
 
-        framePacket.uniforms.update(
-            _camera,
-            windowWidth,
-            windowHeight,
-            _debugState
-        );
+        frameUniforms.update(windowWidth, windowHeight, _debugState);
+
+        cameraUniforms.update(_camera);
 
         _producedFrame.fetch_add(1, std::memory_order_release);
 
@@ -137,7 +134,7 @@ void Runtime::renderLoop() {
 
         const auto& framePacket = _framePackets[frameIndex % Engine::MAX_FRAMES_IN_FLIGHT];
 
-        auto frameDraw = _renderer.drawFrame(framePacket.uniforms);
+        auto frameDraw = _renderer.drawFrame(framePacket);
         if (frameDraw.failed()) Logger::error(frameDraw.failure());
 
         _consumedFrame.fetch_add(1, std::memory_order_release);

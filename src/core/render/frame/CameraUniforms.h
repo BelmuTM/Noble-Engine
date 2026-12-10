@@ -1,13 +1,10 @@
 #pragma once
 
-#include "core/engine/DebugState.h"
 #include "core/entities/camera/Camera.h"
-
-#include <chrono>
 
 #include <glm/glm.hpp>
 
-struct alignas(16) FrameUniforms {
+struct alignas(16) CameraUniforms {
     glm::mat4 viewMatrix;
     glm::mat4 viewInverseMatrix;
 
@@ -19,18 +16,7 @@ struct alignas(16) FrameUniforms {
     float nearPlane;
     float farPlane;
 
-    float frameTimeCounter;
-    float frameCounter;
-
-    float viewWidth;
-    float viewHeight;
-
-    int debugMode = 0;
-
-    void update(Camera& camera, const std::uint32_t width, const std::uint32_t height, const DebugState& debugState) {
-
-        static auto startTime   = std::chrono::high_resolution_clock::now();
-        const  auto currentTime = std::chrono::high_resolution_clock::now();
+    void update(const Camera& camera) {
 
         viewMatrix        = camera.getViewMatrix();
         viewInverseMatrix = camera.getViewInverseMatrix();
@@ -45,14 +31,5 @@ struct alignas(16) FrameUniforms {
 
         nearPlane = camera.getNearPlane();
         farPlane  = camera.getFarPlane();
-
-        frameTimeCounter = std::chrono::duration<float>(currentTime - startTime).count();
-
-        ++frameCounter;
-
-        viewWidth  = static_cast<float>(width);
-        viewHeight = static_cast<float>(height);
-
-        debugMode = debugState.debugMode;
     }
 };

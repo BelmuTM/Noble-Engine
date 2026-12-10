@@ -37,7 +37,7 @@ VSOutput vertMain(VSInput input, uint instanceID : SV_InstanceID, uint baseInsta
     float4 worldPosition = mul(object.modelMatrix, float4(input.position, 1.0));
 
     VSOutput output;
-    output.position = mul(uniforms.projection, mul(uniforms.view, worldPosition));
+    output.position = mul(camera.projection, mul(camera.view, worldPosition));
     output.color    = object.debugColor;
 
     return output;
@@ -48,7 +48,7 @@ layout (location = 0) out float4 debugBuffer;
 [shader("fragment")]
 void fragMain(VSOutput vertIn) : SV_TARGET {
 
-    if (uniforms.debugMode != DEBUG_MESH) discard;
+    if (frame.debugMode != DEBUG_MESH) discard;
 
     debugBuffer = float4(vertIn.color, 1.0);
 }

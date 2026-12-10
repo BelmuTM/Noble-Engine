@@ -2,12 +2,10 @@
 
 #include "core/debug/ErrorHandling.h"
 
-#include "core/render/FrameUniforms.h"
+#include "core/render/frame/FramePacket.h"
 
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorManager.h"
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorSets.h"
-
-#include <memory>
 
 class VulkanFrameResources {
 public:
@@ -26,20 +24,21 @@ public:
 
     void destroy() noexcept;
 
-    void update(std::uint32_t frameIndex, std::uint32_t imageIndex, const FrameUniforms& uniforms);
+    void update(std::uint32_t frameIndex, std::uint32_t imageIndex, const FramePacket& frame);
 
     [[nodiscard]] std::uint32_t getFrameIndex() const noexcept { return _frameIndex; }
     [[nodiscard]] std::uint32_t getImageIndex() const noexcept { return _imageIndex; }
 
     [[nodiscard]] static VulkanDescriptorScheme getDescriptorScheme() noexcept {
         return {
-            {.binding = 0, .type = vk::DescriptorType::eUniformBuffer, .stageFlags = vk::ShaderStageFlagBits::eAllGraphics}
+            {.binding = 0, .type = vk::DescriptorType::eUniformBuffer, .stageFlags = vk::ShaderStageFlagBits::eAllGraphics},
+            {.binding = 1, .type = vk::DescriptorType::eUniformBuffer, .stageFlags = vk::ShaderStageFlagBits::eAllGraphics}
         };
     }
 
     [[nodiscard]] const VulkanDescriptorManager& getDescriptorManager() const noexcept { return _descriptorManager; }
 
-    [[nodiscard]] const VulkanDescriptorSets* getDescriptorSets() const noexcept { return _descriptors; }
+    [[nodiscard]] const VulkanDescriptorSets* getDescriptorSets() const noexcept { return _descriptorSets; }
 
 private:
     const VulkanDevice* _device = nullptr;
@@ -49,7 +48,8 @@ private:
     std::uint32_t _imageIndex     = 0;
 
     VulkanUniformBuffer _frameBuffer{};
+    VulkanUniformBuffer _cameraBuffer{};
 
     VulkanDescriptorManager _descriptorManager{};
-    VulkanDescriptorSets*   _descriptors = nullptr;
+    VulkanDescriptorSets*   _descriptorSets = nullptr;
 };

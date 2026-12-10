@@ -39,7 +39,7 @@ public:
 
     void shutdown() override;
 
-    Expected<void> drawFrame(const FrameUniforms& uniforms) override;
+    Expected<void> drawFrame(const FramePacket& frame) override;
 
     std::uint64_t primitiveCount = 0;
 

@@ -13,7 +13,7 @@ Camera::Camera() {
     updateRotationBasis();
 }
 
-const glm::mat4& Camera::getViewMatrix() noexcept {
+const glm::mat4& Camera::getViewMatrix() const noexcept {
 
     if (_viewMatrixDirty) {
         _viewMatrix       = glm::lookAt(_position, _position + _forward, _up);
@@ -24,7 +24,7 @@ const glm::mat4& Camera::getViewMatrix() noexcept {
     return _viewMatrix;
 }
 
-const glm::mat4& Camera::getViewInverseMatrix() noexcept {
+const glm::mat4& Camera::getViewInverseMatrix() const noexcept {
 
     if (!_viewInverseValid) {
         _viewInverseMatrix = glm::inverse(getViewMatrix());
@@ -34,7 +34,7 @@ const glm::mat4& Camera::getViewInverseMatrix() noexcept {
     return _viewInverseMatrix;
 }
 
-const glm::mat4& Camera::getProjectionMatrix() noexcept {
+const glm::mat4& Camera::getProjectionMatrix() const noexcept {
 
     if (_projectionMatrixDirty) {
 
@@ -54,7 +54,7 @@ const glm::mat4& Camera::getProjectionMatrix() noexcept {
     return _projectionMatrix;
 }
 
-const glm::mat4& Camera::getProjectionInverseMatrix() noexcept {
+const glm::mat4& Camera::getProjectionInverseMatrix() const noexcept {
 
     if (!_projectionInverseValid) {
         _projectionInverseMatrix = glm::inverse(getProjectionMatrix());
@@ -71,9 +71,16 @@ void Camera::update(const float deltaTime) {
 glm::vec3 Camera::toWorldSpace(const glm::vec3 vector) const {
 
     static constexpr glm::vec3 worldUp = {0.0f, 0.0f, 1.0f};
-    
-    const glm::vec3 forward = glm::normalize(glm::vec3(_forward.x, _forward.y, 0.0f));
-    const glm::vec3 right   = glm::normalize(glm::cross(forward, worldUp));
+
+    auto right = glm::vec3(_right.x, _right.y, 0.0f);
+
+    if (glm::dot(right, right) < 1e-8f) {
+        right = glm::cross(glm::normalize(glm::vec3(_forward.x, _forward.y, 0.0f)), worldUp);
+    }
+
+    right = glm::normalize(right);
+
+    const glm::vec3 forward = glm::cross(worldUp, right);
 
     return vector.x * forward
          + vector.y * right

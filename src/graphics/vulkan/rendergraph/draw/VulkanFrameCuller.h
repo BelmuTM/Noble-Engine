@@ -4,7 +4,7 @@
 
 #include "VulkanRenderItem.h"
 
-struct FrameUniforms;
+struct CameraUniforms;
 
 class VulkanFrameCuller {
 public:
@@ -19,7 +19,7 @@ public:
     VulkanFrameCuller(VulkanFrameCuller&&)            = delete;
     VulkanFrameCuller& operator=(VulkanFrameCuller&&) = delete;
 
-    void cull(const VulkanRenderObjectManager& renderObjectManager, const FrameUniforms& uniforms);
+    void cull(const VulkanRenderObjectManager& renderObjectManager, const CameraUniforms& cameraUniforms);
 
     [[nodiscard]] const VisibilityResult& getVisibleItems() const noexcept { return _visibleItems; }
 

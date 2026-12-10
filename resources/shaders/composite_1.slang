@@ -39,7 +39,7 @@ void ditherColor(inout float3 color, float2 coords, float quantizationPeriod) {
 }
 
 void debugOutput(inout float3 color, float2 coords) {
-    switch (uniforms.debugMode) {
+    switch (frame.debugMode) {
         case DEBUG_ALBEDO: color  = sampleTexture(push.albedo, push.samplerIndex, coords).rgb; break;
         case DEBUG_NORMAL: color  = sampleTexture(push.normal, push.samplerIndex, coords).rgb; break;
         case DEBUG_DEPTH:  color  = sampleTexture(push.depth,  push.samplerIndex, coords).r;   break;
@@ -50,7 +50,8 @@ void debugOutput(inout float3 color, float2 coords) {
 
 [shader("fragment")]
 void fragMain(VSOutput vertIn) : SV_TARGET {
-    float2 resolution = float2(uniforms.viewWidth, uniforms.viewHeight);
+
+    float2 resolution = float2(frame.viewWidth, frame.viewHeight);
 
     float2 coords = vertIn.uv * resolution;
 

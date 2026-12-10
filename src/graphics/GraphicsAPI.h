@@ -5,7 +5,7 @@
 
 #include "core/entities/objects/ObjectManager.h"
 
-#include "core/render/FrameUniforms.h"
+#include "core/render/frame/FramePacket.h"
 
 #include "core/resources/AssetManager.h"
 
@@ -22,5 +22,5 @@ public:
 
     virtual void shutdown() = 0;
 
-    virtual Expected<void> drawFrame(const FrameUniforms& uniforms) = 0;
+    virtual Expected<void> drawFrame(const FramePacket& frame) = 0;
 };

@@ -50,12 +50,31 @@ struct VulkanPassResourceUse {
     }
 };
 
+struct VulkanGraphResourceSize {
+    enum class Mode : std::uint8_t { SwapchainRelative, Absolute };
+
+    Mode         mode         = Mode::SwapchainRelative;
+    float        scale        = 1.0f;
+    vk::Extent3D absoluteSize = {1, 1, 1};
+
+    [[nodiscard]] vk::Extent3D resolve(const vk::Extent2D swapchainExtent) const {
+
+        if (mode == Mode::Absolute) return absoluteSize;
+
+        return {
+            std::max(1u, static_cast<std::uint32_t>(static_cast<float>(swapchainExtent.width) * scale)),
+            std::max(1u, static_cast<std::uint32_t>(static_cast<float>(swapchainExtent.height) * scale)),
+            1u
+        };
+    }
+};
+
 struct VulkanGraphResourceInfo {
     std::string name = "Undefined_Resource";
 
     vk::Format format;
 
-    vk::Extent3D size;
+    VulkanGraphResourceSize size{};
 
     VulkanGraphResourceType type = VulkanGraphResourceType::Transient;
 

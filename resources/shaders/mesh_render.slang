@@ -54,7 +54,7 @@ VSOutput vertMain(VSInput input, uint instanceID : SV_InstanceID, uint baseInsta
     float3 worldNormal   = normalize(mul(float3x3(object.normalMatrix), input.normal));
 
     VSOutput output;
-    output.position      = mul(uniforms.projection, mul(uniforms.view, worldPosition));
+    output.position      = mul(camera.projection, mul(camera.view, worldPosition));
     output.normal        = worldNormal;
     output.tangent       = input.tangent;
     output.color         = input.color;

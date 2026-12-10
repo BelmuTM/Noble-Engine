@@ -41,7 +41,7 @@ void VulkanBindlessDescriptorTable::update(
     info.binding      = static_cast<std::uint32_t>(binding);
     info.arrayElement = index;
 
-    _descriptorSet->updateDescriptorSets(info, 0);
+    _descriptorSet->update(0, info);
 }
 
 void VulkanBindlessDescriptorTable::updateSampledImage(

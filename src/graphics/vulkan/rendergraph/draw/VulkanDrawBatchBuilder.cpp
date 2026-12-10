@@ -18,11 +18,16 @@ Expected<void> VulkanDrawBatchBuilder::create(
     TRY(_descriptorManager.create(device.getLogicalDevice(), getDescriptorScheme(), framesInFlight, 1));
 
     // Allocate descriptors
-    TRY_ASSIGN(_descriptors, _descriptorManager.allocate());
+    TRY_ASSIGN(_descriptorSets, _descriptorManager.allocate());
 
     // Update descriptors
-    _descriptors->updatePerFrameSSBODescriptorSets(objectBuffer, 0);
-    _descriptors->updatePerFrameSSBODescriptorSets(_indirectionBuffer, 1);
+    _descriptorSets->updatePerFrame([&](const std::uint32_t frameIndex) {
+        return VulkanDescriptorInfo::makeStorageBufferInfo(objectBuffer, 0, frameIndex);
+    });
+
+    _descriptorSets->updatePerFrame([&](const std::uint32_t frameIndex) {
+        return VulkanDescriptorInfo::makeStorageBufferInfo(_indirectionBuffer, 1, frameIndex);
+    });
 
     return {};
 }
@@ -37,8 +42,7 @@ void VulkanDrawBatchBuilder::destroy() noexcept {
 namespace {
 
 std::uint64_t makeSortKey(const VulkanRenderMesh& renderMesh) noexcept {
-    // Material-major key, 32 highest significant bits hold material ID, the remaining 32 hold mesh first index
-    return (static_cast<std::uint64_t>(renderMesh.materialId) << 32) | renderMesh.mesh->getFirstIndex();
+    return renderMesh.mesh->getFirstIndex();
 }
 
 vk::DrawIndexedIndirectCommand makeDrawCommand(

@@ -9,7 +9,6 @@
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorManager.h"
 #include "graphics/vulkan/resources/meshes/VulkanRenderMesh.h"
 
-#include <memory>
 #include <span>
 #include <vector>
 
@@ -67,7 +66,7 @@ public:
 
     [[nodiscard]] const VulkanDescriptorManager& getDescriptorManager() const noexcept { return _descriptorManager; }
 
-    [[nodiscard]] const VulkanDescriptorSets* getDescriptorSets() const noexcept { return _descriptors; }
+    [[nodiscard]] const VulkanDescriptorSets* getDescriptorSets() const noexcept { return _descriptorSets; }
 
 private:
     struct DrawList {
@@ -89,5 +88,5 @@ private:
     VulkanStorageBuffer               _indirectionBuffer{};
 
     VulkanDescriptorManager _descriptorManager{};
-    VulkanDescriptorSets*   _descriptors = nullptr;
+    VulkanDescriptorSets*   _descriptorSets = nullptr;
 };

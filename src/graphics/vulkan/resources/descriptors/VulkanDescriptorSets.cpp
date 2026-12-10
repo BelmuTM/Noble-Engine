@@ -21,7 +21,7 @@ Expected<void> VulkanDescriptorSets::allocate() {
     return _manager->allocateSets(_descriptorSets, descriptorSetInfo);
 }
 
-void VulkanDescriptorSets::updateDescriptorSets(const VulkanDescriptorInfo& info, const std::uint32_t frameIndex) const {
+void VulkanDescriptorSets::update(const std::uint32_t frameIndex, const VulkanDescriptorInfo& info) const {
 
     if (!_manager) return;
 
@@ -36,41 +36,18 @@ void VulkanDescriptorSets::updateDescriptorSets(const VulkanDescriptorInfo& info
     if (
         info.type == vk::DescriptorType::eUniformBuffer ||
         info.type == vk::DescriptorType::eStorageBuffer
-    )
+    ) {
         descriptorSetWrite.setBufferInfo(info.bufferInfo);
+    }
 
     else if (
         info.type == vk::DescriptorType::eCombinedImageSampler ||
         info.type == vk::DescriptorType::eSampledImage         ||
         info.type == vk::DescriptorType::eSampler              ||
         info.type == vk::DescriptorType::eStorageImage
-    )
+    ) {
         descriptorSetWrite.setImageInfo(info.imageInfo);
+    }
 
     _manager->updateSets(descriptorSetWrite);
-}
-
-void VulkanDescriptorSets::updatePerFrameDescriptorSets(const VulkanDescriptorInfo& info) const {
-
-    for (std::uint32_t i = 0; i < _manager->getFramesInFlight(); i++) {
-        updateDescriptorSets(info, i);
-    }
-}
-
-void VulkanDescriptorSets::updatePerFrameUBODescriptorSets(
-    const VulkanUniformBuffer& ubo, const std::uint32_t binding
-) const {
-
-    for (std::uint32_t i = 0; i < _manager->getFramesInFlight(); i++) {
-        updateDescriptorSets(VulkanDescriptorInfo::makeUniformBufferInfo(ubo, binding, i), i);
-    }
-}
-
-void VulkanDescriptorSets::updatePerFrameSSBODescriptorSets(
-    const VulkanStorageBuffer& ssbo, const std::uint32_t binding
-) const {
-
-    for (std::uint32_t i = 0; i < _manager->getFramesInFlight(); i++) {
-        updateDescriptorSets(VulkanDescriptorInfo::makeStorageBufferInfo(ssbo, binding, i), i);
-    }
 }

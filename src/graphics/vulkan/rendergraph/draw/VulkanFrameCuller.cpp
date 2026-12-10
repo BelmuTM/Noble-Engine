@@ -1,13 +1,13 @@
 #include "VulkanFrameCuller.h"
 
-#include "core/render/FrameUniforms.h"
+#include "core/render/frame/CameraUniforms.h"
 #include "core/render/FrustumCuller.h"
 
 #include "graphics/vulkan/resources/objects/VulkanRenderObjectManager.h"
 
-void VulkanFrameCuller::cull(const VulkanRenderObjectManager& renderObjectManager, const FrameUniforms& uniforms) {
+void VulkanFrameCuller::cull(const VulkanRenderObjectManager& renderObjectManager, const CameraUniforms& cameraUniforms) {
 
-    const glm::mat4& viewProjectionMatrix = uniforms.projectionMatrix * uniforms.viewMatrix;
+    const glm::mat4& viewProjectionMatrix = cameraUniforms.projectionMatrix * cameraUniforms.viewMatrix;
 
     const std::array<Math::Plane, 6>& frustumPlanes = FrustumCuller::getFrustumPlanes(viewProjectionMatrix);
 
