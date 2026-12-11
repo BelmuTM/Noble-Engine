@@ -45,8 +45,7 @@ public:
         std::uint32_t firstInstance = 0
     ) const;
 
-    void drawBatch(const vk::DrawIndexedIndirectCommand& cmd) const;
-    void drawBatches(DrawListId drawListId) const;
+    void drawIndirect(DrawListId drawListId) const;
 
     // Dynamic state
 
@@ -68,7 +67,6 @@ public:
 
     [[nodiscard]] vk::CommandBuffer commandBuffer() const noexcept { return _commandBuffer; }
     [[nodiscard]] vk::Extent2D extent() const noexcept { return _frame.extent; }
-    [[nodiscard]] std::uint32_t frameIndex() const noexcept { return _frame.frameIndex; }
 
 private:
     void pushConstantRaw(const std::string& name, const void* data, std::uint32_t typeSize) const;

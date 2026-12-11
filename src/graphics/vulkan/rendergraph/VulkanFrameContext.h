@@ -10,12 +10,12 @@ class VulkanDrawBatchBuilder;
 struct VulkanFrameContext {
     vk::Extent2D extent{};
 
-    std::uint32_t frameIndex = 0;
-
     std::array<vk::DescriptorSet, BindingSlots::MaterialData> globalSets{};
 
     vk::Buffer vertexBuffer{};
     vk::Buffer indexBuffer{};
+
+    vk::Buffer commandsBuffer{};
 
     vk::QueryPool queryPool{};
 

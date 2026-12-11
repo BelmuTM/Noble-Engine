@@ -19,9 +19,10 @@ public:
     VulkanStorageBuffer& operator=(VulkanStorageBuffer&&) = delete;
 
     [[nodiscard]] Expected<void> create(
-        const VulkanDevice& device,
-        std::uint32_t       framesInFlight,
-        vk::DeviceSize      size
+        const VulkanDevice&  device,
+        std::uint32_t        framesInFlight,
+        vk::DeviceSize       size,
+        vk::BufferUsageFlags usage = vk::BufferUsageFlagBits::eStorageBuffer
     ) noexcept;
 
     void destroy() noexcept;
@@ -72,7 +73,7 @@ public:
     }
 
 protected:
-    Expected<void> createStorageBuffers();
+    Expected<void> createStorageBuffers(vk::BufferUsageFlags usage);
 
     const VulkanDevice* _device = nullptr;
 

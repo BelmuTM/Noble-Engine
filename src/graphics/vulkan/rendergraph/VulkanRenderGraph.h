@@ -29,14 +29,14 @@ public:
     Expected<void> execute(
         vk::CommandBuffer                 commandBuffer,
         const VulkanFrameContext&         frameContext,
-        const VulkanGraphResourceManager& resources
+        const VulkanGraphResourceManager& graphResources
     ) const;
 
     static Expected<void> executePass(
         vk::CommandBuffer                 commandBuffer,
         const VulkanFrameContext&         frameContext,
-        const VulkanGraphResourceManager& resources,
-        const VulkanPass&         pass
+        const VulkanGraphResourceManager& graphResources,
+        const VulkanPass&                 pass
     );
 
     [[nodiscard]]       std::vector<std::unique_ptr<VulkanPass>>& getPasses()       noexcept { return _passes; }

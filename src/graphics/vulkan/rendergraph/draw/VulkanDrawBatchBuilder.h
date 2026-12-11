@@ -12,11 +12,17 @@
 #include <span>
 #include <vector>
 
-using VulkanDrawBatchVector = std::vector<vk::DrawIndexedIndirectCommand>;
-
 class VulkanDrawBatchBuilder {
 public:
+    struct DrawList {
+        DrawListInfo info;
+        std::uint32_t firstCommand;
+        std::uint32_t commandCount;
+    };
+
     static constexpr std::uint32_t MAX_INSTANCES = 5'000'000;
+
+    static constexpr std::uint32_t MAX_COMMANDS = 1'000;
 
     VulkanDrawBatchBuilder()  = default;
     ~VulkanDrawBatchBuilder() = default;
@@ -52,9 +58,12 @@ public:
         std::uint32_t                     frameIndex
    );
 
-    [[nodiscard]] const VulkanDrawBatchVector& getDrawList(const DrawListId id) const {
-        static constexpr VulkanDrawBatchVector empty{};
-        return id < _drawLists.size() ? _drawLists[id].batches : empty;
+    [[nodiscard]] const DrawList& getDrawList(const DrawListId id) const {
+        return _drawLists[id];
+    }
+
+    [[nodiscard]] vk::Buffer getCommandsBuffer(const std::uint32_t frameIndex) const {
+        return _commandsBuffer.getBuffer(frameIndex).handle();
     }
 
     [[nodiscard]] static VulkanDescriptorScheme getDescriptorScheme() noexcept {
@@ -69,11 +78,6 @@ public:
     [[nodiscard]] const VulkanDescriptorSets* getDescriptorSets() const noexcept { return _descriptorSets; }
 
 private:
-    struct DrawList {
-        DrawListInfo info;
-        VulkanDrawBatchVector batches;
-    };
-
     struct DrawEntry {
         std::uint64_t key = 0;
         std::uint32_t objectIndex = 0;
@@ -84,7 +88,10 @@ private:
     std::vector<DrawList>  _drawLists{};
     std::vector<DrawEntry> _entries{};
 
-    std::vector<VulkanInstanceHandle> _indirection{};
+    std::vector<vk::DrawIndexedIndirectCommand> _commands{};
+    VulkanStorageBuffer                         _commandsBuffer{};
+
+    std::vector<VulkanInstanceHandle> _indirections{};
     VulkanStorageBuffer               _indirectionBuffer{};
 
     VulkanDescriptorManager _descriptorManager{};

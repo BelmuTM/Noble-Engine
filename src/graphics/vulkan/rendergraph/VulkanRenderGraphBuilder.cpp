@@ -44,7 +44,7 @@ Expected<void> VulkanRenderGraphBuilder::scheduleTransitions(
         VulkanGraphResource* resource = _context.graphResources.getResource(resourceId);
 
         if (!resource) {
-            return VK_FAIL("Failed to resolve resource \"" + resource->info.name + "\".");
+            return VK_FAIL("Failed to resolve resource ID \"" + std::to_string(resourceId) + "\".");
         }
 
         if (!usedInPass.insert(resourceId).second) {

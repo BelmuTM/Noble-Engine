@@ -13,16 +13,6 @@ struct VulkanDescriptorInfo {
     std::uint32_t            binding;
     std::uint32_t            arrayElement = 0;
 
-    [[nodiscard]] static VulkanDescriptorInfo makeCombinedImageSamplerInfo(
-        const VulkanImage& image, vk::ImageLayout imageLayout, vk::Sampler sampler, const std::uint32_t _binding
-    ) {
-        return VulkanDescriptorInfo {
-            .type      = vk::DescriptorType::eCombinedImageSampler,
-            .imageInfo = {sampler, image.getImageView(), imageLayout},
-            .binding   = _binding
-        };
-    }
-
     [[nodiscard]] static VulkanDescriptorInfo makeSamplerInfo(
         vk::Sampler sampler, const std::uint32_t _binding
     ) {

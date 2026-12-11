@@ -3,15 +3,16 @@
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
 Expected<void> VulkanUniformBuffer::create(
-    const VulkanDevice&  device,
-    const std::uint32_t  framesInFlight,
-    const vk::DeviceSize size
+    const VulkanDevice&        device,
+    const std::uint32_t        framesInFlight,
+    const vk::DeviceSize       size,
+    const vk::BufferUsageFlags usage
 ) noexcept {
     _device         = &device;
     _framesInFlight = framesInFlight;
     _bufferSize     = size;
 
-    TRY(createUniformBuffers());
+    TRY(createUniformBuffers(usage));
 
     return {};
 }
@@ -27,7 +28,7 @@ void VulkanUniformBuffer::destroy() noexcept {
     _device = nullptr;
 }
 
-Expected<void> VulkanUniformBuffer::createUniformBuffers() {
+Expected<void> VulkanUniformBuffer::createUniformBuffers(const vk::BufferUsageFlags usage) {
 
     if (!_device) {
         return VK_FAIL("Failed to create storage buffers: device is null.");
@@ -41,7 +42,7 @@ Expected<void> VulkanUniformBuffer::createUniformBuffers() {
 
         TRY(uniformBuffer.create(
             getBufferSize(),
-            vk::BufferUsageFlagBits::eUniformBuffer,
+            usage,
             VMA_MEMORY_USAGE_CPU_TO_GPU,
             _device
         ));

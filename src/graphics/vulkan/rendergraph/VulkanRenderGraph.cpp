@@ -18,12 +18,12 @@ void VulkanRenderGraph::destroy() noexcept {
 Expected<void> VulkanRenderGraph::execute(
     const vk::CommandBuffer           commandBuffer,
     const VulkanFrameContext&         frameContext,
-    const VulkanGraphResourceManager& resources
+    const VulkanGraphResourceManager& graphResources
 ) const {
     commandBuffer.resetQueryPool(frameContext.queryPool, 0, 1);
 
     for (const auto& pass : _passes) {
-        TRY(executePass(commandBuffer, frameContext, resources, *pass));
+        TRY(executePass(commandBuffer, frameContext, graphResources, *pass));
     }
 
     return {};
@@ -81,48 +81,55 @@ void recordTransitions(
 Expected<void> VulkanRenderGraph::executePass(
     const vk::CommandBuffer           commandBuffer,
     const VulkanFrameContext&         frameContext,
-    const VulkanGraphResourceManager& resources,
+    const VulkanGraphResourceManager& graphResources,
     const VulkanPass&                 pass
 ) {
+
+    const VulkanPassInfo& passInfo = pass.getPassInfo();
+    const bool isGraphics = passInfo.type == VulkanPassType::Graphics;
 
     VulkanRecordContext recordContext(commandBuffer, frameContext);
 
     // Transition resources for current pass
     recordTransitions(commandBuffer, pass.getEntryTransitions());
 
+    // Rendering info
+    vk::RenderingInfo renderingInfo{};
+
     // Attachments
     std::vector<vk::RenderingAttachmentInfo>   colorAttachments{};
     std::optional<vk::RenderingAttachmentInfo> depthAttachment{};
 
-    for (const auto& use : pass.getPassInfo().resources) {
+    if (isGraphics) {
 
-        if (!VulkanPassResourceUse::isAttachmentUsage(use.usage)) continue;
+        for (const auto& use : passInfo.resources) {
 
-        const VulkanGraphResource* resource = resources.getResource(use.resourceId);
+            if (!VulkanPassResourceUse::isAttachmentUsage(use.usage)) continue;
 
-        if (!resource) {
-            return VK_FAIL("Attachment resource ID \"" + std::to_string(use.resourceId) + "\" does not exist.");
-        }
+            const VulkanGraphResource* resource = graphResources.getResource(use.resourceId);
 
-        if (!resource->resolveImage()) {
-            return VK_FAIL("Attachment resource \"" + resource->info.name + "\" has no image.");
-        }
+            if (!resource) {
+                return VK_FAIL("Attachment resource ID \"" + std::to_string(use.resourceId) + "\" does not exist.");
+            }
 
-        const vk::RenderingAttachmentInfo attachmentInfo = makeAttachmentInfo(*resource, use);
+            if (!resource->resolveImage()) {
+                return VK_FAIL("Attachment resource \"" + resource->info.name + "\" has no image.");
+            }
 
-        if (VulkanPassResourceUse::isDepthUsage(use.usage)) {
-            // Depth attachment
-            depthAttachment = attachmentInfo;
-        } else {
-            // Color attachment
-            colorAttachments.push_back(attachmentInfo);
+            const vk::RenderingAttachmentInfo attachmentInfo = makeAttachmentInfo(*resource, use);
+
+            if (VulkanPassResourceUse::isDepthUsage(use.usage)) {
+                // Depth attachment
+                depthAttachment = attachmentInfo;
+            } else {
+                // Color attachment
+                colorAttachments.push_back(attachmentInfo);
+            }
         }
     }
 
-    // Rendering info
-    vk::RenderingInfo renderingInfo{};
     renderingInfo
-        .setRenderArea({{0, 0}, recordContext.extent()})
+        .setRenderArea({{0, 0}, frameContext.extent})
         .setLayerCount(1)
         .setColorAttachments(colorAttachments);
 
@@ -131,18 +138,16 @@ Expected<void> VulkanRenderGraph::executePass(
     }
 
 #ifdef VULKAN_DEBUG_UTILS
-    VulkanDebugger::beginLabel(commandBuffer, *frameContext.dispatchLoader, pass.getPassInfo().name);
+    VulkanDebugger::beginLabel(commandBuffer, *frameContext.dispatchLoader, passInfo.name);
 #endif
 
-    const VulkanPassInfo& passDescriptor = pass.getPassInfo();
-
     // Start rendering
-    commandBuffer.beginRendering(renderingInfo);
+    if (isGraphics) commandBuffer.beginRendering(renderingInfo);
 
-    TRY(passDescriptor.record(recordContext));
+    TRY(passInfo.record(recordContext));
 
     // Stop rendering
-    commandBuffer.endRendering();
+    if (isGraphics) commandBuffer.endRendering();
 
 #ifdef VULKAN_DEBUG_UTILS
     VulkanDebugger::endLabel(commandBuffer, *frameContext.dispatchLoader);

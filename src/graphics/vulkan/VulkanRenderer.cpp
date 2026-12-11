@@ -142,7 +142,8 @@ Expected<void> VulkanRenderer::init(
         ctx.pushConstant("push", gbufferData.materials);
 
         ctx.setViewport(); ctx.setScissor();
-        ctx.drawBatches(gbufferData.drawList);
+        ctx.bindGeometryBuffers();
+        ctx.drawIndirect(gbufferData.drawList);
         ctx.endQuery();
         return {};
     };
@@ -154,7 +155,8 @@ Expected<void> VulkanRenderer::init(
         ctx.bindPipeline(debugPipeline);
         ctx.bindGlobalDescriptors();
         ctx.setViewport(); ctx.setScissor();
-        ctx.drawBatches(debugData.drawList);
+        ctx.bindGeometryBuffers();
+        ctx.drawIndirect(debugData.drawList);
         return {};
     };
 
@@ -300,7 +302,6 @@ Expected<void> VulkanRenderer::drawFrame(const FramePacket& frame) {
     // Frame rendering context
     const VulkanFrameContext frameContext{
         .extent     = context.getSwapchain().getExtent(),
-        .frameIndex = currentFrame,
         .globalSets = {
             frameResources.getDescriptorSets()->getSet(currentFrame),
             drawBatchBuilder.getDescriptorSets()->getSet(currentFrame),
@@ -308,6 +309,7 @@ Expected<void> VulkanRenderer::drawFrame(const FramePacket& frame) {
         },
         .vertexBuffer     = meshManager.getVertexBuffer().handle(),
         .indexBuffer      = meshManager.getIndexBuffer().handle(),
+        .commandsBuffer   = drawBatchBuilder.getCommandsBuffer(currentFrame),
         .queryPool        = context.getDevice().getQueryPool(),
         .dispatchLoader   = &context.getDevice().getDispatchLoader(),
         .pipelineManager  = &pipelineManager,

@@ -33,20 +33,18 @@ void VulkanRecordContext::draw(
     _commandBuffer.draw(vertexCount, instanceCount, firstVertex, firstInstance);
 }
 
-void VulkanRecordContext::drawBatch(const vk::DrawIndexedIndirectCommand& cmd) const {
-    _commandBuffer.drawIndexed(cmd.indexCount, cmd.instanceCount, cmd.firstIndex, cmd.vertexOffset, cmd.firstInstance);
-}
+void VulkanRecordContext::drawIndirect(const DrawListId drawListId) const {
 
-void VulkanRecordContext::drawBatches(const DrawListId drawListId) const {
-    const auto& drawBatches = _frame.drawBatchBuilder->getDrawList(drawListId);
+    const auto& drawList = _frame.drawBatchBuilder->getDrawList(drawListId);
 
-    if (drawBatches.empty()) return;
+    if (drawList.commandCount == 0) return;
 
-    bindGeometryBuffers();
-
-    for (const vk::DrawIndexedIndirectCommand& batch : drawBatches) {
-        drawBatch(batch);
-    }
+    _commandBuffer.drawIndexedIndirect(
+        _frame.commandsBuffer,
+        drawList.firstCommand * sizeof(vk::DrawIndexedIndirectCommand),
+        drawList.commandCount,
+        sizeof(vk::DrawIndexedIndirectCommand)
+    );
 }
 
 void VulkanRecordContext::setViewport() const {

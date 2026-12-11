@@ -14,6 +14,14 @@ Expected<void> VulkanDrawBatchBuilder::create(
     // Create indirection buffer
     TRY(_indirectionBuffer.create(device, framesInFlight, MAX_INSTANCES * sizeof(VulkanInstanceHandle)));
 
+    // Create commands buffer
+    TRY(_commandsBuffer.create(
+        device,
+        framesInFlight,
+        MAX_COMMANDS * sizeof(vk::DrawIndexedIndirectCommand),
+        vk::BufferUsageFlagBits::eStorageBuffer | vk::BufferUsageFlagBits::eIndirectBuffer
+    ));
+
     // Create descriptor manager
     TRY(_descriptorManager.create(device.getLogicalDevice(), getDescriptorScheme(), framesInFlight, 1));
 
@@ -34,6 +42,7 @@ Expected<void> VulkanDrawBatchBuilder::create(
 
 void VulkanDrawBatchBuilder::destroy() noexcept {
 
+    _commandsBuffer.destroy();
     _indirectionBuffer.destroy();
 
     _descriptorManager.destroy();
@@ -68,11 +77,13 @@ Expected<void> VulkanDrawBatchBuilder::build(
     const std::span<const VulkanRenderItem> visibleItems,
     const std::uint32_t                     frameIndex
 ) {
-    _indirection.clear();
+    _commands.clear();
+    _indirections.clear();
 
-    for (auto& [info, batches] : _drawLists) {
+    for (auto& [info, firstCommand, commandCount] : _drawLists) {
 
-        batches.clear();
+        firstCommand = static_cast<std::uint32_t>(_commands.size());
+        commandCount = 0;
 
         if (info.drawFlags.empty()) continue;
 
@@ -97,7 +108,7 @@ Expected<void> VulkanDrawBatchBuilder::build(
             return first.key != second.key ? first.key < second.key : first.objectIndex < second.objectIndex;
         });
 
-        const auto base = static_cast<std::uint32_t>(_indirection.size());
+        const auto base = static_cast<std::uint32_t>(_indirections.size());
 
         if (base + _entries.size() > MAX_INSTANCES) {
             return VK_FAIL("Failed to build draw command batches: exceeded maximum instances.");
@@ -109,11 +120,11 @@ Expected<void> VulkanDrawBatchBuilder::build(
             std::size_t j = i;
 
             while (j < _entries.size() && _entries[j].key == _entries[i].key) {
-                _indirection.emplace_back(_entries[j].objectIndex, _entries[j].renderMesh.materialId);
+                _indirections.emplace_back(_entries[j].objectIndex, _entries[j].renderMesh.materialId);
                 j++;
             }
 
-            batches.push_back(
+            _commands.push_back(
                 makeDrawCommand(
                     _entries[i].renderMesh,
                     static_cast<std::uint32_t>(j - i),
@@ -121,12 +132,18 @@ Expected<void> VulkanDrawBatchBuilder::build(
                 )
             );
 
+            commandCount++;
+
             i = j;
         }
     }
 
-    if (!_indirection.empty()) {
-        _indirectionBuffer.updateArrayMemory(frameIndex, _indirection);
+    if (!_commands.empty()) {
+        _commandsBuffer.updateArrayMemory(frameIndex, _commands);
+    }
+
+    if (!_indirections.empty()) {
+        _indirectionBuffer.updateArrayMemory(frameIndex, _indirections);
     }
 
     return {};
