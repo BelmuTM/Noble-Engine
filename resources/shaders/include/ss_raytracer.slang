@@ -3,22 +3,7 @@
         McGuire, M., & Mara, M. (2014). Efficient GPU Screen-Space Ray Tracing. https://jcgt.org/published/0003/04/04/paper.pdf
 */
 
-float minOf(float2 x) { return min(x.x, x.y);                     }
-float minOf(float3 x) { return min(x.x, min(x.y, x.z));           }
-float minOf(float4 x) { return min(min(x.x, x.y), min(x.z, x.w)); }
-
-float maxOf(float2 x) { return max(x.x, x.y);                     }
-float maxOf(float3 x) { return max(x.x, max(x.y, x.z));           }
-float maxOf(float4 x) { return max(max(x.x, x.y), max(x.z, x.w)); }
-
-float thickenDepth(float depth, float zThickness, float4x4 projection) {
-    depth = 1.0 - 2.0 * depth;
-    depth = (depth + projection[2].z * zThickness) / (1.0 + zThickness);
-    return 0.5 - 0.5 * depth;
-}
-
 bool raytrace(
-    Sampler2D inputDepthTexture,
     float4x4 projection,
     float4x4 projectionInverse,
     float3 viewPosition,
@@ -54,36 +39,31 @@ bool raytrace(
 
     // Clamp to the resolution to avoid marching forever
     float tMax = min(minOf(stepsToEndPosition), maxOf(resolution));
-    float t    = 0.0;
+    float t    = jitter;
 
-    /*
-        Thicken each depth sample by a factor to prevent false positives during
-        intersection checks, this makes each depth sample equivalent to a frustum-shaped voxel
-        (McGuire & Mara, 2014)
-    */
-    float zThickness = max(log2(stride), 1.0) * stride * projectionInverse[1].y / resolution.y;
+    float previousT = 0.0;
 
     bool intersected = false;
 
     // March until we reach the edge or intersect something
     while (t < tMax && !intersected) {
+
         rayPosition = startPosition + rayDirection * t;
 
-        float stepT = (t == 0.0 ? 0.0 : stride);
-        float maxZ  = rayPosition.z;
-        float minZ  = rayPosition.z - stepT * abs(rayDirection.z);
+        float previousZ = startPosition.z + rayDirection.z * previousT;
+        float currentZ  = startPosition.z + rayDirection.z * t;
 
-        float depth      = inputDepthTexture.Sample(rayPosition.xy / resolution).r;
-        float thickDepth = thickenDepth(depth, zThickness, projection);
+        float minZ = min(previousZ, currentZ);
+        float maxZ = max(previousZ, currentZ);
 
-        /*
-            Intersection check, take account of the depth sample's thickness, and avoid
-            player hand fragments and sky fragments
-        */
+        float depth = sampleTexture(push.depth,  push.samplerIndex, rayPosition.xy / resolution).r;
+
         if (maxZ >= depth && minZ <= depth) {
             intersected = true;
             break;
         }
+
+        previousT = t;
 
         t += stride;
     }

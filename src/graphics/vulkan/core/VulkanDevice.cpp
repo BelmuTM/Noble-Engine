@@ -238,7 +238,9 @@ Expected<void> VulkanDevice::createLogicalDevice(const QueueFamilyIndices queueF
         .setFillModeNonSolid(vk::True)
         .setWideLines(vk::True)
         .setSamplerAnisotropy(vk::True)
-        .setPipelineStatisticsQuery(vk::True);
+        .setPipelineStatisticsQuery(vk::True)
+        .setMultiDrawIndirect(vk::True)
+        .setDrawIndirectFirstInstance(vk::True);
 
     vk::PhysicalDeviceVulkan11Features deviceFeatures_1_1{};
     deviceFeatures_1_1

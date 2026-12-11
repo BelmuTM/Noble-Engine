@@ -25,6 +25,7 @@ struct alignas(16) CameraUniforms {
         projectionInverseMatrix = camera.getProjectionInverseMatrix();
 
         // Vulkan NDC projection matrix flip
+        // TODO: Move this to Vulkan RHI code
         projectionMatrix[1][1] *= -1;
 
         cameraPosition = camera.getPosition();

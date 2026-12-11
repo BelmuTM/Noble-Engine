@@ -1,5 +1,4 @@
 #include "include/common.slang"
-#include "include/uniforms.slang"
 
 struct VSInput {
     float3 position  : POSITION;

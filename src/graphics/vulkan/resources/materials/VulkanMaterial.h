@@ -37,10 +37,10 @@ public:
 
 private:
     Expected<void> loadTexture(
+        VulkanImageManager* imageManager,
         TextureType         type,
         const std::string&  path,
-        const glm::vec3&    fallbackColor,
-        VulkanImageManager* imageManager
+        const glm::vec3&    fallbackColor = {1.0f, 1.0f, 1.0f}
     );
 
     Expected<void> loadTextures(VulkanImageManager* imageManager);

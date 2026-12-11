@@ -1,6 +1,4 @@
-#include "include/bindless.slang"
-#include "include/uniforms.slang"
-#include "include/color.slang"
+#include "include/common.slang"
 
 struct VSInput {
     float3 position  : POSITION;
@@ -81,10 +79,18 @@ void fragMain(VSOutput vertIn) : SV_TARGET {
         discard;
     }
 
+    if (all(albedo.rgb.equals(float3(0.0)))) {
+        albedo.rgb = float3(1.0);
+    }
+
     albedo.rgb = srgbToLinear(albedo.rgb);
 
     float3 worldNormal   = vertIn.normal;
-    float3 tangentNormal = sampleTexture(material.normalTexture, material.samplerIndex, vertIn.texCoords).rgb * 2.0 - 1.0;
+    float3 tangentNormal = sampleTexture(
+        material.normalTexture,
+        material.samplerIndex,
+        vertIn.texCoords
+    ).rgb * 2.0 - 1.0;
 
     if (length(vertIn.tangent.xyz) > 1e-4) {
 

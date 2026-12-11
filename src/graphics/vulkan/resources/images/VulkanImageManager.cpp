@@ -43,7 +43,7 @@ Expected<void> VulkanImageManager::loadImage(VulkanImage*& image, const Image* i
         }
     }
 
-    constexpr int depth = 1;
+    static constexpr int depth = 1;
 
     const auto extent = vk::Extent3D{
         static_cast<std::uint32_t>(imageData->width),
@@ -105,7 +105,7 @@ Expected<void> VulkanImageManager::loadImages(
 
     constexpr auto format = HARDCODED_IMAGE_FORMAT;
 
-    constexpr int depth = 1;
+    static constexpr int depth = 1;
 
     vk::CommandBuffer commandBuffer{};
     TRY(_commandManager->beginSingleTimeCommands(commandBuffer));

@@ -10,10 +10,10 @@ Expected<void> VulkanMaterial::create(const Material& sourceMaterial, VulkanImag
 }
 
 Expected<void> VulkanMaterial::loadTexture(
+    VulkanImageManager* imageManager,
     const TextureType   type,
     const std::string&  path,
-    const glm::vec3&    fallbackColor,
-    VulkanImageManager* imageManager
+    const glm::vec3&    fallbackColor
 ) {
     VulkanImage* texturePtr = imageManager->getImage(path);
 
@@ -29,8 +29,8 @@ Expected<void> VulkanMaterial::loadTexture(
 }
 
 Expected<void> VulkanMaterial::loadTextures(VulkanImageManager* imageManager) {
-    TRY(loadTexture(TextureType::Albedo, _sourceMaterial.albedoPath, _sourceMaterial.diffuse, imageManager));
-    TRY(loadTexture(TextureType::Normal, _sourceMaterial.normalPath, _sourceMaterial.normal, imageManager));
-    TRY(loadTexture(TextureType::Specular, _sourceMaterial.specularPath, _sourceMaterial.specular, imageManager));
+    TRY(loadTexture(imageManager, TextureType::Albedo, _sourceMaterial.albedoPath, _sourceMaterial.diffuse));
+    TRY(loadTexture(imageManager, TextureType::Normal, _sourceMaterial.normalPath, _sourceMaterial.normal));
+    TRY(loadTexture(imageManager, TextureType::Specular, _sourceMaterial.specularPath, _sourceMaterial.specular));
     return {};
 }

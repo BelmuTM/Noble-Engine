@@ -1,6 +1,4 @@
-#include "include/bindless.slang"
 #include "include/common.slang"
-#include "include/uniforms.slang"
 
 struct Composite0Push { uint depth; uint albedo; uint normal; uint samplerIndex; }
 [[vk::push_constant]] ConstantBuffer<Composite0Push> push;
@@ -27,12 +25,14 @@ VSOutput vertMain(VSInput input) {
 
 layout (location = 0) out float4 compositeBuffer;
 
-#define TAU 2.0 * 3.14159
-
-#include "include/transforms.slang"
+#include "include/ambient_occlusion.slang"
 
 [shader("fragment")]
 void fragMain(VSOutput vertIn) : SV_TARGET {
+
+    float2 resolution = float2(frame.viewWidth, frame.viewHeight);
+
+    float2 coords = vertIn.uv * resolution;
 
     float3 albedo = sampleTexture(push.albedo, push.samplerIndex, vertIn.uv).rgb;
     float3 normal = sampleTexture(push.normal, push.samplerIndex, vertIn.uv).rgb * 2.0 - 1.0;
@@ -40,7 +40,9 @@ void fragMain(VSOutput vertIn) : SV_TARGET {
 
     float3 screenPosition = float3(vertIn.uv, depth);
     float3 viewPosition   = screenToView(screenPosition, camera.projectionInverse);
-    float3 worldPosition  = viewToWorld(viewPosition, camera.viewInverse);
+    float3 worldPosition  = viewToWorld(viewPosition, camera.viewInverse) + camera.cameraPosition;
+
+    float ao = SSAO(coords, viewPosition, worldToView(normal, camera.view));
 
     float3 lightPosition0 = float3(-0.5, 0.7, 6.0);
     float3 lightPosition1 = float3(4.5, -1.0, 1.0);
@@ -68,11 +70,15 @@ void fragMain(VSOutput vertIn) : SV_TARGET {
     rainbow.b = sin(frame.frameTimeCounter * TAU / 6.0 + 4.0) * 0.5 + 0.5;
 
     const float3 lightColor0 = float3(0.969, 0.549, 0.125);
-    float3 lightColor1 = rainbow;
+          float3 lightColor1 = rainbow;
 
-    const float3 ambient = float3(5e-4);
+    const float3 ambientLight = float3(5e-4);
 
-    float3 lighting = albedo * (ambient + lightColor0 * NdotL0 * attenuation0 + lightColor1 * NdotL1 * attenuation1);
+    float3 directLight = lightColor0 * NdotL0 * attenuation0 + lightColor1 * NdotL1 * attenuation1;
+
+    float3 lighting = albedo * (ambientLight + directLight) * ao;
+
+    //float meow;
 
     compositeBuffer = float4(lighting, 1.0);
 }
