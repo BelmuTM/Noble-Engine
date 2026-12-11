@@ -5,10 +5,10 @@
 #include "graphics/vulkan/rendergraph/VulkanRenderGraph.h"
 
 Expected<void> VulkanGraphResourceManager::create(
-    const VulkanDevice&                  device,
-    VulkanSamplerManager&                samplerManager,
-    const VulkanBindlessDescriptorTable& descriptorTable,
-    const std::uint32_t                  framesInFlight
+    const VulkanDevice&            device,
+    VulkanSamplerManager&          samplerManager,
+    VulkanBindlessDescriptorTable& descriptorTable,
+    const std::uint32_t            framesInFlight
 ) noexcept {
     _device          = &device;
     _samplerManager  = &samplerManager;
@@ -35,9 +35,7 @@ void VulkanGraphResourceManager::destroy() noexcept {
 
 Expected<void> VulkanGraphResourceManager::recreate(const vk::Extent2D swapchainExtent) const {
 
-    for (VulkanGraphResourceId id = 0; id < _entries.size(); id++) {
-
-        auto& [resource, image] = _entries[id];
+    for (auto& [resource, image] : _entries) {
 
         if (!image) continue;
 
@@ -49,7 +47,7 @@ Expected<void> VulkanGraphResourceManager::recreate(const vk::Extent2D swapchain
 
         TRY(createResourceImage(*image, image->getFormat(), extent, _device));
 
-        _descriptorTable->updateSampledImage(id, *image, vk::ImageLayout::eShaderReadOnlyOptimal);
+        _descriptorTable->updateSampledImage(image.get(), vk::ImageLayout::eShaderReadOnlyOptimal);
     }
 
     return {};
@@ -93,6 +91,7 @@ Expected<void> VulkanGraphResourceManager::createResourceImage(
 Expected<void> VulkanGraphResourceManager::allocateResources(const vk::Extent2D swapchainExtent) {
 
     _entries.resize(_registrations.size());
+    _descriptorIndices.resize(_registrations.size(), 0u);
 
     for (VulkanGraphResourceId id = 0; id < _registrations.size(); id++) {
 
@@ -105,9 +104,21 @@ Expected<void> VulkanGraphResourceManager::allocateResources(const vk::Extent2D 
         } else {
 
             auto image = std::make_unique<VulkanImage>();
-            TRY(createResourceImage(*image, info.format, info.size.resolve(swapchainExtent), _device));
 
-            _descriptorTable->updateSampledImage(id, *image, vk::ImageLayout::eShaderReadOnlyOptimal);
+            TRY(createResourceImage(
+                *image,
+                info.format,
+                info.size.resolve(swapchainExtent),
+                _device
+            ));
+
+            VulkanBindlessDescriptorIndex descriptorIndex;
+            TRY_ASSIGN(
+                descriptorIndex,
+                _descriptorTable->getOrCreateSampledImage(image.get())
+            );
+
+            _descriptorIndices[id] = descriptorIndex;
 
             resource->setImage(image.get());
 

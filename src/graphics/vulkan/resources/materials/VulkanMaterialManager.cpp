@@ -44,18 +44,22 @@ Expected<VulkanMaterialId> VulkanMaterialManager::getOrCreateMaterial(const Mate
 
     VulkanMaterialDataGPU materialData{};
 
-    TRY_ASSIGN(materialData.albedoTexture  , _descriptorTable->allocate(VulkanBindlessDescriptorBinding::SampledImage));
-    TRY_ASSIGN(materialData.normalTexture  , _descriptorTable->allocate(VulkanBindlessDescriptorBinding::SampledImage));
-    TRY_ASSIGN(materialData.specularTexture, _descriptorTable->allocate(VulkanBindlessDescriptorBinding::SampledImage));
+    TRY_ASSIGN(materialData.albedoTexture,
+        _descriptorTable->getOrCreateSampledImage(
+            material->getTexture(TextureType::Albedo)
+        )
+    );
 
-    _descriptorTable->updateSampledImage(
-        materialData.albedoTexture, *material->getTexture(TextureType::Albedo), vk::ImageLayout::eShaderReadOnlyOptimal
+    TRY_ASSIGN(materialData.normalTexture,
+        _descriptorTable->getOrCreateSampledImage(
+            material->getTexture(TextureType::Normal)
+        )
     );
-    _descriptorTable->updateSampledImage(
-        materialData.normalTexture, *material->getTexture(TextureType::Normal), vk::ImageLayout::eShaderReadOnlyOptimal
-    );
-    _descriptorTable->updateSampledImage(
-        materialData.specularTexture, *material->getTexture(TextureType::Specular), vk::ImageLayout::eShaderReadOnlyOptimal
+
+    TRY_ASSIGN(materialData.specularTexture,
+        _descriptorTable->getOrCreateSampledImage(
+            material->getTexture(TextureType::Specular)
+        )
     );
 
     materialData.samplerIndex = _samplerId;

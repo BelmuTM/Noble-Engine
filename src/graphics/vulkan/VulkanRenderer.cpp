@@ -90,6 +90,8 @@ Expected<void> VulkanRenderer::init(
         [&] { return swapchain.getImage(frameResources.getImageIndex()); }
     );
 
+    TRY(graphResources.allocateResources(swapchain.getExtent()));
+
     VulkanPipelineId gbufferPipeline = pipelineManager.registerPipeline(
         VulkanGraphicsPipelineDefinition{
             .name = "gbuffer",
@@ -157,7 +159,12 @@ Expected<void> VulkanRenderer::init(
     };
 
     struct Composite0Data { std::uint32_t depth, albedo, normal, sampler; };
-    const Composite0Data composite0Data(depthBuffer, albedoBuffer, normalBuffer, passSampler);
+    const Composite0Data composite0Data(
+        graphResources.getDescriptorIndex(depthBuffer),
+        graphResources.getDescriptorIndex(albedoBuffer),
+        graphResources.getDescriptorIndex(normalBuffer),
+        passSampler
+    );
 
     const auto recordComposite0 = [compositePipeline0, composite0Data](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.bindPipeline(compositePipeline0);
@@ -172,7 +179,15 @@ Expected<void> VulkanRenderer::init(
     };
 
     struct Composite1Data { std::uint32_t depth, albedo, normal, debug, composite, sampler; };
-    const Composite1Data composite1Data(depthBuffer, albedoBuffer, normalBuffer, debugBuffer, compositeBuffer, passSampler);
+
+    const Composite1Data composite1Data(
+        graphResources.getDescriptorIndex(depthBuffer),
+        graphResources.getDescriptorIndex(albedoBuffer),
+        graphResources.getDescriptorIndex(normalBuffer),
+        graphResources.getDescriptorIndex(debugBuffer),
+        graphResources.getDescriptorIndex(compositeBuffer),
+        passSampler
+    );
 
     const auto recordComposite1 = [compositePipeline1, composite1Data](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.bindPipeline(compositePipeline1);
@@ -234,8 +249,6 @@ Expected<void> VulkanRenderer::init(
     TRY(pipelineManager.createPipelines(layouts));
 
     TRY(meshManager.fillBuffers());
-
-    TRY(graphResources.allocateResources(swapchain.getExtent()));
 
     TRY(renderGraphBuilder.build());
 

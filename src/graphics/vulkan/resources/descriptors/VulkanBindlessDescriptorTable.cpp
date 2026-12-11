@@ -30,6 +30,25 @@ Expected<VulkanBindlessDescriptorIndex> VulkanBindlessDescriptorTable::allocate(
     return Expected(_nextIndex[slot]++);
 }
 
+Expected<VulkanBindlessDescriptorIndex> VulkanBindlessDescriptorTable::getOrCreateSampledImage(
+    const VulkanImage* image
+) {
+    const auto cachedSampledIndex = _sampledImageDescriptorIndices.find(image);
+
+    if (cachedSampledIndex != _sampledImageDescriptorIndices.end()) {
+        return Expected(cachedSampledIndex->second);
+    }
+
+    VulkanBindlessDescriptorIndex index;
+    TRY_ASSIGN(index, allocate(VulkanBindlessDescriptorBinding::SampledImage));
+
+    updateSampledImage(index, image, vk::ImageLayout::eShaderReadOnlyOptimal);
+
+    _sampledImageDescriptorIndices.emplace(image, index);
+
+    return Expected(index);
+}
+
 void VulkanBindlessDescriptorTable::update(
     const VulkanBindlessDescriptorBinding binding,
     const VulkanBindlessDescriptorIndex   index,
@@ -46,14 +65,22 @@ void VulkanBindlessDescriptorTable::update(
 
 void VulkanBindlessDescriptorTable::updateSampledImage(
     const VulkanBindlessDescriptorIndex index,
-    const VulkanImage&                  image,
+    const VulkanImage*                  image,
     const vk::ImageLayout               layout
 ) const {
     update(
         VulkanBindlessDescriptorBinding::SampledImage,
         index,
-        VulkanDescriptorInfo::makeSampledImageInfo(image, layout, BINDING_SAMPLED_IMAGES)
+        VulkanDescriptorInfo::makeSampledImageInfo(*image, layout, BINDING_SAMPLED_IMAGES)
     );
+}
+
+void VulkanBindlessDescriptorTable::updateSampledImage(const VulkanImage* image, const vk::ImageLayout layout) const {
+
+    const auto cachedSampledIndex = _sampledImageDescriptorIndices.find(image);
+    assert(cachedSampledIndex != _sampledImageDescriptorIndices.end());
+
+    updateSampledImage(cachedSampledIndex->second, image, layout);
 }
 
 Expected<void> VulkanBindlessDescriptorTable::syncSamplerDescriptors(const VulkanSamplerManager& samplerManager) {

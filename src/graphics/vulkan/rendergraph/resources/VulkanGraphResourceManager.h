@@ -27,10 +27,10 @@ public:
     VulkanGraphResourceManager& operator=(VulkanGraphResourceManager&&) = delete;
 
     [[nodiscard]] Expected<void> create(
-        const VulkanDevice&                  device,
-        VulkanSamplerManager&                samplerManager,
-        const VulkanBindlessDescriptorTable& descriptorTable,
-        std::uint32_t                        framesInFlight
+        const VulkanDevice&            device,
+        VulkanSamplerManager&          samplerManager,
+        VulkanBindlessDescriptorTable& descriptorTable,
+        std::uint32_t                  framesInFlight
     ) noexcept;
 
     void destroy() noexcept;
@@ -59,6 +59,10 @@ public:
         return id < _entries.size() ? _entries[id].resource.get() : nullptr;
     }
 
+    [[nodiscard]] VulkanBindlessDescriptorIndex getDescriptorIndex(const VulkanGraphResourceId id) const noexcept {
+        return _descriptorIndices[id];
+    }
+
 private:
     struct Registration {
         VulkanGraphResourceInfo info;
@@ -81,11 +85,13 @@ private:
 
     VulkanSamplerManager* _samplerManager = nullptr;
 
-    const VulkanBindlessDescriptorTable* _descriptorTable = nullptr;
+    VulkanBindlessDescriptorTable* _descriptorTable = nullptr;
 
     std::uint32_t _framesInFlight = 0;
 
     std::vector<Registration> _registrations{};
 
     std::vector<Entry> _entries{};
+
+    std::vector<VulkanBindlessDescriptorIndex> _descriptorIndices{};
 };

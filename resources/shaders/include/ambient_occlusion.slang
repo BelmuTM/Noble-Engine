@@ -16,7 +16,7 @@ float SSAO(float2 coords, float3 viewPosition, float3 normal) {
 
         float2 sampleCoords = viewToScreen(rayPosition, camera.projection).xy;
 
-        if (any(sampleCoords.lessThan(float2(0.0))) || !all(sampleCoords.lessThan(float2(1.0))))
+        if (any(sampleCoords < float2(0.0)) || any(sampleCoords > float2(1.0)))
             continue;
 
         float sampleDepth = sampleTexture(push.depth, push.samplerIndex, sampleCoords).r;

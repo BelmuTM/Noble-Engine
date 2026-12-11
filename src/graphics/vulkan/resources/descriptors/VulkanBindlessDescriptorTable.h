@@ -13,6 +13,8 @@
 
 using VulkanBindlessDescriptorIndex = std::uint32_t;
 
+static constexpr VulkanBindlessDescriptorIndex INVALID_DESCRIPTOR_ID = ~0u;
+
 enum class VulkanBindlessDescriptorBinding : std::uint8_t {
     Sampler      = 0,
     SampledImage = 1,
@@ -45,17 +47,15 @@ public:
 
     [[nodiscard]] Expected<VulkanBindlessDescriptorIndex> allocate(VulkanBindlessDescriptorBinding binding);
 
+    [[nodiscard]] Expected<VulkanBindlessDescriptorIndex> getOrCreateSampledImage(const VulkanImage* image);
+
     void update(
         VulkanBindlessDescriptorBinding binding,
         VulkanBindlessDescriptorIndex   index,
         VulkanDescriptorInfo            info
     ) const;
 
-    void updateSampledImage(
-        VulkanBindlessDescriptorIndex index,
-        const VulkanImage&            image,
-        vk::ImageLayout               layout
-    ) const;
+    void updateSampledImage(const VulkanImage* image, vk::ImageLayout layout) const;
 
     [[nodiscard]] Expected<void> syncSamplerDescriptors(const VulkanSamplerManager& samplerManager);
 
@@ -76,6 +76,12 @@ public:
     [[nodiscard]] vk::DescriptorSet       getSet()    const noexcept { return _descriptorSet->getSet(0); }
 
 private:
+    void updateSampledImage(
+        VulkanBindlessDescriptorIndex index,
+        const VulkanImage*            image,
+        vk::ImageLayout               layout
+    ) const;
+
     static constexpr std::size_t BINDING_COUNT = static_cast<std::size_t>(VulkanBindlessDescriptorBinding::Count);
 
     static constexpr std::array<std::uint32_t, BINDING_COUNT> CAPACITIES{
@@ -93,4 +99,7 @@ private:
     std::array<std::uint32_t, BINDING_COUNT> _nextIndex{};
 
     std::uint32_t _registeredSamplers = 0;
+
+    std::unordered_map<const VulkanImage*, VulkanBindlessDescriptorIndex> _sampledImageDescriptorIndices{};
+    std::unordered_map<const VulkanImage*, VulkanBindlessDescriptorIndex> _storageImageDescriptorIndices{};
 };
