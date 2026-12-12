@@ -7,6 +7,9 @@
 #include "graphics/vulkan/pipeline/VulkanPipeline.h"
 #include "graphics/vulkan/pipeline/graphics/VulkanGraphicsPipelineState.h"
 
+#include <string>
+#include <vector>
+
 struct VulkanRenderTargetInfo {
     std::vector<vk::Format> colorAttachmentFormats{};
     vk::Format              depthAttachmentFormat = vk::Format::eUndefined;
@@ -28,9 +31,9 @@ struct VulkanGraphicsPipelineDefinition {
 struct VulkanGraphicsPipelineInfo {
     std::vector<vk::PipelineShaderStageCreateInfo> shaderStages{};
 
-    VulkanGraphicsPipelineState    state{};
-    VulkanPipelineLayoutInfo layout{};
-    VulkanRenderTargetInfo         target{};
+    VulkanGraphicsPipelineState state{};
+    VulkanPipelineLayoutInfo    layout{};
+    VulkanRenderTargetInfo      target{};
 };
 
 class VulkanGraphicsPipeline final : public VulkanPipeline {

@@ -45,7 +45,7 @@ private:
 
     static std::string extractStageExtension(const std::string& path) noexcept;
 
-    static std::vector<std::uint32_t> readShaderSPIRVBytecode(const std::string& path) noexcept;
+    static std::vector<std::uint32_t> readShaderBytecodeSPIRV(const std::string& path) noexcept;
 
     static std::vector<std::string> findShaderFilePaths(const std::string& path);
 

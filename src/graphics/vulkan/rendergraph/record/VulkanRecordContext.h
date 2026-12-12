@@ -47,6 +47,14 @@ public:
 
     void drawIndirect(DrawListId drawListId) const;
 
+    // Dispatching
+
+    void dispatch(
+        std::uint32_t groupCountX = 1,
+        std::uint32_t groupCountY = 1,
+        std::uint32_t groupCountZ = 1
+    ) const;
+
     // Dynamic state
 
     void setViewport() const;

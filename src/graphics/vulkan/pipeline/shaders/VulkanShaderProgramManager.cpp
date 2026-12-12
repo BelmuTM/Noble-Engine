@@ -11,6 +11,7 @@ Expected<void> VulkanShaderProgramManager::create(const vk::Device& device) noex
 }
 
 void VulkanShaderProgramManager::destroy() noexcept {
+
     for (const auto& shaderProgram : _programCache | std::views::values) {
         shaderProgram->destroy();
     }

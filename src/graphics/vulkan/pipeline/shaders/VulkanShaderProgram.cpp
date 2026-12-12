@@ -18,12 +18,14 @@ static const std::unordered_map<std::string, std::pair<vk::ShaderStageFlagBits, 
 };
 
 void VulkanShaderProgram::destroy() noexcept {
+
     clearShaderModules();
 
     _device = VK_NULL_HANDLE;
 }
 
 void VulkanShaderProgram::clearShaderModules() {
+
     if (!_device) return;
 
     for (const auto& module : _shaderModules) {
@@ -34,6 +36,7 @@ void VulkanShaderProgram::clearShaderModules() {
 }
 
 Expected<vk::ShaderModule> VulkanShaderProgram::createShaderModule(const std::vector<std::uint32_t>& bytecode) const {
+
     vk::ShaderModuleCreateInfo shaderModuleInfo{};
     shaderModuleInfo
         .setCodeSize(sizeof(std::uint32_t) * bytecode.size())
@@ -46,15 +49,20 @@ Expected<vk::ShaderModule> VulkanShaderProgram::createShaderModule(const std::ve
 }
 
 Expected<void> VulkanShaderProgram::loadFromFiles(const std::vector<std::string>& paths, const vk::Device& device) {
+
     if (paths.empty()) {
         return VK_FAIL("Failed to load shader program: no paths found.");
     }
 
     _device = device;
 
+    _shaderStages.clear();
+    _pushConstants.clear();
+
     ScopeGuard guard{[this] { clearShaderModules(); }};
 
     for (const auto& path : paths) {
+
         const std::string baseErrorMessage = "Failed to load shader stage \"" + path + "\": ";
 
         std::string stageExtension = extractStageExtension(path);
@@ -67,7 +75,7 @@ Expected<void> VulkanShaderProgram::loadFromFiles(const std::vector<std::string>
 
         const auto [stage, entryPoint] = cachedStage->second;
 
-        const std::vector<std::uint32_t>& bytecode = readShaderSPIRVBytecode(path);
+        const std::vector<std::uint32_t>& bytecode = readShaderBytecodeSPIRV(path);
         if (bytecode.empty()) {
             return VK_FAIL(baseErrorMessage + "bytecode is empty (file does not exist or is zero bytes).");
         }
@@ -152,7 +160,7 @@ std::string VulkanShaderProgram::extractStageExtension(const std::string& path) 
     return path.substr(secondLastDot + 1, lastDot - secondLastDot - 1);
 }
 
-std::vector<std::uint32_t> VulkanShaderProgram::readShaderSPIRVBytecode(const std::string& path) noexcept {
+std::vector<std::uint32_t> VulkanShaderProgram::readShaderBytecodeSPIRV(const std::string& path) noexcept {
 
     std::ifstream file(path, std::ios::ate | std::ios::binary);
 

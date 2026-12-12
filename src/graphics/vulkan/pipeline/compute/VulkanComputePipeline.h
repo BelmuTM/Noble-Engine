@@ -6,6 +6,8 @@
 
 #include "graphics/vulkan/pipeline/VulkanPipeline.h"
 
+#include <string>
+
 struct VulkanComputePipelineDefinition {
     std::string name = "Undefined_Compute_Pipeline";
 

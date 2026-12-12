@@ -52,22 +52,40 @@ Expected<void> VulkanPipelineManager::createPipelines(std::span<const vk::Descri
 
     for (VulkanPipelineId id = 0; id < _definitions.size(); ++id) {
 
-        const auto* definition = std::get_if<VulkanGraphicsPipelineDefinition>(&_definitions[id]);
-        if (!definition) continue;
+        const auto* graphicsDefinition = std::get_if<VulkanGraphicsPipelineDefinition>(&_definitions[id]);
 
         const VulkanShaderProgram& program = getProgram(id);
 
-        VulkanGraphicsPipelineInfo info{};
-        info.shaderStages                = program.getStages();
-        info.state                       = definition->state;
-        info.layout.descriptorLayouts    = {setLayouts.begin(), setLayouts.end()};
-        info.layout.pushConstantRanges   = program.getPushConstants();
-        info.target                      = definition->target;
+        if (graphicsDefinition) {
 
-        auto pipeline = std::make_unique<VulkanGraphicsPipeline>();
-        TRY(pipeline->create(_device, info));
+            // Graphics pipeline
 
-        _pipelines[id] = std::move(pipeline);
+            VulkanGraphicsPipelineInfo graphicsInfo{};
+            graphicsInfo.shaderStages                = program.getStages();
+            graphicsInfo.state                       = graphicsDefinition->state;
+            graphicsInfo.layout.descriptorLayouts    = {setLayouts.begin(), setLayouts.end()};
+            graphicsInfo.layout.pushConstantRanges   = program.getPushConstants();
+            graphicsInfo.target                      = graphicsDefinition->target;
+
+            auto pipeline = std::make_unique<VulkanGraphicsPipeline>();
+            TRY(pipeline->create(_device, graphicsInfo));
+
+            _pipelines[id] = std::move(pipeline);
+
+        } else {
+
+            // Compute pipeline
+
+            VulkanComputePipelineInfo computeInfo{};
+            computeInfo.shaderStage               = program.getStages()[0];
+            computeInfo.layout.descriptorLayouts  = {setLayouts.begin(), setLayouts.end()};
+            computeInfo.layout.pushConstantRanges = program.getPushConstants();
+
+            auto pipeline = std::make_unique<VulkanComputePipeline>();
+            TRY(pipeline->create(_device, computeInfo));
+
+            _pipelines[id] = std::move(pipeline);
+        }
     }
 
     return {};

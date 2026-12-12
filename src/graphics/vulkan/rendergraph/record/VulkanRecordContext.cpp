@@ -47,6 +47,14 @@ void VulkanRecordContext::drawIndirect(const DrawListId drawListId) const {
     );
 }
 
+void VulkanRecordContext::dispatch(
+    const std::uint32_t groupCountX,
+    const std::uint32_t groupCountY,
+    const std::uint32_t groupCountZ
+) const {
+    _commandBuffer.dispatch(groupCountX, groupCountY, groupCountZ);
+}
+
 void VulkanRecordContext::setViewport() const {
     const vk::Viewport viewport{
         0.0f, 0.0f, static_cast<float>(_frame.extent.width), static_cast<float>(_frame.extent.height), 0.0f, 1.0f
