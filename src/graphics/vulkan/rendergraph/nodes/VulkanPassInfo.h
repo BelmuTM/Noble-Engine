@@ -2,7 +2,7 @@
 
 #include "core/debug/ErrorHandling.h"
 
-#include "graphics/vulkan/rendergraph/resources/VulkanGraphResource.h"
+#include "graphics/vulkan/rendergraph/resources/VulkanGraphImage.h"
 
 #include <functional>
 #include <string>

@@ -2,14 +2,14 @@
 
 #include "VulkanPassInfo.h"
 
-#include "graphics/vulkan/rendergraph/resources/VulkanGraphResource.h"
+#include "graphics/vulkan/rendergraph/resources/VulkanGraphImage.h"
 
 #include "graphics/vulkan/resources/images/VulkanImageState.h"
 
 #include <vector>
 
 struct VulkanPassTransition {
-    VulkanGraphResource* resource = nullptr;
+    VulkanGraphImage* resource = nullptr;
     VulkanImageState     srcState{};
     VulkanImageState     dstState{};
 };

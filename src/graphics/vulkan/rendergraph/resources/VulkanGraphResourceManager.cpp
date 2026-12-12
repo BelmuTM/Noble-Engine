@@ -96,7 +96,7 @@ Expected<void> VulkanGraphResourceManager::allocateResources(const vk::Extent2D 
     for (VulkanGraphResourceId id = 0; id < _registrations.size(); id++) {
 
         const auto& [info, resolver] = _registrations[id];
-        auto resource = std::make_unique<VulkanGraphResource>(info);
+        auto resource = std::make_unique<VulkanGraphImage>(info);
 
         if (resolver) {
             resource->setImageResolver(resolver);

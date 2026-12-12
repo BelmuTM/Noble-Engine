@@ -42,7 +42,7 @@ void fragMain(VSOutput vertIn) : SV_TARGET {
     float3 viewPosition   = screenToView(screenPosition, camera.projectionInverse);
     float3 worldPosition  = viewToWorld(viewPosition, camera.viewInverse) + camera.cameraPosition;
 
-    float ao = SSAO(coords, viewPosition, worldToView(normal, camera.view));
+    //float ao = SSAO(coords, viewPosition, worldToView(normal, camera.view));
 
     float3 lightPosition0 = float3(-0.5, 0.7, 6.0);
     float3 lightPosition1 = float3(4.5, -1.0, 1.0);
@@ -76,7 +76,7 @@ void fragMain(VSOutput vertIn) : SV_TARGET {
 
     float3 directLight = lightColor0 * NdotL0 * attenuation0 + lightColor1 * NdotL1 * attenuation1;
 
-    float3 lighting = albedo * (ambientLight + directLight) * ao;
+    float3 lighting = albedo * (ambientLight + directLight);
 
     //float meow;
 

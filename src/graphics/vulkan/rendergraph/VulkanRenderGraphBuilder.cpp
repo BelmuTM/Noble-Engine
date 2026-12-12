@@ -35,13 +35,13 @@ Expected<void> VulkanRenderGraphBuilder::scheduleTransitions(
     VulkanPass* pass, ResourceStates& resourceStates, const vk::PipelineStageFlags2 shaderStages
 ) const {
 
-    const auto presentState = VulkanGraphResource::stateForUsage(VulkanGraphResourceUsage::Present, {});
+    const auto presentState = VulkanGraphImage::stateForUsage(VulkanGraphResourceUsage::Present, {});
 
     std::unordered_set<VulkanGraphResourceId> usedInPass{};
 
     for (const auto& [resourceId, usage, attachment] : pass->getPassInfo().resources) {
 
-        VulkanGraphResource* resource = _context.graphResources.getResource(resourceId);
+        VulkanGraphImage* resource = _context.graphResources.getResource(resourceId);
 
         if (!resource) {
             return VK_FAIL("Failed to resolve resource ID \"" + std::to_string(resourceId) + "\".");
@@ -61,7 +61,7 @@ Expected<void> VulkanRenderGraphBuilder::scheduleTransitions(
             return VK_FAIL("Read-only depth attachment \"" + resource->info.name + "\" must declare loadOp = Load.");
         }
 
-        const auto nextState    = VulkanGraphResource::stateForUsage(usage, shaderStages);
+        const auto nextState    = VulkanGraphImage::stateForUsage(usage, shaderStages);
         auto&      currentState = resourceStates.try_emplace(resource).first->second;
 
         if (currentState.needsBarrierTo(nextState)) {

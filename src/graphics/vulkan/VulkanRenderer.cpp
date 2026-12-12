@@ -79,13 +79,15 @@ Expected<void> VulkanRenderer::init(
     constexpr auto compositeFormat = vk::Format::eR16G16B16A16Sfloat;
     constexpr auto swapchainFormat = vk::Format::eB8G8R8A8Srgb;
 
-    const VulkanGraphResourceId depthBuffer = graphResources.registerResource({.name = "depthBuffer", .format = depthFormat});
-    const VulkanGraphResourceId albedoBuffer = graphResources.registerResource({.name = "albedoBuffer", .format = colorFormat});
-    const VulkanGraphResourceId normalBuffer = graphResources.registerResource({.name = "normalBuffer", .format = colorFormat});
-    const VulkanGraphResourceId debugBuffer = graphResources.registerResource({.name = "debugBuffer", .format = colorFormat});
-    const VulkanGraphResourceId compositeBuffer = graphResources.registerResource({.name = "compositeBuffer", .format = compositeFormat});
+    using ImageId = const VulkanGraphResourceId;
 
-    const VulkanGraphResourceId swapchainOutput = graphResources.registerExternalResource(
+    ImageId depthBuffer = graphResources.registerImage({.name = "depthBuffer", .format = depthFormat});
+    ImageId albedoBuffer = graphResources.registerImage({.name = "albedoBuffer", .format = colorFormat});
+    ImageId normalBuffer = graphResources.registerImage({.name = "normalBuffer", .format = colorFormat});
+    ImageId debugBuffer = graphResources.registerImage({.name = "debugBuffer", .format = colorFormat});
+    ImageId compositeBuffer = graphResources.registerImage({.name = "compositeBuffer", .format = compositeFormat});
+
+    ImageId swapchainOutput = graphResources.registerExternalImage(
         {.name = "swapchainOutput", .format = swapchainFormat, .type = VulkanGraphResourceType::SwapchainOutput},
         [&] { return swapchain.getImage(frameResources.getImageIndex()); }
     );

@@ -64,13 +64,13 @@ void recordTransitions(
 }
 
 [[nodiscard]] vk::RenderingAttachmentInfo makeAttachmentInfo(
-    const VulkanGraphResource& resource, const VulkanPassResourceUse& use
+    const VulkanGraphImage& resource, const VulkanPassResourceUse& use
 ) {
     const auto [loadOp, storeOp] = use.attachment.value_or(VulkanAttachmentOps{});
 
     return vk::RenderingAttachmentInfo{}
         .setImageView(resource.resolveImage()->getImageView())
-        .setImageLayout(VulkanGraphResource::stateForUsage(use.usage, {}).layout)
+        .setImageLayout(VulkanGraphImage::stateForUsage(use.usage, {}).layout)
         .setLoadOp(loadOp)
         .setStoreOp(storeOp)
         .setClearValue(resource.info.clearValue);
@@ -106,7 +106,7 @@ Expected<void> VulkanRenderGraph::executePass(
 
             if (!VulkanPassResourceUse::isAttachmentUsage(use.usage)) continue;
 
-            const VulkanGraphResource* resource = graphResources.getResource(use.resourceId);
+            const VulkanGraphImage* resource = graphResources.getResource(use.resourceId);
 
             if (!resource) {
                 return VK_FAIL("Attachment resource ID \"" + std::to_string(use.resourceId) + "\" does not exist.");

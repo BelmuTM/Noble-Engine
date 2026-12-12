@@ -10,7 +10,7 @@
 #include "graphics/vulkan/resources/samplers/VulkanSamplerManager.h"
 
 #include "graphics/vulkan/rendergraph/nodes/VulkanPassInfo.h"
-#include "graphics/vulkan/rendergraph/resources/VulkanGraphResource.h"
+#include "graphics/vulkan/rendergraph/resources/VulkanGraphImage.h"
 
 #include <memory>
 #include <vector>
@@ -35,13 +35,13 @@ public:
 
     void destroy() noexcept;
 
-    [[nodiscard]] VulkanGraphResourceId registerResource(const VulkanGraphResourceInfo& info) {
+    [[nodiscard]] VulkanGraphResourceId registerImage(const VulkanGraphImageInfo& info) {
         _registrations.push_back({.info = info});
         return static_cast<VulkanGraphResourceId>(_registrations.size() - 1);
     }
 
-    [[nodiscard]] VulkanGraphResourceId registerExternalResource(
-        const VulkanGraphResourceInfo& info, const std::function<VulkanImage*()>& imageResolver
+    [[nodiscard]] VulkanGraphResourceId registerExternalImage(
+        const VulkanGraphImageInfo& info, const std::function<VulkanImage*()>& imageResolver
     ) {
         _registrations.push_back({.info = info, .imageResolver = imageResolver});
         return static_cast<VulkanGraphResourceId>(_registrations.size() - 1);
@@ -51,11 +51,11 @@ public:
 
     [[nodiscard]] Expected<void> allocateResources(vk::Extent2D swapchainExtent);
 
-    [[nodiscard]] VulkanGraphResource* getResource(const VulkanGraphResourceId id) noexcept {
+    [[nodiscard]] VulkanGraphImage* getResource(const VulkanGraphResourceId id) noexcept {
         return id < _entries.size() ? _entries[id].resource.get() : nullptr;
     }
 
-    [[nodiscard]] const VulkanGraphResource* getResource(const VulkanGraphResourceId id) const noexcept {
+    [[nodiscard]] const VulkanGraphImage* getResource(const VulkanGraphResourceId id) const noexcept {
         return id < _entries.size() ? _entries[id].resource.get() : nullptr;
     }
 
@@ -65,12 +65,12 @@ public:
 
 private:
     struct Registration {
-        VulkanGraphResourceInfo info;
+        VulkanGraphImageInfo info;
         std::function<VulkanImage*()> imageResolver{};
     };
 
     struct Entry {
-        std::unique_ptr<VulkanGraphResource> resource{};
+        std::unique_ptr<VulkanGraphImage> resource{};
         std::unique_ptr<VulkanImage>         image{};
     };
 

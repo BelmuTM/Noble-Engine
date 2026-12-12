@@ -50,7 +50,7 @@ struct VulkanPassResourceUse {
     }
 };
 
-struct VulkanGraphResourceSize {
+struct VulkanGraphImageSize {
     enum class Mode : std::uint8_t { SwapchainRelative, Absolute };
 
     Mode         mode         = Mode::SwapchainRelative;
@@ -69,42 +69,42 @@ struct VulkanGraphResourceSize {
     }
 };
 
-struct VulkanGraphResourceInfo {
-    std::string name = "Undefined_Resource";
+struct VulkanGraphImageInfo {
+    std::string name = "Undefined_Image";
 
     vk::Format format;
 
-    VulkanGraphResourceSize size{};
+    VulkanGraphImageSize size{};
 
     VulkanGraphResourceType type = VulkanGraphResourceType::Transient;
 
     vk::ClearValue clearValue = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 1.0f);
 
-    VulkanGraphResourceInfo& setName(const std::string& _name) noexcept {
+    VulkanGraphImageInfo& setName(const std::string& _name) noexcept {
         name = _name; return *this;
     }
 
-    VulkanGraphResourceInfo& setFormat(const vk::Format _format) noexcept {
+    VulkanGraphImageInfo& setFormat(const vk::Format _format) noexcept {
         format = _format; return *this;
     }
 
-    VulkanGraphResourceInfo& setType(const VulkanGraphResourceType _type) noexcept {
+    VulkanGraphImageInfo& setType(const VulkanGraphResourceType _type) noexcept {
         type = _type; return *this;
     }
 
-    VulkanGraphResourceInfo& setClearValue(const vk::ClearValue _clearValue) noexcept {
+    VulkanGraphImageInfo& setClearValue(const vk::ClearValue _clearValue) noexcept {
         clearValue = _clearValue; return *this;
     }
 };
 
-struct VulkanGraphResource {
-    VulkanGraphResourceInfo info{};
+struct VulkanGraphImage {
+    VulkanGraphImageInfo info{};
 
     VulkanImage* image = nullptr;
 
     std::function<VulkanImage*()> imageResolver;
 
-    explicit VulkanGraphResource(VulkanGraphResourceInfo _info) : info(std::move(_info)) {}
+    explicit VulkanGraphImage(VulkanGraphImageInfo _info) : info(std::move(_info)) {}
 
     explicit operator bool() const noexcept {
         return static_cast<bool>(resolveImage());
@@ -115,9 +115,9 @@ struct VulkanGraphResource {
         return imageResolver();
     }
 
-    VulkanGraphResource& setImage(VulkanImage* _image) noexcept { image = _image; return *this; }
+    VulkanGraphImage& setImage(VulkanImage* _image) noexcept { image = _image; return *this; }
 
-    VulkanGraphResource& setImageResolver(std::function<VulkanImage*()> _imageResolver) noexcept {
+    VulkanGraphImage& setImageResolver(std::function<VulkanImage*()> _imageResolver) noexcept {
         imageResolver = std::move(_imageResolver);
         return *this;
     }
