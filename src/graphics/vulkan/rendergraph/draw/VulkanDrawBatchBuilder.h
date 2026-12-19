@@ -22,7 +22,7 @@ public:
 
     static constexpr std::uint32_t MAX_INSTANCES = 5'000'000;
 
-    static constexpr std::uint32_t MAX_COMMANDS = 1'000;
+    static constexpr std::uint32_t MAX_COMMANDS = 100'000;
 
     VulkanDrawBatchBuilder()  = default;
     ~VulkanDrawBatchBuilder() = default;
