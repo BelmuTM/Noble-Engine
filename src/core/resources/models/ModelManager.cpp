@@ -214,7 +214,7 @@ Expected<void> ModelManager::load_OBJ(Model& model, const std::string& path) {
         );
 
         if (!mesh.getVertices().empty()) {
-            model.addMesh(mesh);
+            model.addMesh(std::move(mesh));
         }
     }
 
@@ -328,7 +328,13 @@ void ModelManager::processMeshPrimitives_glTF(
         hasTextureCoords ? getAttributeData(glTFModel, attributes.at("TEXCOORD_0")) : AttributeData{};
 
     // Process vertices
+    const std::size_t indicesCount = indexData.accessor->count;
+
+    mesh.getVertices().reserve(indicesCount);
+    mesh.getIndices().reserve(indicesCount);
+
     for (std::size_t i = 0; i < indexData.accessor->count; i++) {
+
         std::uint32_t vertexIndex = 0;
 
         const unsigned char* indexPtr = indexData.getData(i);
@@ -480,7 +486,7 @@ void ModelManager::processNode_glTF(
 
             mesh.computeOBB(glm::mat3(worldTransform));
 
-            model.addMesh(mesh);
+            model.addMesh(std::move(mesh));
         }
     }
 
@@ -550,7 +556,7 @@ Expected<void> ModelManager::load_glTF(Model& model, const std::string& path, co
 
                 mesh.computeOBB();
 
-                model.addMesh(mesh);
+                model.addMesh(std::move(mesh));
             }
         }
     }

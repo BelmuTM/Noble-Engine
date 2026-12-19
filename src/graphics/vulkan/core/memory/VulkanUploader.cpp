@@ -103,27 +103,39 @@ Expected<void> VulkanUploader::uploadDedicated(
 }
 
 Expected<void> VulkanUploader::uploadBuffer(
-    const VulkanBuffer&  dstBuffer,
-    const vk::DeviceSize dstOffset,
-    const void*          data,
-    const vk::DeviceSize size
+    const VulkanBuffer& dstBuffer,
+    vk::DeviceSize      dstOffset,
+    const void*         data,
+    vk::DeviceSize      size
 ) {
-    return upload(data, size, 4,
-        [&](
-            const vk::CommandBuffer commandBuffer,
-            const VulkanBuffer&     stagingBuffer,
-            const vk::DeviceSize    offset
-        ) -> Expected<void> {
+    const auto* bytes = static_cast<const std::byte*>(data);
 
-            commandBuffer.copyBuffer(
-                stagingBuffer.handle(),
-                dstBuffer.handle(),
-                vk::BufferCopy{offset, dstOffset, size}
-            );
+    while (size > 0) {
+        const vk::DeviceSize chunk = std::min(size, _capacity);
 
-            return {};
-        }
-    );
+        TRY(upload(bytes, chunk, 4,
+            [&](
+                const vk::CommandBuffer commandBuffer,
+                const VulkanBuffer&     stagingBuffer,
+                const vk::DeviceSize    offset
+            ) -> Expected<void> {
+
+                commandBuffer.copyBuffer(
+                    stagingBuffer.handle(),
+                    dstBuffer.handle(),
+                    vk::BufferCopy{offset, dstOffset, size}
+                );
+
+                return {};
+            }
+        ));
+
+        bytes     += chunk;
+        dstOffset += chunk;
+        size      -= chunk;
+    }
+
+    return {};
 }
 
 Expected<void> VulkanUploader::flush() {

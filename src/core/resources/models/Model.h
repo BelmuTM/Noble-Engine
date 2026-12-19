@@ -18,7 +18,7 @@ struct Model {
         name = std::filesystem::path(filePath).stem().string();
     }
 
-    void addMesh(const Mesh& mesh) {
-        meshes.push_back(mesh);
+    void addMesh(Mesh&& mesh) {
+        meshes.push_back(std::move(mesh));
     }
 };

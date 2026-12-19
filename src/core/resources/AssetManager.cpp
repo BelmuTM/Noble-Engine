@@ -3,6 +3,7 @@
 #include "core/debug/Logger.h"
 
 void AssetManager::loadModelsAsync(ThreadPool& threadPool, const std::vector<std::string>& modelPaths) {
+
     std::vector<std::future<ModelManager::ResourceHandlePointer>> futures;
     futures.reserve(modelPaths.size());
 
@@ -29,6 +30,7 @@ void AssetManager::loadModelsAsync(ThreadPool& threadPool, const std::vector<std
 }
 
 void AssetManager::loadTexturesAsync(ThreadPool& threadPool, const std::vector<std::string>& texturePaths) {
+
     std::vector<std::future<ImageManager::ResourceHandlePointer>> futures;
     futures.reserve(texturePaths.size());
 

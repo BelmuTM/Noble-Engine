@@ -18,7 +18,7 @@ ImageManager::ResourceHandlePointer ImageManager::load(const std::string& path, 
         stbi_uc* pixels = stbi_load(fullPath.c_str(), &width, &height, &channels, STBI_rgb_alpha);
 
         if (!pixels) {
-            return FAIL("Failed to load texture \"" + fullPath + "\".", "ImageManager");
+            return FAIL("Failed to load texture \"" + fullPath + "\": " + stbi_failure_reason(), "ImageManager");
         }
 
         const std::size_t byteSize = width * height * STBI_rgb_alpha;

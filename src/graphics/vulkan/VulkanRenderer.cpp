@@ -19,6 +19,12 @@ Expected<void> VulkanRenderer::init(
 
     ScopeGuard guard{[this] { shutdown(); }};
 
+    ScopedTimer initTimer([](const std::string& name, auto duration) {
+        Logger::info(name + " took " + std::to_string(duration.count()) + " ms");
+    });
+
+    initTimer.start("Vulkan init");
+
     // Device layer context (instance, device, surface, swapchain)
     TRY(createVulkanEntity(&context, window));
 
