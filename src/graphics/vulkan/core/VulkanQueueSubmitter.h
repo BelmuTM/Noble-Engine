@@ -4,6 +4,8 @@
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
+namespace Noble {
+
 class VulkanQueueSubmitter {
 public:
     [[nodiscard]] static Expected<void> submit(
@@ -14,3 +16,5 @@ public:
         vk::Fence                                fence
     );
 };
+
+}

@@ -7,6 +7,8 @@
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorManager.h"
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorSets.h"
 
+namespace Noble {
+
 class VulkanFrameResources {
 public:
     VulkanFrameResources()  = default;
@@ -53,3 +55,5 @@ private:
     VulkanDescriptorManager _descriptorManager{};
     VulkanDescriptorSets*   _descriptorSets = nullptr;
 };
+
+}

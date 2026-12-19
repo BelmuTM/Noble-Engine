@@ -2,6 +2,8 @@
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
+namespace Noble {
+
 Expected<void> VulkanDescriptorSets::allocate() {
 
     if (!_manager) {
@@ -50,4 +52,6 @@ void VulkanDescriptorSets::update(const std::uint32_t frameIndex, const VulkanDe
     }
 
     _manager->updateSets(descriptorSetWrite);
+}
+
 }

@@ -2,6 +2,8 @@
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
+namespace Noble {
+
 Expected<void> VulkanCapabilities::create() noexcept {
 
     constexpr VpCapabilitiesCreateInfo createInfo{
@@ -20,4 +22,6 @@ void VulkanCapabilities::destroy() noexcept {
         vpDestroyCapabilities(_capabilities, nullptr);
         _capabilities = VK_NULL_HANDLE;
     }
+}
+
 }

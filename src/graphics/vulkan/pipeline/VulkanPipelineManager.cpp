@@ -4,6 +4,8 @@
 
 #include <ranges>
 
+namespace Noble {
+
 Expected<void> VulkanPipelineManager::create(const vk::Device& device) noexcept {
     _device = device;
 
@@ -68,7 +70,7 @@ Expected<void> VulkanPipelineManager::createPipelines(std::span<const vk::Descri
             graphicsInfo.target                      = graphicsDefinition->target;
 
             auto pipeline = std::make_unique<VulkanGraphicsPipeline>();
-            TRY(pipeline->create(_device, graphicsInfo));
+            NB_TRY(pipeline->create(_device, graphicsInfo));
 
             _pipelines[id] = std::move(pipeline);
 
@@ -86,11 +88,13 @@ Expected<void> VulkanPipelineManager::createPipelines(std::span<const vk::Descri
             computeInfo.layout.pushConstantRanges = program.getPushConstants();
 
             auto pipeline = std::make_unique<VulkanComputePipeline>();
-            TRY(pipeline->create(_device, computeInfo));
+            NB_TRY(pipeline->create(_device, computeInfo));
 
             _pipelines[id] = std::move(pipeline);
         }
     }
 
     return {};
+}
+
 }

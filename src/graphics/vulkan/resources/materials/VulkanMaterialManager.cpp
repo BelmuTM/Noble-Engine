@@ -2,6 +2,8 @@
 
 #include <ranges>
 
+namespace Noble {
+
 Expected<void> VulkanMaterialManager::create(
     const VulkanDevice&            device,
     VulkanImageManager&            imageManager,
@@ -12,17 +14,17 @@ Expected<void> VulkanMaterialManager::create(
     _samplerManager  = &samplerManager;
     _descriptorTable = &descriptorTable;
 
-    TRY(_materialBuffer.create(
+    NB_TRY(_materialBuffer.create(
         MAX_MATERIALS * sizeof(VulkanMaterialDataGPU),
         vk::BufferUsageFlagBits::eStorageBuffer | vk::BufferUsageFlagBits::eShaderDeviceAddress,
         VMA_MEMORY_USAGE_CPU_TO_GPU,
         &device)
     );
 
-    TRY(_materialBuffer.mapMemory());
+    NB_TRY(_materialBuffer.mapMemory());
 
     // Fetch / create texture sampler
-    TRY_ASSIGN(_samplerId, samplerManager.getOrCreate({
+    NB_TRY_ASSIGN(_samplerId, samplerManager.getOrCreate({
         .anisotropy = true
     }));
 
@@ -40,23 +42,23 @@ Expected<VulkanMaterialId> VulkanMaterialManager::getOrCreateMaterial(const Mate
     }
 
     auto material = std::make_unique<VulkanMaterial>();
-    TRY(material->create(sourceMaterial, _imageManager));
+    NB_TRY(material->create(sourceMaterial, _imageManager));
 
     VulkanMaterialDataGPU materialData{};
 
-    TRY_ASSIGN(materialData.albedoTexture,
+    NB_TRY_ASSIGN(materialData.albedoTexture,
         _descriptorTable->getOrCreateSampledImage(
             material->getTexture(TextureType::Albedo)
         )
     );
 
-    TRY_ASSIGN(materialData.normalTexture,
+    NB_TRY_ASSIGN(materialData.normalTexture,
         _descriptorTable->getOrCreateSampledImage(
             material->getTexture(TextureType::Normal)
         )
     );
 
-    TRY_ASSIGN(materialData.specularTexture,
+    NB_TRY_ASSIGN(materialData.specularTexture,
         _descriptorTable->getOrCreateSampledImage(
             material->getTexture(TextureType::Specular)
         )
@@ -81,7 +83,7 @@ Expected<void> VulkanMaterialManager::loadTextures(const AssetManager::TexturesM
         images.push_back(texture->resource.get());
     }
 
-    TRY(_imageManager->loadImages(images));
+    NB_TRY(_imageManager->loadImages(images));
 
     return {};
 }
@@ -96,3 +98,4 @@ void VulkanMaterialManager::updateMaterials() const {
     }
 }
 
+}

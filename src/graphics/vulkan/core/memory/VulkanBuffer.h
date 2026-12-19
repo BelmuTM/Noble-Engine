@@ -11,6 +11,8 @@
 
 #include <cstring>
 
+namespace Noble {
+
 class VulkanBuffer {
 public:
     VulkanBuffer()  = default;
@@ -109,3 +111,5 @@ private:
 
     void* _mappedPointer = nullptr;
 };
+
+}

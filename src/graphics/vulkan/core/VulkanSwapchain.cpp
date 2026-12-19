@@ -7,14 +7,16 @@
 #include <algorithm>
 #include <limits>
 
+namespace Noble {
+
 Expected<void> VulkanSwapchain::create(
     const Window& window, const VulkanDevice& device, const vk::SurfaceKHR surface
 ) noexcept {
     _window = &window;
     _device = &device;
 
-    TRY(createSwapchain(surface));
-    TRY(createImageViews());
+    NB_TRY(createSwapchain(surface));
+    NB_TRY(createImageViews());
 
     createImages();
 
@@ -50,7 +52,7 @@ Expected<void> VulkanSwapchain::recreate(const vk::SurfaceKHR surface) {
 
     destroy();
 
-    TRY(create(*_window, *_device, surface));
+    NB_TRY(create(*_window, *_device, surface));
 
     return {};
 }
@@ -139,7 +141,7 @@ Expected<void> VulkanSwapchain::createSwapchain(const vk::SurfaceKHR surface) {
     }
 
     SwapchainSupportInfo supportInfo;
-    TRY_ASSIGN(supportInfo, querySwapchainSupport(_device->getPhysicalDevice(), surface));
+    NB_TRY_ASSIGN(supportInfo, querySwapchainSupport(_device->getPhysicalDevice(), surface));
 
     const vk::SurfaceFormatKHR& surfaceFormat = chooseSurfaceFormat(supportInfo.formats);
     const vk::PresentModeKHR&   presentMode   = choosePresentMode(supportInfo.presentModes);
@@ -216,4 +218,6 @@ Expected<void> VulkanSwapchain::createImageViews() {
     }
 
     return {};
+}
+
 }

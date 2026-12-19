@@ -4,6 +4,8 @@
 
 #include <unordered_map>
 
+namespace Noble {
+
 struct VulkanPushConstantRange {
     vk::ShaderStageFlags stageFlags;
     std::uint32_t        offset = 0;
@@ -11,3 +13,5 @@ struct VulkanPushConstantRange {
 };
 
 using VulkanPushConstantRangesMap = std::unordered_map<std::string, VulkanPushConstantRange>;
+
+}

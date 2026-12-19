@@ -8,6 +8,8 @@
 #include <GLFW/glfw3.h>
 #include <glm/vec2.hpp>
 
+namespace Noble {
+
 class IInputListener;
 
 class InputManager {
@@ -80,3 +82,5 @@ public:
 protected:
     InputManager& _inputManager;
 };
+
+}

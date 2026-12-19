@@ -5,9 +5,11 @@
 
 #include "graphics/vulkan/rendergraph/draw/VulkanRenderItem.h"
 
-#include "core/entities/objects/ObjectManager.h"
+#include "core/scene/objects/ObjectManager.h"
 
 #include <memory>
+
+namespace Noble {
 
 class VulkanRenderObjectManager {
 public:
@@ -49,3 +51,5 @@ private:
 
     VulkanStorageBuffer _objectBuffer{};
 };
+
+}

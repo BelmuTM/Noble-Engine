@@ -2,6 +2,8 @@
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
+namespace Noble {
+
 Expected<void> VulkanQueueSubmitter::submit(
     const vk::Queue                          queue,
     const vk::CommandBuffer                  commandBuffer,
@@ -21,4 +23,6 @@ Expected<void> VulkanQueueSubmitter::submit(
     VK_TRY(queue.submit2(submitInfo, fence));
 
     return {};
+}
+
 }

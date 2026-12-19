@@ -4,6 +4,8 @@
 
 #include "VulkanRenderItem.h"
 
+namespace Noble {
+
 struct CameraUniforms;
 
 class VulkanFrameCuller {
@@ -26,3 +28,5 @@ public:
 private:
     VisibilityResult _visibleItems{};
 };
+
+}

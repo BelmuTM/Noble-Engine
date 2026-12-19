@@ -7,6 +7,8 @@
 #include <string>
 #include <variant>
 
+namespace Noble {
+
 template<typename Function>
 struct ScopeGuard {
     explicit ScopeGuard(Function func) : _func(std::move(func)) {}
@@ -49,7 +51,7 @@ struct ErrorFrame {
     std::uint32_t line;
 };
 
-#define MAKE_ERROR_FRAME() \
+#define NB_MAKE_ERROR_FRAME() \
     ErrorFrame{__FUNCTION__, __FILE__, __LINE__}
 
 struct [[nodiscard]] Failure {
@@ -91,8 +93,8 @@ struct [[nodiscard]] Unexpected {
     explicit Unexpected(Failure fail) : failure(std::move(fail)) {}
 };
 
-#define FAIL(msg, domain) \
-    Unexpected(Failure(Error{msg, domain}, MAKE_ERROR_FRAME()))
+#define NB_FAIL(msg, domain) \
+    Unexpected(Failure(Error{msg, domain}, NB_MAKE_ERROR_FRAME()))
 
 template<typename T>
 class [[nodiscard]] Expected {
@@ -166,19 +168,21 @@ private:
     std::optional<Failure> _failure;
 };
 
-#define TRY(expr)                                      \
+}
+
+#define NB_TRY(expr)                                   \
     do {                                               \
         auto _resultTry_ = (expr);                     \
         if (!_resultTry_) {                            \
             return Unexpected{                         \
                 std::move(_resultTry_.failure()).push( \
-                    MAKE_ERROR_FRAME()                 \
+                    NB_MAKE_ERROR_FRAME()              \
                 )                                      \
             };                                         \
         }                                              \
     } while (0)
 
-#define TRY_CATCH(exprTry, exprCatch)                  \
+#define NB_TRY_CATCH(exprTry, exprCatch)               \
     do {                                               \
         auto _resultTry_ = (exprTry);                  \
         if (!_resultTry_) {                            \
@@ -186,19 +190,19 @@ private:
                                                        \
             return Unexpected{                         \
                 std::move(_resultTry_.failure()).push( \
-                    MAKE_ERROR_FRAME()                 \
+                    NB_MAKE_ERROR_FRAME()              \
                 )                                      \
             };                                         \
         }                                              \
     } while (0)
 
-#define TRY_ASSIGN(varOut, expr)                          \
+#define NB_TRY_ASSIGN(varOut, expr)                       \
     do {                                                  \
         auto _resultUnwrap_ = (expr);                     \
         if (!_resultUnwrap_)                              \
             return Unexpected{                            \
                 std::move(_resultUnwrap_.failure()).push( \
-                    MAKE_ERROR_FRAME()                    \
+                    NB_MAKE_ERROR_FRAME()                 \
                 )                                         \
             };                                            \
         varOut = std::move(_resultUnwrap_.value());       \

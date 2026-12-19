@@ -14,6 +14,8 @@
 #include <variant>
 #include <vector>
 
+namespace Noble {
+
 class VulkanPipelineManager {
 public:
     using PassBindingMap = std::unordered_map<std::string, std::uint32_t>;
@@ -65,3 +67,5 @@ private:
 
     std::vector<std::unique_ptr<VulkanPipeline>> _pipelines{};
 };
+
+}

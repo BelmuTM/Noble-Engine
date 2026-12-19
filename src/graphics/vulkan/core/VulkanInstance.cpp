@@ -2,13 +2,12 @@
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
-#include "core/debug/Logger.h"
 #include "core/platform/Platform.h"
 
 #include <unordered_set>
 #include <vector>
 
-static const std::vector<const char*> instanceExtensions = {};
+namespace Noble {
 
 #ifdef VULKAN_VALIDATION_LAYERS_ENABLED
 
@@ -21,13 +20,13 @@ static const std::vector validationLayers = {
 Expected<void> VulkanInstance::create(const VulkanCapabilities& capabilities) noexcept {
     _capabilities = &capabilities;
 
-    TRY(createInstance());
+    NB_TRY(createInstance());
 
     _dispatchLoader = vk::detail::DispatchLoaderDynamic(_instance, vkGetInstanceProcAddr);
 
 #ifdef VULKAN_VALIDATION_LAYERS_ENABLED
 
-    TRY(setupDebugMessenger());
+    NB_TRY(setupDebugMessenger());
 
 #endif
 
@@ -52,7 +51,8 @@ void VulkanInstance::destroy() noexcept {
     _capabilities = nullptr;
 }
 
-std::vector<const char*> VulkanInstance::getRequiredExtensions() {
+std::vector<const char*> VulkanInstance::getRequiredExtensions() const {
+
     auto extensions = Platform::getRequiredExtensions();
 
 #ifdef VULKAN_VALIDATION_LAYERS_ENABLED
@@ -61,7 +61,7 @@ std::vector<const char*> VulkanInstance::getRequiredExtensions() {
 
 #endif
 
-    for (const auto& instanceExtension : instanceExtensions) {
+    for (const auto& instanceExtension : INSTANCE_EXTENSIONS) {
         extensions.push_back(instanceExtension);
     }
 
@@ -81,7 +81,7 @@ Expected<void> VulkanInstance::createInstance() {
 
     // Check if profile is supported
     vk::Bool32 profileSupported = vk::False;
-    VK_TRY(vpGetInstanceProfileSupport(_capabilities->handle(), nullptr, &vulkanProfile, &profileSupported));
+    VK_TRY(vpGetInstanceProfileSupport(_capabilities->handle(), nullptr, &VULKAN_PROFILE, &profileSupported));
 
     if (!profileSupported) {
         return VK_FAIL("Failed to create instance: profile not supported.");
@@ -95,7 +95,7 @@ Expected<void> VulkanInstance::createInstance() {
     }
 
     const auto availableExtensions = VK_EXPECT(vk::enumerateInstanceExtensionProperties());
-    TRY(availableExtensions);
+    NB_TRY(availableExtensions);
 
     // Ensure enabled extensions are supported by the drivers
     std::unordered_set<std::string> availableExtensionNames;
@@ -118,7 +118,7 @@ Expected<void> VulkanInstance::createInstance() {
     Failure enumerateFailure;
 
     const auto availableLayers = VK_EXPECT(vk::enumerateInstanceLayerProperties());
-    TRY(availableLayers);
+    NB_TRY(availableLayers);
 
     // Ensure enabled validation layers are supported by the drivers
     std::unordered_set<std::string> availableLayerNames;
@@ -147,7 +147,7 @@ Expected<void> VulkanInstance::createInstance() {
     const VpInstanceCreateInfo vpCreateInfo{
         .pCreateInfo             = &instanceInfo,
         .enabledFullProfileCount = 1,
-        .pEnabledFullProfiles    = &vulkanProfile
+        .pEnabledFullProfiles    = &VULKAN_PROFILE
     };
 
     VkInstance rawInstance{};
@@ -211,3 +211,5 @@ Expected<void> VulkanInstance::setupDebugMessenger() {
 }
 
 #endif
+
+}

@@ -5,6 +5,8 @@
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
+namespace Noble {
+
 class VulkanSurface {
 public:
     VulkanSurface()  = default;
@@ -30,3 +32,5 @@ private:
     vk::Instance   _instance{};
     vk::SurfaceKHR _surface{};
 };
+
+}

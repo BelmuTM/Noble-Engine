@@ -1,10 +1,12 @@
 #include "VulkanBindlessDescriptorTable.h"
 
+namespace Noble {
+
 Expected<void> VulkanBindlessDescriptorTable::create(const vk::Device& device) noexcept {
 
-    TRY(_descriptorManager.create(device, getDescriptorScheme(), 1, 1));
+    NB_TRY(_descriptorManager.create(device, getDescriptorScheme(), 1, 1));
 
-    TRY_ASSIGN(_descriptorSet, _descriptorManager.allocate());
+    NB_TRY_ASSIGN(_descriptorSet, _descriptorManager.allocate());
 
     return {};
 }
@@ -40,7 +42,7 @@ Expected<VulkanBindlessDescriptorIndex> VulkanBindlessDescriptorTable::getOrCrea
     }
 
     VulkanBindlessDescriptorIndex index;
-    TRY_ASSIGN(index, allocate(VulkanBindlessDescriptorBinding::SampledImage));
+    NB_TRY_ASSIGN(index, allocate(VulkanBindlessDescriptorBinding::SampledImage));
 
     updateSampledImage(index, image, vk::ImageLayout::eShaderReadOnlyOptimal);
 
@@ -88,7 +90,7 @@ Expected<void> VulkanBindlessDescriptorTable::syncSamplerDescriptors(const Vulka
     while (_registeredSamplers < samplerManager.getSamplersCount()) {
 
         VulkanBindlessDescriptorIndex samplerDescriptorId;
-        TRY_ASSIGN(samplerDescriptorId, allocate(VulkanBindlessDescriptorBinding::Sampler));
+        NB_TRY_ASSIGN(samplerDescriptorId, allocate(VulkanBindlessDescriptorBinding::Sampler));
 
         update(
             VulkanBindlessDescriptorBinding::Sampler,
@@ -100,4 +102,6 @@ Expected<void> VulkanBindlessDescriptorTable::syncSamplerDescriptors(const Vulka
     }
 
     return {};
+}
+
 }

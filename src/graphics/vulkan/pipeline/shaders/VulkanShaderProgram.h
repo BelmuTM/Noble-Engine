@@ -9,6 +9,8 @@
 #include <unordered_map>
 #include <vector>
 
+namespace Noble {
+
 class VulkanShaderProgram {
 public:
     VulkanShaderProgram()  = default;
@@ -56,3 +58,5 @@ private:
 
     VulkanPushConstantRangesMap _pushConstants{};
 };
+
+}

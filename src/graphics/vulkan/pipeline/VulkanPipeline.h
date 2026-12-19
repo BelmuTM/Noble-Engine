@@ -6,6 +6,8 @@
 
 #include "graphics/vulkan/pipeline/interface/VulkanPushConstant.h"
 
+namespace Noble {
+
 using VulkanPipelineId = std::uint32_t;
 
 struct VulkanPipelineLayoutInfo {
@@ -48,3 +50,5 @@ protected:
 
     VulkanPushConstantRangesMap _pushConstantRanges{};
 };
+
+}

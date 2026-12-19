@@ -4,6 +4,8 @@
 
 #include "VulkanDescriptorSets.h"
 
+namespace Noble {
+
 Expected<void> VulkanDescriptorManager::create(
     const vk::Device&             device,
     const VulkanDescriptorScheme& descriptorScheme,
@@ -16,8 +18,8 @@ Expected<void> VulkanDescriptorManager::create(
 
     buildDescriptorScheme(descriptorScheme);
 
-    TRY(createSetLayout());
-    TRY(createPool());
+    NB_TRY(createSetLayout());
+    NB_TRY(createPool());
 
     return {};
 }
@@ -41,7 +43,7 @@ Expected<VulkanDescriptorSets*> VulkanDescriptorManager::allocate() {
 
     auto sets = std::make_unique<VulkanDescriptorSets>(*this);
 
-    TRY(sets->allocate());
+    NB_TRY(sets->allocate());
 
     VulkanDescriptorSets* setsPtr = sets.get();
     _descriptorSets.push_back(std::move(sets));
@@ -132,4 +134,6 @@ Expected<void> VulkanDescriptorManager::createPool() {
     VK_CREATE(_descriptorPool, _device.createDescriptorPool(descriptorPoolInfo));
 
     return {};
+}
+
 }

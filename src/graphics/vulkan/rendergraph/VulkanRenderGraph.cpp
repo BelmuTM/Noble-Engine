@@ -7,6 +7,8 @@
 
 #include "graphics/vulkan/rendergraph/resources/VulkanGraphResourceManager.h"
 
+namespace Noble {
+
 Expected<void> VulkanRenderGraph::create() noexcept {
     return {};
 }
@@ -23,7 +25,7 @@ Expected<void> VulkanRenderGraph::execute(
     commandBuffer.resetQueryPool(frameContext.queryPool, 0, 1);
 
     for (const auto& pass : _passes) {
-        TRY(executePass(commandBuffer, frameContext, graphResources, *pass));
+        NB_TRY(executePass(commandBuffer, frameContext, graphResources, *pass));
     }
 
     return {};
@@ -144,7 +146,7 @@ Expected<void> VulkanRenderGraph::executePass(
     // Start rendering
     if (isGraphics) commandBuffer.beginRendering(renderingInfo);
 
-    TRY(passInfo.record(recordContext));
+    NB_TRY(passInfo.record(recordContext));
 
     // Stop rendering
     if (isGraphics) commandBuffer.endRendering();
@@ -157,4 +159,6 @@ Expected<void> VulkanRenderGraph::executePass(
     recordTransitions(commandBuffer, pass.getExitTransitions());
 
     return {};
+}
+
 }

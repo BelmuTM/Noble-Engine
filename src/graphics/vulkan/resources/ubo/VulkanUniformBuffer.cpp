@@ -2,6 +2,8 @@
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
+namespace Noble {
+
 Expected<void> VulkanUniformBuffer::create(
     const VulkanDevice&        device,
     const std::uint32_t        framesInFlight,
@@ -12,7 +14,7 @@ Expected<void> VulkanUniformBuffer::create(
     _framesInFlight = framesInFlight;
     _bufferSize     = size;
 
-    TRY(createUniformBuffers(usage));
+    NB_TRY(createUniformBuffers(usage));
 
     return {};
 }
@@ -40,17 +42,19 @@ Expected<void> VulkanUniformBuffer::createUniformBuffers(const vk::BufferUsageFl
     for (std::uint32_t i = 0; i < _framesInFlight; i++) {
         VulkanBuffer uniformBuffer;
 
-        TRY(uniformBuffer.create(
+        NB_TRY(uniformBuffer.create(
             getBufferSize(),
             usage,
             VMA_MEMORY_USAGE_CPU_TO_GPU,
             _device
         ));
 
-        TRY(uniformBuffer.mapMemory());
+        NB_TRY(uniformBuffer.mapMemory());
 
         _uniformBuffers.emplace_back(std::move(uniformBuffer));
     }
 
     return {};
+}
+
 }

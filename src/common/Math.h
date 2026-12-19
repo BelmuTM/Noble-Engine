@@ -4,6 +4,8 @@
 
 #include <span>
 
+namespace Noble {
+
 class Math {
 public:
     static constexpr float EPSILON = 1e-5f;
@@ -42,3 +44,5 @@ public:
         return value >= minBound && value <= maxBound;
     }
 };
+
+}

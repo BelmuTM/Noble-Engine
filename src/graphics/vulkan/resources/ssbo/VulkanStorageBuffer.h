@@ -7,6 +7,8 @@
 #include "graphics/vulkan/core/VulkanDevice.h"
 #include "graphics/vulkan/core/memory/VulkanBuffer.h"
 
+namespace Noble {
+
 class VulkanStorageBuffer {
 public:
     VulkanStorageBuffer()  = default;
@@ -83,3 +85,5 @@ protected:
 
     std::vector<VulkanBuffer> _storageBuffers{};
 };
+
+}

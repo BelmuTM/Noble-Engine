@@ -2,6 +2,8 @@
 
 #include "common/Math.h"
 
+namespace Noble {
+
 class VulkanMesh final {
 public:
     VulkanMesh()  = default;
@@ -34,3 +36,5 @@ private:
     std::int32_t  _vertexOffset = 0;
     Math::OBB     _obb{};
 };
+
+}

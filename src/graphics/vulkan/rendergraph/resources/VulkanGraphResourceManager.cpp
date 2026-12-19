@@ -4,6 +4,8 @@
 
 #include "graphics/vulkan/rendergraph/VulkanRenderGraph.h"
 
+namespace Noble {
+
 Expected<void> VulkanGraphResourceManager::create(
     const VulkanDevice&            device,
     VulkanSamplerManager&          samplerManager,
@@ -45,7 +47,7 @@ Expected<void> VulkanGraphResourceManager::recreate(const vk::Extent2D swapchain
 
         image->destroy();
 
-        TRY(createResourceImage(*image, image->getFormat(), extent, _device));
+        NB_TRY(createResourceImage(*image, image->getFormat(), extent, resource->info.mipLevels, _device));
 
         _descriptorTable->updateSampledImage(image.get(), vk::ImageLayout::eShaderReadOnlyOptimal);
     }
@@ -57,6 +59,7 @@ Expected<void> VulkanGraphResourceManager::createResourceImage(
     VulkanImage&        resourceImage,
     const vk::Format    format,
     const vk::Extent3D  extent,
+    const std::uint32_t mipLevels,
     const VulkanDevice* device
 ) {
     const bool isDepth = VulkanImage::isDepthBuffer(format);
@@ -79,11 +82,17 @@ Expected<void> VulkanGraphResourceManager::createResourceImage(
         .setUsageFlags(usageFlags)
         .setAspectFlags(aspectFlags);
 
-    TRY(resourceImage.createImage(
-        vk::ImageType::e2D, format, extent, 1, usageFlags, VMA_MEMORY_USAGE_GPU_ONLY, device
+    NB_TRY(resourceImage.createImage(
+        vk::ImageType::e2D,
+        format,
+        extent,
+        mipLevels,
+        usageFlags,
+        VMA_MEMORY_USAGE_GPU_ONLY,
+        device
     ));
 
-    TRY(resourceImage.createImageView(vk::ImageViewType::e2D, format, aspectFlags, 1, device));
+    NB_TRY(resourceImage.createImageView(vk::ImageViewType::e2D, format, aspectFlags, mipLevels, device));
 
     return {};
 }
@@ -105,15 +114,16 @@ Expected<void> VulkanGraphResourceManager::allocateResources(const vk::Extent2D 
 
             auto image = std::make_unique<VulkanImage>();
 
-            TRY(createResourceImage(
+            NB_TRY(createResourceImage(
                 *image,
                 info.format,
                 info.size.resolve(swapchainExtent),
+                info.mipLevels,
                 _device
             ));
 
             VulkanBindlessDescriptorIndex descriptorIndex;
-            TRY_ASSIGN(
+            NB_TRY_ASSIGN(
                 descriptorIndex,
                 _descriptorTable->getOrCreateSampledImage(image.get())
             );
@@ -129,4 +139,6 @@ Expected<void> VulkanGraphResourceManager::allocateResources(const vk::Extent2D 
     }
 
     return {};
+}
+
 }

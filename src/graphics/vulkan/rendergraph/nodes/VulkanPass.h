@@ -8,6 +8,8 @@
 
 #include <vector>
 
+namespace Noble {
+
 struct VulkanPassTransition {
     VulkanGraphImage* resource = nullptr;
     VulkanImageState  srcState{};
@@ -55,3 +57,5 @@ private:
     TransitionsVector _entryTransitions{};
     TransitionsVector _exitTransitions{};
 };
+
+}

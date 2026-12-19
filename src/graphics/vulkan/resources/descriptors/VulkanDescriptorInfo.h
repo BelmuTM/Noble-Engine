@@ -6,6 +6,8 @@
 #include "graphics/vulkan/resources/ssbo/VulkanStorageBuffer.h"
 #include "graphics/vulkan/resources/ubo/VulkanUniformBuffer.h"
 
+namespace Noble {
+
 struct VulkanDescriptorInfo {
     vk::DescriptorType       type;
     vk::DescriptorImageInfo  imageInfo{};
@@ -64,3 +66,5 @@ struct VulkanDescriptorInfo {
     }
 
 };
+
+}

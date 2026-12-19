@@ -1,5 +1,7 @@
 #include "VulkanFrameResources.h"
 
+namespace Noble {
+
 Expected<void> VulkanFrameResources::create(
     const VulkanDevice& device, const std::uint32_t framesInFlight
 ) noexcept {
@@ -7,14 +9,14 @@ Expected<void> VulkanFrameResources::create(
     _framesInFlight = framesInFlight;
 
     // Create uniform buffers
-    TRY(_frameBuffer.create(device, framesInFlight, sizeof(FrameUniforms)));
-    TRY(_cameraBuffer.create(device, framesInFlight, sizeof(CameraUniforms)));
+    NB_TRY(_frameBuffer.create(device, framesInFlight, sizeof(FrameUniforms)));
+    NB_TRY(_cameraBuffer.create(device, framesInFlight, sizeof(CameraUniforms)));
 
     // Create descriptor manager
-    TRY(_descriptorManager.create(device.getLogicalDevice(), getDescriptorScheme(), framesInFlight, 1));
+    NB_TRY(_descriptorManager.create(device.getLogicalDevice(), getDescriptorScheme(), framesInFlight, 1));
 
     // Allocate descriptors
-    TRY_ASSIGN(_descriptorSets, _descriptorManager.allocate());
+    NB_TRY_ASSIGN(_descriptorSets, _descriptorManager.allocate());
 
     // Update descriptors
     _descriptorSets->updatePerFrame([&](const std::uint32_t frameIndex) {
@@ -45,4 +47,6 @@ void VulkanFrameResources::update(
 
     _frameIndex = frameIndex;
     _imageIndex = imageIndex;
+}
+
 }

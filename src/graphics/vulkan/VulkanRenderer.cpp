@@ -8,6 +8,8 @@
 #include "graphics/vulkan/rendergraph/VulkanFrameContext.h"
 #include "graphics/vulkan/rendergraph/record/VulkanRecordContext.h"
 
+namespace Noble {
+
 VulkanRenderer::VulkanRenderer(const std::uint32_t framesInFlight) : _framesInFlight(framesInFlight) {}
 
 Expected<void> VulkanRenderer::init(
@@ -26,7 +28,7 @@ Expected<void> VulkanRenderer::init(
     initTimer.start("Vulkan init");
 
     // Device layer context (instance, device, surface, swapchain)
-    TRY(createVulkanEntity(&context, window));
+    NB_TRY(createVulkanEntity(&context, window));
 
     const VulkanSurface& surface       = context.getSurface();
     const VulkanDevice&  device        = context.getDevice();
@@ -35,20 +37,20 @@ Expected<void> VulkanRenderer::init(
     VulkanSwapchain& swapchain = context.getSwapchain();
 
     // Resource managers creation
-    TRY(createVulkanEntity(&swapchainManager, window, surface, device, swapchain, _framesInFlight));
-    TRY(createVulkanEntity(&commandManager, device, _framesInFlight));
-    TRY(createVulkanEntity(&meshManager, device, commandManager));
-    TRY(createVulkanEntity(&imageManager, device, commandManager));
-    TRY(createVulkanEntity(&samplerManager, device));
+    NB_TRY(createVulkanEntity(&swapchainManager, window, surface, device, swapchain, _framesInFlight));
+    NB_TRY(createVulkanEntity(&commandManager, device, _framesInFlight));
+    NB_TRY(createVulkanEntity(&meshManager, device, commandManager));
+    NB_TRY(createVulkanEntity(&imageManager, device, commandManager));
+    NB_TRY(createVulkanEntity(&samplerManager, device));
 
-    TRY(createVulkanEntity(&descriptorTable, logicalDevice));
+    NB_TRY(createVulkanEntity(&descriptorTable, logicalDevice));
 
-    TRY(createVulkanEntity(&graphResources, device, samplerManager, descriptorTable, _framesInFlight));
-    TRY(createVulkanEntity(&frameResources, device, _framesInFlight));
+    NB_TRY(createVulkanEntity(&graphResources, device, samplerManager, descriptorTable, _framesInFlight));
+    NB_TRY(createVulkanEntity(&frameResources, device, _framesInFlight));
 
-    TRY(createVulkanEntity(&materialManager, device, imageManager, samplerManager, descriptorTable));
+    NB_TRY(createVulkanEntity(&materialManager, device, imageManager, samplerManager, descriptorTable));
 
-    TRY(createVulkanEntity(&renderObjectManager,
+    NB_TRY(createVulkanEntity(&renderObjectManager,
         VulkanRenderObjectCreateContext(
             &objectManager,
             &assetManager,
@@ -59,15 +61,15 @@ Expected<void> VulkanRenderer::init(
         )
     ));
 
-    TRY(
+    NB_TRY(
         createVulkanEntity(
             &drawBatchBuilder, device, renderObjectManager.getObjectBuffer(), _framesInFlight
         )
     );
 
     // Pipeline creation
-    TRY(createVulkanEntity(&shaderProgramManager, logicalDevice));
-    TRY(createVulkanEntity(&pipelineManager, logicalDevice));
+    NB_TRY(createVulkanEntity(&shaderProgramManager, logicalDevice));
+    NB_TRY(createVulkanEntity(&pipelineManager, logicalDevice));
 
     VulkanRenderGraphBuilder renderGraphBuilder(VulkanRenderGraphBuilderContext(renderGraph, graphResources));
 
@@ -98,7 +100,7 @@ Expected<void> VulkanRenderer::init(
         [&] { return swapchain.getImage(frameResources.getImageIndex()); }
     );
 
-    TRY(graphResources.allocateResources(swapchain.getExtent()));
+    NB_TRY(graphResources.allocateResources(swapchain.getExtent()));
 
     VulkanPipelineId gbufferPipeline = pipelineManager.registerPipeline(
         VulkanGraphicsPipelineDefinition{
@@ -137,7 +139,7 @@ Expected<void> VulkanRenderer::init(
     );
 
     VulkanSamplerId passSampler;
-    TRY_ASSIGN(passSampler, samplerManager.getOrCreate({}));
+    NB_TRY_ASSIGN(passSampler, samplerManager.getOrCreate({}));
 
     struct GBufferData { vk::DeviceAddress materials; DrawListId drawList; };
     const GBufferData gbufferData{materialManager.getBufferAddress(), opaqueDrawList};
@@ -246,7 +248,7 @@ Expected<void> VulkanRenderer::init(
                 .execute(recordComposite1)
         );
 
-    TRY(pipelineManager.loadShaderPrograms(shaderProgramManager));
+    NB_TRY(pipelineManager.loadShaderPrograms(shaderProgramManager));
 
     const std::vector layouts = {
         frameResources.getDescriptorManager().getLayout(),
@@ -254,13 +256,13 @@ Expected<void> VulkanRenderer::init(
         descriptorTable.getLayout()
     };
 
-    TRY(descriptorTable.syncSamplerDescriptors(samplerManager));
+    NB_TRY(descriptorTable.syncSamplerDescriptors(samplerManager));
 
-    TRY(pipelineManager.createPipelines(layouts));
+    NB_TRY(pipelineManager.createPipelines(layouts));
 
-    TRY(meshManager.fillBuffers());
+    NB_TRY(meshManager.fillBuffers());
 
-    TRY(renderGraphBuilder.build());
+    NB_TRY(renderGraphBuilder.build());
 
     materialManager.updateMaterials();
 
@@ -280,10 +282,10 @@ void VulkanRenderer::shutdown() {
 
 Expected<void> VulkanRenderer::drawFrame(const FramePacket& frame) {
 
-    TRY(onFramebufferResize());
+    NB_TRY(onFramebufferResize());
 
     VulkanSwapchain::SwapchainOp<uint32_t> imageAcquireResult;
-    TRY_ASSIGN(imageAcquireResult, swapchainManager.acquireNextImage(currentFrame));
+    NB_TRY_ASSIGN(imageAcquireResult, swapchainManager.acquireNextImage(currentFrame));
 
     if (!imageAcquireResult.value.has_value()) {
         return {};
@@ -299,7 +301,7 @@ Expected<void> VulkanRenderer::drawFrame(const FramePacket& frame) {
     frameCuller.cull(renderObjectManager, frame.cameraUniforms);
 
     // Build draw commands
-    TRY(
+    NB_TRY(
         drawBatchBuilder.build(
             renderObjectManager.getRenderItems(),
             frameCuller.getVisibleItems(),
@@ -327,19 +329,19 @@ Expected<void> VulkanRenderer::drawFrame(const FramePacket& frame) {
     // Command buffer record and submit
     const vk::CommandBuffer currentCommandBuffer = commandManager.getCommandBuffers()[currentFrame];
 
-    TRY(commandManager.record(
+    NB_TRY(commandManager.record(
         currentCommandBuffer,
         [this, &frameContext](const vk::CommandBuffer cmd) -> Expected<void> {
             return renderGraph.execute(cmd, frameContext, graphResources);
         }
     ));
 
-    TRY(swapchainManager.submitCommandBuffer(currentCommandBuffer, currentFrame, imageIndex));
+    NB_TRY(swapchainManager.submitCommandBuffer(currentCommandBuffer, currentFrame, imageIndex));
 
     currentFrame = (currentFrame + 1) % _framesInFlight;
 
     // Queried drawn triangles count
-    TRY(context.getDevice().getQueryPoolResults<std::uint64_t>(
+    NB_TRY(context.getDevice().getQueryPoolResults<std::uint64_t>(
         &primitiveCount, vk::QueryResultFlagBits::eWait | vk::QueryResultFlagBits::e64
     ));
 
@@ -354,10 +356,12 @@ Expected<void> VulkanRenderer::onFramebufferResize() {
         VK_TRY(context.getDevice().getLogicalDevice().waitIdle());
     }
 
-    TRY(swapchainManager.recreateSwapchain());
-    TRY(graphResources.recreate(context.getSwapchain().getExtent()));
+    NB_TRY(swapchainManager.recreateSwapchain());
+    NB_TRY(graphResources.recreate(context.getSwapchain().getExtent()));
 
     _window->setFramebufferResized(false);
 
     return {};
+}
+
 }

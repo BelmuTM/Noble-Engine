@@ -1,5 +1,7 @@
 #pragma once
 
+namespace Noble {
+
 struct DebugState {
     static constexpr std::uint8_t MAX_DEBUG_MODES = 5;
 
@@ -9,3 +11,5 @@ struct DebugState {
         debugMode = (debugMode + 1) % MAX_DEBUG_MODES;
     }
 };
+
+}

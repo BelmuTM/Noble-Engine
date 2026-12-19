@@ -6,6 +6,8 @@
 
 #include "graphics/vulkan/core/VulkanDevice.h"
 
+namespace Noble {
+
 class VulkanCommandManager {
 public:
     VulkanCommandManager()  = default;
@@ -47,3 +49,5 @@ private:
     vk::CommandPool                _commandPool{};
     std::vector<vk::CommandBuffer> _commandBuffers{};
 };
+
+}

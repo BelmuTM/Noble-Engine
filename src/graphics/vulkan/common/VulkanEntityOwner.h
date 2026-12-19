@@ -5,13 +5,15 @@
 #include <functional>
 #include <ranges>
 
+namespace Noble {
+
 template<typename>
 class VulkanEntityOwner {
 public:
     template<typename Resource, typename... Args>
     Expected<void> createVulkanEntity(Resource* resource, Args&&... args) {
 
-        TRY(resource->create(std::forward<Args>(args)...));
+        NB_TRY(resource->create(std::forward<Args>(args)...));
 
         entityDeletionQueue.push_back([resource] {
             if (!resource) return;
@@ -34,3 +36,5 @@ public:
 protected:
     std::vector<std::function<void()>> entityDeletionQueue;
 };
+
+}

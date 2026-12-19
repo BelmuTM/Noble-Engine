@@ -11,6 +11,8 @@
 #include <optional>
 #include <vector>
 
+namespace Noble {
+
 class VulkanSwapchain {
 public:
     enum class Status : std::uint8_t {
@@ -95,3 +97,5 @@ private:
 
     std::vector<std::unique_ptr<VulkanImage>> _images{};
 };
+
+}

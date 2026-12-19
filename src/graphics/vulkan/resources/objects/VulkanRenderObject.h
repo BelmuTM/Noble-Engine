@@ -9,7 +9,9 @@
 
 #include "graphics/vulkan/rendergraph/draw/VulkanInstanceHandle.h"
 
-#include "core/entities/objects/Object.h"
+#include "core/scene/objects/Object.h"
+
+namespace Noble {
 
 class VulkanRenderObject {
 public:
@@ -68,3 +70,5 @@ private:
     std::uint32_t _allFramesMask = 0;
     std::uint32_t _dirtyFrames   = 0;
 };
+
+}

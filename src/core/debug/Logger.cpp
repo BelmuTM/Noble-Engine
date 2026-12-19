@@ -24,7 +24,7 @@ constexpr std::array levelStrings = {"DEBUG", "VERBOSE", "INFO", "WARNING", "ERR
 constexpr std::size_t MAX_LOG_QUEUE_SIZE = 256;
 
 struct LogEvent {
-    Logger::Level level = Logger::Level::DEBUG;
+    Noble::Logger::Level level = Noble::Logger::Level::DEBUG;
 
     std::string message;
 
@@ -33,7 +33,7 @@ struct LogEvent {
 
     std::chrono::system_clock::time_point timestamp;
 
-    std::optional<Failure> failure;
+    std::optional<Noble::Failure> failure;
 };
 
 #ifdef LOG_FILE_WRITE
@@ -52,7 +52,7 @@ void writeLog(Stream& os, const LogEvent& log) {
     const auto time = std::chrono::system_clock::to_time_t(log.timestamp);
     std::tm    tm{};
 
-    Utility::localtime(tm, &time);
+    Noble::Utility::localtime(tm, &time);
 
 #ifdef DISPLAY_YEAR
     static constexpr auto dateFormat = "(%Y-%m-%d %H:%M:%S)";
@@ -96,7 +96,7 @@ void writeLog(Stream& os, const LogEvent& log) {
 }
 
 void logWorker() {
-    ThreadScope logScope("LoggerThread");
+    Noble::ThreadScope logScope("LoggerThread");
 
     while (running.load() || !logQueue.empty()) {
         LogEvent entry;
@@ -119,7 +119,7 @@ void logWorker() {
 #endif
         writeLog(std::cout, entry);
 
-        if (entry.level >= Logger::Level::ERROR) {
+        if (entry.level >= Noble::Logger::Level::ERROR) {
 
 #ifdef LOG_FILE_WRITE
             logFile.flush();
@@ -131,8 +131,8 @@ void logWorker() {
 
 }
 
-namespace Logger {
-    static const std::string LOGS_DIRECTORY_NAME = "logs";
+namespace Noble::Logger {
+    static constexpr std::string LOGS_DIRECTORY_NAME = "logs";
 
     void init() {
 

@@ -4,6 +4,8 @@
 
 #include <vector>
 
+namespace Noble {
+
 struct VulkanDescriptorBindingInfo {
     std::uint32_t              binding;
     vk::DescriptorType         type;
@@ -13,3 +15,5 @@ struct VulkanDescriptorBindingInfo {
 };
 
 using VulkanDescriptorScheme = std::vector<VulkanDescriptorBindingInfo>;
+
+}

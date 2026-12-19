@@ -2,6 +2,8 @@
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
+namespace Noble {
+
 VulkanBuffer::VulkanBuffer(VulkanBuffer&& other) noexcept {
     _device        = other._device;
     _buffer        = other._buffer;
@@ -47,7 +49,7 @@ Expected<void> VulkanBuffer::create(
 ) noexcept {
     _device = device;
 
-    TRY(createBuffer(_buffer, _allocation, size, usage, memoryUsage, device));
+    NB_TRY(createBuffer(_buffer, _allocation, size, usage, memoryUsage, device));
 
     _bufferSize = size;
 
@@ -121,7 +123,7 @@ Expected<void> VulkanBuffer::copyBuffer(
     const VulkanCommandManager* commandManager
 ) {
     vk::CommandBuffer copyCommandBuffer{};
-    TRY(commandManager->beginSingleTimeCommands(copyCommandBuffer));
+    NB_TRY(commandManager->beginSingleTimeCommands(copyCommandBuffer));
 
     vk::BufferCopy2 copyRegion{srcOffset, dstOffset, size};
 
@@ -133,7 +135,7 @@ Expected<void> VulkanBuffer::copyBuffer(
 
     copyCommandBuffer.copyBuffer2(copyBufferInfo);
 
-    TRY(commandManager->endSingleTimeCommands(copyCommandBuffer));
+    NB_TRY(commandManager->endSingleTimeCommands(copyCommandBuffer));
 
     return {};
 }
@@ -147,7 +149,7 @@ Expected<void> VulkanBuffer::copyFrom(
 ) const {
     if (size == VK_WHOLE_SIZE) size = _bufferSize;
 
-    TRY(copyBuffer(srcBuffer, _buffer, size, srcOffset, dstOffset, commandManager));
+    NB_TRY(copyBuffer(srcBuffer, _buffer, size, srcOffset, dstOffset, commandManager));
 
     return {};
 }
@@ -172,4 +174,6 @@ void VulkanBuffer::unmapMemory() {
         vmaUnmapMemory(allocator, _allocation);
         _mappedPointer = nullptr;
     }
+}
+
 }

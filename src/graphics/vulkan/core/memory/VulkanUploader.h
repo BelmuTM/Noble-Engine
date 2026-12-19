@@ -9,6 +9,8 @@
 
 #include "graphics/vulkan/core/memory/VulkanBuffer.h"
 
+namespace Noble {
+
 class VulkanUploader {
 public:
     using RecordFunction = std::function<Expected<void>(vk::CommandBuffer, const VulkanBuffer&, vk::DeviceSize)>;
@@ -63,3 +65,5 @@ private:
 
     vk::CommandBuffer _commandBuffer{};
 };
+
+}

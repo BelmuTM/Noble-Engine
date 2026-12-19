@@ -4,6 +4,8 @@
 
 #include "graphics/vulkan/rendergraph/draw/VulkanDrawBatchBuilder.h"
 
+namespace Noble {
+
 void VulkanRecordContext::bindPipeline(const VulkanPipelineId id) {
 
     _boundPipeline = _frame.pipelineManager->getPipeline(id);
@@ -89,4 +91,6 @@ void VulkanRecordContext::beginQuery() const {
 
 void VulkanRecordContext::endQuery() const {
     _commandBuffer.endQuery(_frame.queryPool, 0);
+}
+
 }

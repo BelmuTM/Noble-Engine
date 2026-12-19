@@ -11,6 +11,8 @@
 #include "graphics/vulkan/core/VulkanSurface.h"
 #include "graphics/vulkan/core/VulkanSwapchain.h"
 
+namespace Noble {
+
 class VulkanContext final : public VulkanEntityOwner<VulkanContext> {
 public:
     VulkanContext()  = default;
@@ -43,3 +45,5 @@ private:
     VulkanDevice       device{};
     VulkanSwapchain    swapchain{};
 };
+
+}

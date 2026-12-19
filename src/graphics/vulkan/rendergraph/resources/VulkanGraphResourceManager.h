@@ -15,6 +15,8 @@
 #include <memory>
 #include <vector>
 
+namespace Noble {
+
 class VulkanGraphResourceManager {
 public:
     VulkanGraphResourceManager()  = default;
@@ -78,6 +80,7 @@ private:
         VulkanImage&        resourceImage,
         vk::Format          format,
         vk::Extent3D        extent,
+        std::uint32_t       mipLevels,
         const VulkanDevice* device
     );
 
@@ -95,3 +98,5 @@ private:
 
     std::vector<VulkanBindlessDescriptorIndex> _descriptorIndices{};
 };
+
+}

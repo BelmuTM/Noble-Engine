@@ -14,6 +14,8 @@
 #include <thread>
 #include <vector>
 
+namespace Noble {
+
 class ThreadPool {
 public:
     explicit ThreadPool(const std::size_t threadCount) {
@@ -151,3 +153,5 @@ private:
 
     std::atomic<std::int32_t> pending{0};
 };
+
+}

@@ -10,6 +10,8 @@
 #include <mutex>
 #include <unordered_map>
 
+namespace Noble {
+
 class VulkanShaderProgramManager {
 public:
     VulkanShaderProgramManager()  = default;
@@ -34,3 +36,5 @@ private:
 
     std::mutex _mutex{};
 };
+
+}

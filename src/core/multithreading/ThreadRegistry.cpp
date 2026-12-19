@@ -4,7 +4,7 @@
 #include <shared_mutex>
 #include <unordered_map>
 
-namespace ThreadRegistry {
+namespace Noble::ThreadRegistry {
     static constexpr auto DEFAULT_THREAD_NAME = "Undefined_Thread";
 
     namespace {

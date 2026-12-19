@@ -9,6 +9,8 @@
 #include <utility>
 #include <vector>
 
+namespace Noble {
+
 class VulkanRecordContext;
 
 enum class VulkanPassType : std::uint8_t { Graphics, Compute };
@@ -67,3 +69,5 @@ private:
     explicit VulkanPassInfo(std::string _name, const VulkanPassType _type)
         : name(std::move(_name)), type(_type) {}
 };
+
+}

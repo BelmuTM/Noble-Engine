@@ -2,7 +2,7 @@
 
 #include "core/debug/ErrorHandling.h"
 
-#include "core/resources/models/Mesh.h"
+#include "core/assets/models/Mesh.h"
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
@@ -13,6 +13,8 @@
 #include "graphics/vulkan/core/memory/VulkanUploader.h"
 
 #include <vector>
+
+namespace Noble {
 
 class VulkanMeshManager {
 public:
@@ -39,7 +41,7 @@ public:
     [[nodiscard]] const VulkanBuffer& getIndexBuffer()  const noexcept { return _indexBuffer; }
 
 private:
-    static constexpr std::size_t MAX_BATCH_SIZE = 64ULL * 1024U * 1024U; // 64 MB
+    static constexpr std::size_t MAX_BATCH_SIZE = 128ULL * 1024U * 1024U; // 128 MiB
 
     struct PendingMesh {
         const Mesh* source;
@@ -68,3 +70,5 @@ private:
     VulkanBuffer _vertexBuffer{};
     VulkanBuffer _indexBuffer{};
 };
+
+}

@@ -2,13 +2,15 @@
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
+namespace Noble {
+
 Expected<void> VulkanComputePipeline::create(
     const vk::Device& device, const VulkanComputePipelineInfo& info
 ) noexcept {
     _device = device;
 
-    TRY(createPipelineLayout(device, info.layout));
-    TRY(createComputePipeline(device, info));
+    NB_TRY(createPipelineLayout(device, info.layout));
+    NB_TRY(createComputePipeline(device, info));
 
     return {};
 }
@@ -24,4 +26,6 @@ Expected<void> VulkanComputePipeline::createComputePipeline(
     VK_CREATE(_pipeline, device.createComputePipeline(nullptr, pipelineInfo));
 
     return {};
+}
+
 }

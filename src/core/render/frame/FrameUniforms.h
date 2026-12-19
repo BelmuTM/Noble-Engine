@@ -4,6 +4,8 @@
 
 #include <chrono>
 
+namespace Noble {
+
 struct alignas(16) FrameUniforms {
     float frameTimeCounter;
     float frameCounter;
@@ -28,3 +30,5 @@ struct alignas(16) FrameUniforms {
         debugMode = debugState.debugMode;
     }
 };
+
+}

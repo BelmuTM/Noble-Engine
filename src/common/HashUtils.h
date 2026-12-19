@@ -4,7 +4,7 @@
 
 #include "glm/glm.hpp"
 
-namespace HashUtils {
+namespace Noble::HashUtils {
     template<typename T>
     void combine(std::size_t& seed, const T& value) noexcept {
         static constexpr std::size_t goldenRatio = 0x9E3779B9;

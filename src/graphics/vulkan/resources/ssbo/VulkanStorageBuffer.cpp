@@ -2,6 +2,8 @@
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
+namespace Noble {
+
 Expected<void> VulkanStorageBuffer::create(
     const VulkanDevice&        device,
     const std::uint32_t        framesInFlight,
@@ -12,7 +14,7 @@ Expected<void> VulkanStorageBuffer::create(
     _framesInFlight = framesInFlight;
     _bufferSize     = size;
 
-    TRY(createStorageBuffers(usage));
+    NB_TRY(createStorageBuffers(usage));
 
     return {};
 }
@@ -40,17 +42,19 @@ Expected<void> VulkanStorageBuffer::createStorageBuffers(const vk::BufferUsageFl
     for (std::uint32_t i = 0; i < _framesInFlight; i++) {
         VulkanBuffer storageBuffer;
 
-        TRY(storageBuffer.create(
+        NB_TRY(storageBuffer.create(
             getBufferSize(),
             usage,
             VMA_MEMORY_USAGE_CPU_TO_GPU,
             _device
         ));
 
-        TRY(storageBuffer.mapMemory());
+        NB_TRY(storageBuffer.mapMemory());
 
         _storageBuffers.emplace_back(std::move(storageBuffer));
     }
 
     return {};
+}
+
 }

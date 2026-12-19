@@ -9,6 +9,8 @@
 #include <memory>
 #include <vector>
 
+namespace Noble {
+
 class VulkanGraphResourceManager;
 
 class VulkanRenderGraph {
@@ -49,3 +51,5 @@ public:
 private:
     std::vector<std::unique_ptr<VulkanPass>> _passes{};
 };
+
+}

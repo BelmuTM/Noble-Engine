@@ -4,7 +4,11 @@
 
 #include "graphics/vulkan/rendergraph/draw/VulkanInstanceHandle.h"
 
+namespace Noble {
+
 struct VulkanRenderItem {
     VulkanRenderMesh     renderMesh{};
     VulkanInstanceHandle instanceHandle{};
 };
+
+}

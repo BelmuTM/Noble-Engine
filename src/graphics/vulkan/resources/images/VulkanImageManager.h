@@ -2,7 +2,7 @@
 
 #include "core/debug/ErrorHandling.h"
 
-#include "core/resources/images/Image.h"
+#include "core/assets/images/Image.h"
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
@@ -13,6 +13,8 @@
 
 #include <mutex>
 #include <unordered_map>
+
+namespace Noble {
 
 class VulkanImageManager {
 public:
@@ -46,7 +48,7 @@ public:
 
 private:
     static constexpr std::size_t STAGING_BUFFER_ALIGNMENT = 256ULL; // 256 bytes
-    static constexpr std::size_t MAX_BATCH_SIZE           = 64ULL * 1024U * 1024U; // 64 MB
+    static constexpr std::size_t MAX_BATCH_SIZE           = 64ULL * 1024U * 1024U; // 64 MiB
 
     [[nodiscard]] static std::uint32_t getMipLevels(const vk::Extent3D extent) noexcept {
         return static_cast<std::uint32_t>(std::floor(std::log2(std::max({extent.width, extent.height, extent.depth})))) + 1;
@@ -60,3 +62,5 @@ private:
 
     std::unordered_map<std::string, std::unique_ptr<VulkanImage>> _imageCache{};
 };
+
+}

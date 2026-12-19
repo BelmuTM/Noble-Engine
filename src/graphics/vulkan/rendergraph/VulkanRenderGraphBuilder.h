@@ -5,6 +5,8 @@
 #include "graphics/vulkan/rendergraph/VulkanRenderGraph.h"
 #include "graphics/vulkan/rendergraph/resources/VulkanGraphResourceManager.h"
 
+namespace Noble {
+
 struct VulkanRenderGraphBuilderContext {
     VulkanRenderGraph& renderGraph;
 
@@ -43,3 +45,5 @@ private:
 
     std::vector<VulkanPassInfo> _passDescriptors{};
 };
+
+}

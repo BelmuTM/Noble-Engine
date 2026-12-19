@@ -8,6 +8,8 @@
 
 #include <vector>
 
+namespace Noble {
+
 using VulkanSamplerId = std::uint32_t;
 
 struct VulkanSamplerInfo {
@@ -57,3 +59,5 @@ private:
 
     std::vector<SamplerEntry> _entries{};
 };
+
+}

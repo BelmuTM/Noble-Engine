@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string>
 
-namespace Logger {
+namespace Noble::Logger {
     enum class Level : std::uint8_t { DEBUG, VERBOSE, INFO, WARNING, ERROR, FATAL, COUNT };
 
     void init();

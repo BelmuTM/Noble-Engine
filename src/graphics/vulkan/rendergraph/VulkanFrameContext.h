@@ -4,6 +4,8 @@
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
+namespace Noble {
+
 class VulkanPipelineManager;
 class VulkanDrawBatchBuilder;
 
@@ -25,3 +27,5 @@ struct VulkanFrameContext {
 
     const VulkanDrawBatchBuilder* drawBatchBuilder = nullptr;
 };
+
+}

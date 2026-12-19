@@ -2,25 +2,31 @@
 
 #include "core/platform/WindowContext.h"
 
+namespace {
+
 void keyCallback(GLFWwindow* _window, const int _key, const int _scancode, const int _action, const int _mods) {
-    const auto* self = static_cast<WindowContext*>(glfwGetWindowUserPointer(_window));
+    const auto* self = static_cast<Noble::WindowContext*>(glfwGetWindowUserPointer(_window));
     if (self) self->inputManager->onKeyEvent(_key, _action);
 }
 
 void mouseButtonCallback(GLFWwindow* _window, const int _button, const int _action, const int _mods) {
-    const auto* self = static_cast<WindowContext*>(glfwGetWindowUserPointer(_window));
+    const auto* self = static_cast<Noble::WindowContext*>(glfwGetWindowUserPointer(_window));
     if (self) self->inputManager->onMouseClick(_button, _action);
 }
 
 void cursorsPosCallback(GLFWwindow* _window, const double _xpos, const double _ypos) {
-    const auto* self = static_cast<WindowContext*>(glfwGetWindowUserPointer(_window));
+    const auto* self = static_cast<Noble::WindowContext*>(glfwGetWindowUserPointer(_window));
     if (self) self->inputManager->onMouseMove(_xpos, _ypos);
 }
 
 void scrollCallback(GLFWwindow* _window, const double _xoffset, const double _yoffset) {
-    const auto* self = static_cast<WindowContext*>(glfwGetWindowUserPointer(_window));
+    const auto* self = static_cast<Noble::WindowContext*>(glfwGetWindowUserPointer(_window));
     if (self) self->inputManager->onMouseScroll(_xoffset, _yoffset);
 }
+
+}
+
+namespace Noble {
 
 void InputManager::init(GLFWwindow* window) const {
     glfwSetKeyCallback(window, keyCallback);
@@ -83,4 +89,6 @@ void InputManager::onMouseScroll(const double offsetX, const double offsetY) {
     for (auto* listener : _listeners) {
         listener->onMouseScroll(offsetX, offsetY);
     }
+}
+
 }

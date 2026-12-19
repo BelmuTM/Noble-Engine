@@ -2,7 +2,9 @@
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
-#include "core/resources/models/Vertex.h"
+#include "core/assets/models/Vertex.h"
+
+namespace Noble {
 
 namespace VulkanVertex {
     static vk::VertexInputBindingDescription getBindingDescription() noexcept {
@@ -18,4 +20,6 @@ namespace VulkanVertex {
             vk::VertexInputAttributeDescription{4, 0, vk::Format::eR32G32Sfloat      , offsetof(Vertex, textureCoords)}
         };
     }
+}
+
 }

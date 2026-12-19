@@ -2,6 +2,8 @@
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
+namespace Noble {
+
 Expected<void> VulkanMeshManager::create(
     const VulkanDevice& device, const VulkanCommandManager& commandManager
 ) noexcept {
@@ -49,23 +51,23 @@ Expected<void> VulkanMeshManager::fillBuffers() {
     queryVertexBufferSize();
     queryIndexBufferSize();
 
-    TRY(_vertexBuffer.create(
+    NB_TRY(_vertexBuffer.create(
         _vertexBufferSize,
         vk::BufferUsageFlagBits::eVertexBuffer | vk::BufferUsageFlagBits::eTransferDst,
         VMA_MEMORY_USAGE_GPU_ONLY,
         _device
     ));
 
-    TRY(_indexBuffer.create(
+    NB_TRY(_indexBuffer.create(
         _indexBufferSize,
         vk::BufferUsageFlagBits::eIndexBuffer | vk::BufferUsageFlagBits::eTransferDst,
         VMA_MEMORY_USAGE_GPU_ONLY,
         _device
     ));
 
-    TRY(_uploader.create(*_device, *_commandManager, MAX_BATCH_SIZE));
+    NB_TRY(_uploader.create(*_device, *_commandManager, MAX_BATCH_SIZE));
 
-    TRY(uploadMeshData());
+    NB_TRY(uploadMeshData());
 
     _uploader.destroy();
 
@@ -108,8 +110,8 @@ Expected<void> VulkanMeshManager::uploadMeshData() {
         target->setVertexOffset(vertexOffset);
         target->setFirstIndex(firstIndex);
 
-        TRY(_uploader.uploadBuffer(_vertexBuffer, vertexByteOffset, source->getVertices().data(), verticesSize));
-        TRY(_uploader.uploadBuffer(_indexBuffer , indexByteOffset , source->getIndices().data() , indicesSize));
+        NB_TRY(_uploader.uploadBuffer(_vertexBuffer, vertexByteOffset, source->getVertices().data(), verticesSize));
+        NB_TRY(_uploader.uploadBuffer(_indexBuffer , indexByteOffset , source->getIndices().data() , indicesSize));
 
         vertexByteOffset += verticesSize;
         indexByteOffset  += indicesSize;
@@ -119,4 +121,6 @@ Expected<void> VulkanMeshManager::uploadMeshData() {
     }
 
     return _uploader.flush();
+}
+
 }

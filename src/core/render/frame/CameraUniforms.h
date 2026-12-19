@@ -1,8 +1,10 @@
 #pragma once
 
-#include "core/entities/camera/Camera.h"
+#include "core/scene/camera/Camera.h"
 
 #include <glm/glm.hpp>
+
+namespace Noble {
 
 struct alignas(16) CameraUniforms {
     glm::mat4 viewMatrix;
@@ -34,3 +36,5 @@ struct alignas(16) CameraUniforms {
         farPlane  = camera.getFarPlane();
     }
 };
+
+}

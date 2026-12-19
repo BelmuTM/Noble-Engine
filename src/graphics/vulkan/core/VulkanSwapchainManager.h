@@ -6,6 +6,8 @@
 #include "graphics/vulkan/core/VulkanContext.h"
 #include "graphics/vulkan/core/VulkanSynchronization.h"
 
+namespace Noble {
+
 class VulkanSwapchainManager {
 public:
     VulkanSwapchainManager()  = default;
@@ -50,3 +52,5 @@ private:
 
     std::uint32_t _framesInFlight = 0;
 };
+
+}

@@ -1,5 +1,7 @@
 #include "VulkanSamplerManager.h"
 
+namespace Noble {
+
 Expected<void> VulkanSamplerManager::create(const VulkanDevice& device) noexcept {
     _device          = device.getLogicalDevice();
     _maxSamplerCount = device.getLimits().maxSamplerAllocationCount;
@@ -30,7 +32,7 @@ Expected<VulkanSamplerId> VulkanSamplerManager::getOrCreate(const VulkanSamplerI
     }
 
     vk::Sampler sampler{};
-    TRY_ASSIGN(sampler, createSampler(info));
+    NB_TRY_ASSIGN(sampler, createSampler(info));
 
     _entries.push_back({.info = info, .sampler = sampler});
 
@@ -61,4 +63,6 @@ Expected<vk::Sampler> VulkanSamplerManager::createSampler(const VulkanSamplerInf
     VK_CREATE(sampler, _device.createSampler(samplerInfo));
 
     return Expected(sampler);
+}
+
 }

@@ -5,12 +5,12 @@
 #include <atomic>
 #include <string>
 
-namespace Engine {
+namespace Noble::Engine {
     inline std::atomic running(true);
 
     inline int exitCode = EXIT_SUCCESS;
 
-    inline static constexpr int MAX_FRAMES_IN_FLIGHT = 2;
+    inline static constexpr int FRAMES_IN_FLIGHT = 2;
 
     void fatalExit(const std::string& message);
 

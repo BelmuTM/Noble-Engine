@@ -4,6 +4,8 @@
 
 #include <ranges>
 
+namespace Noble {
+
 void VulkanPipeline::destroy() noexcept {
     if (!_device) return;
 
@@ -39,4 +41,6 @@ Expected<void> VulkanPipeline::createPipelineLayout(
     _pushConstantRanges = info.pushConstantRanges;
 
     return {};
+}
+
 }

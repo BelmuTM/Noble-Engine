@@ -11,6 +11,8 @@
 
 #include <array>
 
+namespace Noble {
+
 using VulkanBindlessDescriptorIndex = std::uint32_t;
 
 static constexpr VulkanBindlessDescriptorIndex INVALID_DESCRIPTOR_ID = ~0u;
@@ -48,6 +50,7 @@ public:
     [[nodiscard]] Expected<VulkanBindlessDescriptorIndex> allocate(VulkanBindlessDescriptorBinding binding);
 
     [[nodiscard]] Expected<VulkanBindlessDescriptorIndex> getOrCreateSampledImage(const VulkanImage* image);
+    // [[nodiscard]] Expected<VulkanBindlessDescriptorIndex> getOrCreateStorageImage(const VulkanImage* image);
 
     void update(
         VulkanBindlessDescriptorBinding binding,
@@ -56,6 +59,7 @@ public:
     ) const;
 
     void updateSampledImage(const VulkanImage* image, vk::ImageLayout layout) const;
+    // void updateStorageImage(const VulkanImage* image) const;
 
     [[nodiscard]] Expected<void> syncSamplerDescriptors(const VulkanSamplerManager& samplerManager);
 
@@ -103,3 +107,5 @@ private:
     std::unordered_map<const VulkanImage*, VulkanBindlessDescriptorIndex> _sampledImageDescriptorIndices{};
     std::unordered_map<const VulkanImage*, VulkanBindlessDescriptorIndex> _storageImageDescriptorIndices{};
 };
+
+}

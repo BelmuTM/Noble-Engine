@@ -4,6 +4,8 @@
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
+namespace Noble {
+
 class VulkanCapabilities {
 public:
     VulkanCapabilities()  = default;
@@ -24,3 +26,5 @@ public:
 private:
     VpCapabilities _capabilities = VK_NULL_HANDLE;
 };
+
+}

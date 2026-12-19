@@ -6,6 +6,8 @@
 
 #include <thread>
 
+namespace Noble {
+
 Expected<void> VulkanSwapchainManager::create(
     Window&              window,
     const VulkanSurface& surface,
@@ -19,7 +21,7 @@ Expected<void> VulkanSwapchainManager::create(
     _swapchain      = &swapchain;
     _framesInFlight = framesInFlight;
 
-    TRY(_syncObjects.create(device.getLogicalDevice(), framesInFlight, swapchain.getImageCount()));
+    NB_TRY(_syncObjects.create(device.getLogicalDevice(), framesInFlight, swapchain.getImageCount()));
 
     return {};
 }
@@ -38,14 +40,14 @@ Expected<void> VulkanSwapchainManager::recreateSwapchain() {
         return VK_FAIL("Failed to recreate swapchain: swapchain is null.");
     }
 
-    TRY(_swapchain->recreate(_surface->handle()));
+    NB_TRY(_swapchain->recreate(_surface->handle()));
 
     _syncObjects.backup();
 
     const vk::Device&   logicalDevice       = _device->getLogicalDevice();
     const std::uint32_t swapchainImageCount = _swapchain->getImageCount();
 
-    TRY(_syncObjects.create(logicalDevice, _framesInFlight, swapchainImageCount));
+    NB_TRY(_syncObjects.create(logicalDevice, _framesInFlight, swapchainImageCount));
 
     return {};
 }
@@ -105,7 +107,7 @@ Expected<VulkanSwapchain::SwapchainOp<uint32_t>> VulkanSwapchainManager::acquire
 
     assert(imageIndex < _swapchain->getImageCount());
 
-    TRY(waitForImageFence(frameIndex, imageIndex));
+    NB_TRY(waitForImageFence(frameIndex, imageIndex));
 
     return Expected<VulkanSwapchain::SwapchainOp<uint32_t>>({VulkanSwapchain::Status::Success, imageIndex});
 }
@@ -142,7 +144,7 @@ Expected<VulkanSwapchain::SwapchainOpVoid> VulkanSwapchainManager::submitCommand
 
     VK_TRY(_device->getLogicalDevice().resetFences(1, &inFlightFence));
 
-    TRY(VulkanQueueSubmitter::submit(_device->getGraphicsQueue(), commandBuffer, waits, signals, inFlightFence));
+    NB_TRY(VulkanQueueSubmitter::submit(_device->getGraphicsQueue(), commandBuffer, waits, signals, inFlightFence));
 
     const vk::PresentInfoKHR presentInfo(renderFinishedSemaphore, _swapchain->handle(), imageIndex);
 
@@ -188,4 +190,6 @@ Expected<void> VulkanSwapchainManager::waitForImageFence(
     VK_TRY(logicalDevice.resetFences(inFlightFence));
 
     return {};
+}
+
 }

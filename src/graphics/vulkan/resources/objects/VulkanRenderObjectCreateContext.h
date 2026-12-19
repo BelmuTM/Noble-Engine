@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+namespace Noble {
+
 class AssetManager;
 class ObjectManager;
 
@@ -21,3 +23,5 @@ struct VulkanRenderObjectCreateContext {
 
     std::uint32_t framesInFlight = 0;
 };
+
+}

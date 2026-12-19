@@ -1,8 +1,10 @@
 #pragma once
 
-#include "core/resources/models/Mesh.h"
+#include "core/assets/models/Mesh.h"
 
 #include <array>
+
+namespace Noble {
 
 class FrustumCuller {
 public:
@@ -13,3 +15,5 @@ public:
 
     [[nodiscard]] static bool testVisibility(const Math::OBB& obb, const std::array<Math::Plane, 6>& frustumPlanes);
 };
+
+}

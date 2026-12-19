@@ -3,11 +3,13 @@
 #include "core/debug/ErrorHandling.h"
 #include "core/platform/Window.h"
 
-#include "core/entities/objects/ObjectManager.h"
+#include "core/scene/objects/ObjectManager.h"
 
 #include "core/render/frame/FramePacket.h"
 
-#include "core/resources/AssetManager.h"
+#include "core/assets/AssetManager.h"
+
+namespace Noble {
 
 class GraphicsAPI {
 public:
@@ -24,3 +26,5 @@ public:
 
     virtual Expected<void> drawFrame(const FramePacket& frame) = 0;
 };
+
+}

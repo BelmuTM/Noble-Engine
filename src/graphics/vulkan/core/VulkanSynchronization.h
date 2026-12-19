@@ -4,6 +4,8 @@
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
+namespace Noble {
+
 class VulkanSynchronization {
 public:
     VulkanSynchronization()  = default;
@@ -62,3 +64,5 @@ private:
     std::vector<vk::Semaphore> _oldImageAvailable{};
     std::vector<vk::Semaphore> _oldRenderFinished{};
 };
+
+}

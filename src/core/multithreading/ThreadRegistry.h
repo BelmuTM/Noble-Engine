@@ -3,7 +3,7 @@
 #include <string>
 #include <thread>
 
-namespace ThreadRegistry {
+namespace Noble::ThreadRegistry {
     void registerThread(const std::string& name);
 
     void unregisterThread();
@@ -12,6 +12,8 @@ namespace ThreadRegistry {
 
     std::string getName(std::thread::id id);
 }
+
+namespace Noble {
 
 struct ThreadScope {
     explicit ThreadScope(const std::string& name) {
@@ -22,3 +24,5 @@ struct ThreadScope {
         ThreadRegistry::unregisterThread();
     }
 };
+
+}

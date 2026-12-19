@@ -4,6 +4,8 @@
 
 #include "VulkanImageState.h"
 
+namespace Noble {
+
 namespace VulkanImageBarrier {
     [[nodiscard]] static vk::ImageMemoryBarrier2 makeImageBarrier(
         const vk::Image                  image,
@@ -33,3 +35,5 @@ namespace VulkanImageBarrier {
         commandBuffer.pipelineBarrier2(dependencyInfo);
     }
 };
+
+}

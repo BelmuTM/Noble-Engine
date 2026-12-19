@@ -2,6 +2,8 @@
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
+namespace Noble {
+
 Expected<void> VulkanSynchronization::create(
     const vk::Device&   device,
     const std::uint32_t framesInFlight,
@@ -9,7 +11,7 @@ Expected<void> VulkanSynchronization::create(
 ) noexcept {
     _device = device;
 
-    TRY(createSyncObjects(framesInFlight, swapchainImageCount));
+    NB_TRY(createSyncObjects(framesInFlight, swapchainImageCount));
 
     _imagesInFlight.resize(swapchainImageCount, VK_NULL_HANDLE);
 
@@ -84,4 +86,6 @@ void VulkanSynchronization::cleanupOldSyncObjects() {
     _oldImageAvailable.clear();
     _oldRenderFinished.clear();
     _oldFences.clear();
+}
+
 }

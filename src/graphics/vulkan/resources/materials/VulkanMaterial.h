@@ -2,10 +2,12 @@
 
 #include "core/debug/ErrorHandling.h"
 
-#include "core/resources/models/Material.h"
+#include "core/assets/models/Material.h"
 
 #include "graphics/vulkan/resources/images/VulkanImage.h"
 #include "graphics/vulkan/resources/images/VulkanImageManager.h"
+
+namespace Noble {
 
 struct alignas(16) VulkanMaterialDataGPU {
     std::uint32_t albedoTexture   = 0;
@@ -49,3 +51,5 @@ private:
 
     Textures _textures{};
 };
+
+}

@@ -4,6 +4,8 @@
 #include <functional>
 #include <utility>
 
+namespace Noble {
+
 struct ScopedTimer {
     using Clock    = std::chrono::steady_clock;
     using Duration = std::chrono::duration<double, std::milli>;
@@ -60,3 +62,5 @@ private:
 
     Callback _callback{};
 };
+
+}

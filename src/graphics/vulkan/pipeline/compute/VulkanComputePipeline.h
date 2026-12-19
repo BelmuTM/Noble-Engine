@@ -8,6 +8,8 @@
 
 #include <string>
 
+namespace Noble {
+
 struct VulkanComputePipelineDefinition {
     std::string name = "Undefined_Compute_Pipeline";
 
@@ -44,3 +46,5 @@ private:
         const vk::Device& device, const VulkanComputePipelineInfo& info
     );
 };
+
+}

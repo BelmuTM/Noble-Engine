@@ -9,6 +9,8 @@
 
 #include <vector>
 
+namespace Noble {
+
 class VulkanDescriptorSets {
 public:
     explicit VulkanDescriptorSets(const VulkanDescriptorManager& descriptorManager) : _manager(&descriptorManager) {}
@@ -46,3 +48,5 @@ private:
 
     std::vector<vk::DescriptorSet> _descriptorSets{};
 };
+
+}

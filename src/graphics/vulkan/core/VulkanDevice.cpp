@@ -10,13 +10,7 @@
 #include <unordered_set>
 #include <vector>
 
-static const std::vector deviceExtensions = {
-    VK_KHR_SWAPCHAIN_EXTENSION_NAME,
-    VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME,
-    VK_KHR_SPIRV_1_4_EXTENSION_NAME,
-    VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME,
-    VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME
-};
+namespace Noble {
 
 Expected<void> VulkanDevice::create(
     const VulkanCapabilities& capabilities,
@@ -26,7 +20,7 @@ Expected<void> VulkanDevice::create(
     _capabilities = &capabilities;
     _instance     = instance;
 
-    TRY(pickPhysicalDevice());
+    NB_TRY(pickPhysicalDevice());
 
     _queueFamilyIndices = findQueueFamilies(_physicalDevice, surface);
 
@@ -38,9 +32,9 @@ Expected<void> VulkanDevice::create(
         return VK_FAIL("Failed to find a queue with presentation capabilities.");
     }
 
-    TRY(createLogicalDevice(_queueFamilyIndices));
-    TRY(createAllocator());
-    TRY(createQueryPool());
+    NB_TRY(createLogicalDevice(_queueFamilyIndices));
+    NB_TRY(createAllocator());
+    NB_TRY(createQueryPool());
 
     return {};
 }
@@ -66,7 +60,7 @@ void VulkanDevice::destroy() noexcept {
     _queueFamilyIndices = {};
 }
 
-bool VulkanDevice::isPhysicalDeviceSuitable(const vk::PhysicalDevice device) {
+bool VulkanDevice::isPhysicalDeviceSuitable(const vk::PhysicalDevice device) const {
 
     const vk::PhysicalDeviceProperties2& deviceProperties = device.getProperties2();
 
@@ -88,7 +82,7 @@ bool VulkanDevice::isPhysicalDeviceSuitable(const vk::PhysicalDevice device) {
         }
     );
 
-    return std::ranges::all_of(deviceExtensions, [&](const char* requiredExtension) {
+    return std::ranges::all_of(DEVICE_EXTENSIONS, [&](const char* requiredExtension) {
         return availableExtensionNames.contains(requiredExtension);
     });
 }
@@ -96,7 +90,7 @@ bool VulkanDevice::isPhysicalDeviceSuitable(const vk::PhysicalDevice device) {
 Expected<void> VulkanDevice::pickPhysicalDevice() {
 
     const auto availableDevices = VK_EXPECT(_instance.enumeratePhysicalDevices());
-    TRY(availableDevices);
+    NB_TRY(availableDevices);
 
     // Pick the best suitable candidate within available devices
     std::vector<vk::PhysicalDevice> discreteCandidates;
@@ -106,7 +100,7 @@ Expected<void> VulkanDevice::pickPhysicalDevice() {
         vk::Bool32 profileSupported = vk::False;
 
         VK_TRY(vpGetPhysicalDeviceProfileSupport(
-            _capabilities->handle(), _instance, device, &vulkanProfile, &profileSupported
+            _capabilities->handle(), _instance, device, &VULKAN_PROFILE, &profileSupported
         ));
 
         if (!static_cast<bool>(profileSupported) || !isPhysicalDeviceSuitable(device)) {
@@ -279,7 +273,7 @@ Expected<void> VulkanDevice::createLogicalDevice(const QueueFamilyIndices queueF
     deviceInfo
         .setPNext(deviceDynamicRenderingFeatures)
         .setQueueCreateInfos(queueCreateInfos)
-        .setPEnabledExtensionNames(deviceExtensions)
+        .setPEnabledExtensionNames(DEVICE_EXTENSIONS)
         .setPEnabledFeatures(&deviceFeatures);
 
     const auto rawDeviceInfo = static_cast<VkDeviceCreateInfo>(deviceInfo);
@@ -287,7 +281,7 @@ Expected<void> VulkanDevice::createLogicalDevice(const QueueFamilyIndices queueF
     const VpDeviceCreateInfo vpCreateInfo{
         .pCreateInfo             = &rawDeviceInfo,
         .enabledFullProfileCount = 1,
-        .pEnabledFullProfiles    = &vulkanProfile
+        .pEnabledFullProfiles    = &VULKAN_PROFILE
     };
 
     VkDevice rawDevice = VK_NULL_HANDLE;
@@ -335,4 +329,6 @@ Expected<void> VulkanDevice::createQueryPool() {
     VK_CREATE(_queryPool, _logicalDevice.createQueryPool(queryPoolInfo));
 
     return {};
+}
+
 }

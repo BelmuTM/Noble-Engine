@@ -6,8 +6,14 @@
 
 #include <vector>
 
+namespace Noble {
+
 class VulkanInstance {
 public:
+    const std::vector<const char*> INSTANCE_EXTENSIONS = {
+
+    };
+
     VulkanInstance()  = default;
     ~VulkanInstance() = default;
 
@@ -24,7 +30,7 @@ public:
     [[nodiscard]] vk::Instance handle() const noexcept { return _instance; }
 
 private:
-    static std::vector<const char*> getRequiredExtensions();
+    std::vector<const char*> getRequiredExtensions() const;
 
     Expected<void> createInstance();
 
@@ -48,3 +54,5 @@ private:
 
     vk::detail::DispatchLoaderDynamic _dispatchLoader{};
 };
+
+}

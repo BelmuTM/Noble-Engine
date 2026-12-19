@@ -10,6 +10,8 @@
 #include "graphics/vulkan/core/memory/VmaUsage.h"
 #include "graphics/vulkan/core/memory/VulkanBuffer.h"
 
+namespace Noble {
+
 class VulkanImageState;
 
 class VulkanImage {
@@ -44,7 +46,7 @@ public:
         vk::Format          format,
         vk::Extent3D        extent,
         std::uint32_t       mipLevels,
-        vk::ImageUsageFlags usage,
+        vk::ImageUsageFlags usageFlags,
         VmaMemoryUsage      memoryUsage,
         const VulkanDevice* device
     );
@@ -125,3 +127,5 @@ private:
     vk::ImageUsageFlags  _usageFlags  = vk::ImageUsageFlagBits::eColorAttachment;
     vk::ImageAspectFlags _aspectFlags = vk::ImageAspectFlagBits::eColor;
 };
+
+}

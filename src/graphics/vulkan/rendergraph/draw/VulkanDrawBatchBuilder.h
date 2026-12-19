@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/render/DrawList.h"
+#include "core/render/draw/DrawList.h"
 
 #include "graphics/vulkan/rendergraph/draw/VulkanRenderItem.h"
 
@@ -11,6 +11,8 @@
 
 #include <span>
 #include <vector>
+
+namespace Noble {
 
 class VulkanDrawBatchBuilder {
 public:
@@ -97,3 +99,5 @@ private:
     VulkanDescriptorManager _descriptorManager{};
     VulkanDescriptorSets*   _descriptorSets = nullptr;
 };
+
+}

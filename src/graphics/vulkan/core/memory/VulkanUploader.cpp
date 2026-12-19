@@ -1,5 +1,7 @@
 #include "VulkanUploader.h"
 
+namespace Noble {
+
 Expected<void> VulkanUploader::create(
     const VulkanDevice&         device,
     const VulkanCommandManager& commandManager,
@@ -10,14 +12,14 @@ Expected<void> VulkanUploader::create(
     _capacity       = capacity;
 
     // Create the staging buffer
-    TRY(_stagingBuffer.create(
+    NB_TRY(_stagingBuffer.create(
         capacity,
         vk::BufferUsageFlagBits::eTransferSrc,
         VMA_MEMORY_USAGE_CPU_TO_GPU,
         _device
     ));
 
-    TRY(_stagingBuffer.mapMemory());
+    NB_TRY(_stagingBuffer.mapMemory());
 
     return {};
 }
@@ -55,17 +57,17 @@ Expected<void> VulkanUploader::upload(
 
     // Flush once capacity is reached
     if (offset > _capacity || size > _capacity - offset) {
-        TRY(flush());
+        NB_TRY(flush());
         offset = 0;
     }
 
     if (_commandBuffer == vk::CommandBuffer{}) {
-        TRY(_commandManager->beginSingleTimeCommands(_commandBuffer));
+        NB_TRY(_commandManager->beginSingleTimeCommands(_commandBuffer));
     }
 
     _stagingBuffer.updateMemory(data, size, offset);
 
-    TRY(record(_commandBuffer, _stagingBuffer, offset));
+    NB_TRY(record(_commandBuffer, _stagingBuffer, offset));
 
     _offset = offset + size;
 
@@ -77,10 +79,10 @@ Expected<void> VulkanUploader::uploadDedicated(
     const vk::DeviceSize  size,
     const RecordFunction& record
 ) {
-    TRY(flush());
+    NB_TRY(flush());
 
     VulkanBuffer tempBuffer;
-    TRY(tempBuffer.create(
+    NB_TRY(tempBuffer.create(
         size,
         vk::BufferUsageFlagBits::eTransferSrc,
         VMA_MEMORY_USAGE_CPU_TO_GPU,
@@ -89,15 +91,15 @@ Expected<void> VulkanUploader::uploadDedicated(
 
     ScopeGuard cleanup{[&tempBuffer] { tempBuffer.destroy(); }};
 
-    TRY(tempBuffer.mapMemory());
+    NB_TRY(tempBuffer.mapMemory());
 
     tempBuffer.updateMemory(data, size);
 
     if (_commandBuffer == vk::CommandBuffer{}) {
-        TRY(_commandManager->beginSingleTimeCommands(_commandBuffer));
+        NB_TRY(_commandManager->beginSingleTimeCommands(_commandBuffer));
     }
 
-    TRY(record(_commandBuffer, tempBuffer, 0));
+    NB_TRY(record(_commandBuffer, tempBuffer, 0));
 
     return flush();
 }
@@ -113,8 +115,9 @@ Expected<void> VulkanUploader::uploadBuffer(
     while (size > 0) {
         const vk::DeviceSize chunk = std::min(size, _capacity);
 
-        TRY(upload(bytes, chunk, 4,
-            [&](
+        NB_TRY(upload(bytes, chunk, 4,
+
+            [&dstBuffer, dstOffset, chunk](
                 const vk::CommandBuffer commandBuffer,
                 const VulkanBuffer&     stagingBuffer,
                 const vk::DeviceSize    offset
@@ -123,7 +126,7 @@ Expected<void> VulkanUploader::uploadBuffer(
                 commandBuffer.copyBuffer(
                     stagingBuffer.handle(),
                     dstBuffer.handle(),
-                    vk::BufferCopy{offset, dstOffset, size}
+                    vk::BufferCopy{offset, dstOffset, chunk}
                 );
 
                 return {};
@@ -141,11 +144,13 @@ Expected<void> VulkanUploader::uploadBuffer(
 Expected<void> VulkanUploader::flush() {
 
     if (_commandBuffer) {
-        TRY(_commandManager->endSingleTimeCommands(_commandBuffer));
+        NB_TRY(_commandManager->endSingleTimeCommands(_commandBuffer));
         _commandBuffer = vk::CommandBuffer{};
     }
 
     _offset = 0;
 
     return {};
+}
+
 }

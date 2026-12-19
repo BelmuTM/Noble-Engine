@@ -2,6 +2,8 @@
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
+namespace Noble {
+
 struct VulkanImageState {
     vk::ImageLayout         layout = vk::ImageLayout::eUndefined;
     vk::PipelineStageFlags2 stages = vk::PipelineStageFlagBits2::eAllCommands;
@@ -34,4 +36,6 @@ namespace VulkanImageStates {
     ) {
         return {.layout = vk::ImageLayout::eShaderReadOnlyOptimal, .stages = stages, .access = vk::AccessFlagBits2::eShaderSampledRead};
     }
+}
+
 }

@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <vector>
 
+namespace Noble {
+
 Math::AABB Math::AABB::transform(const glm::mat4& m) const noexcept {
     AABB newAABB{};
 
@@ -180,4 +182,6 @@ Math::OBB Math::fitOBB(const std::span<const glm::vec3> points, const glm::mat3&
     }
 
     return best;
+}
+
 }

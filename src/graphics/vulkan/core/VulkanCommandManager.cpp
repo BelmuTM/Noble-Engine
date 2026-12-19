@@ -2,13 +2,15 @@
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
+namespace Noble {
+
 Expected<void> VulkanCommandManager::create(
     const VulkanDevice& device, const std::uint32_t commandBufferCount
 ) noexcept {
     _device = &device;
 
-    TRY(createCommandPool());
-    TRY(createCommandBuffers(_commandBuffers, commandBufferCount));
+    NB_TRY(createCommandPool());
+    NB_TRY(createCommandBuffers(_commandBuffers, commandBufferCount));
 
     return {};
 }
@@ -57,14 +59,14 @@ Expected<void> VulkanCommandManager::createCommandBuffers(
 Expected<void> VulkanCommandManager::createCommandBuffer(vk::CommandBuffer& commandBuffer) const {
     std::vector<vk::CommandBuffer> commandBuffers;
 
-    TRY(createCommandBuffers(commandBuffers, 1));
+    NB_TRY(createCommandBuffers(commandBuffers, 1));
     commandBuffer = commandBuffers.front();
 
     return {};
 }
 
 Expected<void> VulkanCommandManager::beginSingleTimeCommands(vk::CommandBuffer& commandBuffer) const {
-    TRY(createCommandBuffer(commandBuffer));
+    NB_TRY(createCommandBuffer(commandBuffer));
 
     constexpr vk::CommandBufferBeginInfo beginInfo{vk::CommandBufferUsageFlagBits::eOneTimeSubmit};
     VK_TRY(commandBuffer.begin(beginInfo));
@@ -96,9 +98,11 @@ Expected<void> VulkanCommandManager::record(
     VK_TRY(commandBuffer.reset());
     VK_TRY(commandBuffer.begin(vk::CommandBufferBeginInfo{}));
 
-    TRY(func(commandBuffer));
+    NB_TRY(func(commandBuffer));
 
     VK_TRY(commandBuffer.end());
 
     return {};
+}
+
 }

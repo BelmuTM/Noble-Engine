@@ -5,6 +5,8 @@
 
 #include <algorithm>
 
+namespace Noble {
+
 Expected<void> VulkanDrawBatchBuilder::create(
     const VulkanDevice&        device,
     const VulkanStorageBuffer& objectBuffer,
@@ -12,10 +14,10 @@ Expected<void> VulkanDrawBatchBuilder::create(
 ) noexcept {
 
     // Create indirection buffer
-    TRY(_indirectionBuffer.create(device, framesInFlight, MAX_INSTANCES * sizeof(VulkanInstanceHandle)));
+    NB_TRY(_indirectionBuffer.create(device, framesInFlight, MAX_INSTANCES * sizeof(VulkanInstanceHandle)));
 
     // Create commands buffer
-    TRY(_commandsBuffer.create(
+    NB_TRY(_commandsBuffer.create(
         device,
         framesInFlight,
         MAX_COMMANDS * sizeof(vk::DrawIndexedIndirectCommand),
@@ -23,10 +25,10 @@ Expected<void> VulkanDrawBatchBuilder::create(
     ));
 
     // Create descriptor manager
-    TRY(_descriptorManager.create(device.getLogicalDevice(), getDescriptorScheme(), framesInFlight, 1));
+    NB_TRY(_descriptorManager.create(device.getLogicalDevice(), getDescriptorScheme(), framesInFlight, 1));
 
     // Allocate descriptors
-    TRY_ASSIGN(_descriptorSets, _descriptorManager.allocate());
+    NB_TRY_ASSIGN(_descriptorSets, _descriptorManager.allocate());
 
     // Update descriptors
     _descriptorSets->updatePerFrame([&](const std::uint32_t frameIndex) {
@@ -155,4 +157,6 @@ Expected<void> VulkanDrawBatchBuilder::build(
     }
 
     return {};
+}
+
 }

@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <unordered_map>
 
+namespace Noble {
+
 enum class InputAction : std::uint8_t {
     None = 0,
 
@@ -33,3 +35,5 @@ public:
 private:
     std::unordered_map<int, InputAction> _keyBindings{};
 };
+
+}

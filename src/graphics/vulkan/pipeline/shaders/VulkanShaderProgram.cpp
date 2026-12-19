@@ -11,6 +11,8 @@
 
 #include <spirv-reflect/spirv_reflect.h>
 
+namespace Noble {
+
 static const std::unordered_map<std::string, std::pair<vk::ShaderStageFlagBits, const char*>> stageData = {
     {"vert", {vk::ShaderStageFlagBits::eVertex,   "vertMain"}},
     {"frag", {vk::ShaderStageFlagBits::eFragment, "fragMain"}},
@@ -81,7 +83,7 @@ Expected<void> VulkanShaderProgram::loadFromFiles(const std::vector<std::string>
         }
 
         vk::ShaderModule module;
-        TRY_ASSIGN(module, createShaderModule(bytecode));
+        NB_TRY_ASSIGN(module, createShaderModule(bytecode));
 
         _shaderModules.push_back(module);
 
@@ -93,7 +95,7 @@ Expected<void> VulkanShaderProgram::loadFromFiles(const std::vector<std::string>
 
         _shaderStages.push_back(stageInfo);
 
-        TRY(reflectShaderResources(bytecode, stage));
+        NB_TRY(reflectShaderResources(bytecode, stage));
     }
 
     guard.release();
@@ -197,4 +199,6 @@ std::vector<std::string> VulkanShaderProgram::findShaderFilePaths(const std::str
     }
 
     return paths;
+}
+
 }

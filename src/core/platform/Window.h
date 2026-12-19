@@ -5,6 +5,8 @@
 #define GLFW_INCLUDE_VULKAN
 #include <GLFW/glfw3.h>
 
+namespace Noble {
+
 class Window {
 public:
     Window(int width, int height, const std::string& title);
@@ -42,3 +44,5 @@ private:
 
     bool _framebufferResized = false;
 };
+
+}

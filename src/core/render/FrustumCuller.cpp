@@ -1,5 +1,7 @@
 #include "FrustumCuller.h"
 
+namespace Noble {
+
 std::array<Math::Plane, 6> FrustumCuller::getFrustumPlanes(const glm::mat4& viewProjectionMatrix) {
 
     std::array<Math::Plane, 6> planes{};
@@ -39,7 +41,6 @@ std::array<Math::Plane, 6> FrustumCuller::getFrustumPlanes(const glm::mat4& view
     return planes;
 }
 
-
 bool FrustumCuller::testVisibility(const Math::OBB& obb, const std::array<Math::Plane, 6>& frustumPlanes) {
 
     for (const auto& [normal, d] : frustumPlanes) {
@@ -55,4 +56,6 @@ bool FrustumCuller::testVisibility(const Math::OBB& obb, const std::array<Math::
     }
 
     return true;
+}
+
 }

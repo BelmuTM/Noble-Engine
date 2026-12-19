@@ -9,8 +9,18 @@
 
 #include "graphics/vulkan/core/memory/VmaUsage.h"
 
+namespace Noble {
+
 class VulkanDevice {
 public:
+    const std::vector<const char*> DEVICE_EXTENSIONS = {
+        VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+        VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME,
+        VK_KHR_SPIRV_1_4_EXTENSION_NAME,
+        VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME,
+        VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME
+    };
+
     VulkanDevice()  = default;
     ~VulkanDevice() = default;
 
@@ -76,7 +86,7 @@ public:
     }
 
 private:
-    static bool isPhysicalDeviceSuitable(vk::PhysicalDevice device);
+    bool isPhysicalDeviceSuitable(vk::PhysicalDevice device) const;
 
     Expected<void> pickPhysicalDevice();
 
@@ -107,3 +117,5 @@ private:
 
     vk::detail::DispatchLoaderDynamic _dispatchLoader{};
 };
+
+}

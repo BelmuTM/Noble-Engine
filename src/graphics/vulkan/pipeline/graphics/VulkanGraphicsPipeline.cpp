@@ -4,13 +4,15 @@
 
 #include "graphics/vulkan/resources/meshes/VulkanVertex.h"
 
+namespace Noble {
+
 Expected<void> VulkanGraphicsPipeline::create(
     const vk::Device& device, const VulkanGraphicsPipelineInfo& info
 ) noexcept {
     _device = device;
 
-    TRY(createPipelineLayout(device, info.layout));
-    TRY(createGraphicsPipeline(device, info));
+    NB_TRY(createPipelineLayout(device, info.layout));
+    NB_TRY(createGraphicsPipeline(device, info));
 
     return {};
 }
@@ -109,6 +111,7 @@ Expected<void> VulkanGraphicsPipeline::createGraphicsPipeline(
     inputAssemblyState
         .setPrimitiveRestartEnable(vk::False)
         .setTopology(info.state.topology);
+
     // Viewport state
 
     const auto viewportState = makeViewportState();
@@ -171,4 +174,6 @@ Expected<void> VulkanGraphicsPipeline::createGraphicsPipeline(
     VK_CREATE(_pipeline, device.createGraphicsPipeline(nullptr, pipelineInfo));
 
     return {};
+}
+
 }

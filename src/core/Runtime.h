@@ -7,17 +7,19 @@
 
 #include "core/input/InputManager.h"
 
-#include "core/entities/camera/Camera.h"
-#include "core/entities/camera/ICameraBehavior.h"
+#include "core/scene/camera/Camera.h"
+#include "core/scene/camera/ICameraBehavior.h"
 
-#include "core/resources/AssetManager.h"
-#include "core/entities/objects/ObjectManager.h"
+#include "core/assets/AssetManager.h"
+#include "core/scene/objects/ObjectManager.h"
 
 #include "core/render/frame/FramePacket.h"
 
 #include "graphics/vulkan/VulkanRenderer.h"
 
 #include <atomic>
+
+namespace Noble {
 
 class Runtime {
 public:
@@ -45,7 +47,7 @@ private:
     Camera                           _camera{};
     std::unique_ptr<ICameraBehavior> _cameraBehavior{};
 
-    std::array<FramePacket, Engine::MAX_FRAMES_IN_FLIGHT> _framePackets{};
+    std::array<FramePacket, Engine::FRAMES_IN_FLIGHT> _framePackets{};
 
     std::atomic<std::uint32_t> _producedFrame{0};
     std::atomic<std::uint32_t> _consumedFrame{0};
@@ -59,3 +61,5 @@ private:
 
     std::thread _renderThread;
 };
+
+}

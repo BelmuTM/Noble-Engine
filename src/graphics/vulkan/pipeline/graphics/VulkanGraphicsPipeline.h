@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+namespace Noble {
+
 struct VulkanRenderTargetInfo {
     std::vector<vk::Format> colorAttachmentFormats{};
     vk::Format              depthAttachmentFormat = vk::Format::eUndefined;
@@ -59,3 +61,5 @@ private:
         const vk::Device& device, const VulkanGraphicsPipelineInfo& info
     );
 };
+
+}

@@ -1,8 +1,10 @@
 #include "VulkanShaderProgramManager.h"
 
-#include "core/resources/AssetPaths.h"
+#include "core/assets/AssetPaths.h"
 
 #include <ranges>
+
+namespace Noble {
 
 Expected<void> VulkanShaderProgramManager::create(const vk::Device& device) noexcept {
     _device = device;
@@ -34,7 +36,7 @@ Expected<const VulkanShaderProgram*> VulkanShaderProgramManager::load(const std:
 
     VulkanShaderProgram tempProgram{};
 
-    TRY(tempProgram.load(fullPath, _device));
+    NB_TRY(tempProgram.load(fullPath, _device));
 
     // Insert shader program into cache
     std::lock_guard lock(_mutex);
@@ -45,4 +47,6 @@ Expected<const VulkanShaderProgram*> VulkanShaderProgramManager::load(const std:
     const VulkanShaderProgram* cachedProgramPtr = cachedProgram->second.get();
 
     return Expected(cachedProgramPtr);
+}
+
 }

@@ -11,7 +11,9 @@
 
 #include "graphics/vulkan/resources/samplers/VulkanSamplerManager.h"
 
-#include "core/resources/AssetManager.h"
+#include "core/assets/AssetManager.h"
+
+namespace Noble {
 
 class VulkanMaterialManager {
 public:
@@ -62,3 +64,5 @@ private:
 
     VulkanSamplerId _samplerId = 0;
 };
+
+}

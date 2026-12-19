@@ -1,4 +1,4 @@
 #include "HashUtils.h"
 
-namespace HashUtils {
+namespace Noble::HashUtils {
 }

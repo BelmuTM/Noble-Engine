@@ -4,7 +4,7 @@
 
 #include <vector>
 
-namespace Platform {
+namespace Noble::Platform {
     Expected<void> init();
 
     void shutdown();

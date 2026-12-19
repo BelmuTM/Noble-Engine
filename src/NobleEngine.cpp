@@ -7,15 +7,15 @@
 #include "core/platform/SignalHandlers.h"
 
 int main() {
-    SignalHandlers::setupHandlers(Engine::running);
+    SignalHandlers::setupHandlers(Noble::Engine::running);
 
-    ThreadScope mainScope("MainThread");
+    Noble::ThreadScope mainScope("MainThread");
 
-    Logger::Manager loggerManager;
+    Noble::Logger::Manager loggerManager;
 
-    Engine::fatalOnFail(Platform::init());
+    Noble::Engine::fatalOnFail(Noble::Platform::init());
 
-    Scene sceneSponza;
+    Noble::Scene sceneSponza;
     sceneSponza.addObject("lucy.obj", {-1.0f, 1.0f, 1.47f}, {0.0f, 0.0f, -30.0f}, glm::vec3{0.0025f});
     sceneSponza.addObject("stanford_dragon.obj", {3.0f, 0.7f, 0.6f}, {0.0f, 180.0f, 60.0f}, glm::vec3{0.6f});
     sceneSponza.addObject("stanford_bunny.obj", {-3.0f, 1.0f, -0.25f}, {90.0f, 90.0f, 0.0f}, glm::vec3{7.0f});
@@ -23,19 +23,20 @@ int main() {
     sceneSponza.addObject("teapot.obj", {1.0f, 4.0f, 0.0f}, {90.0f, 0.0f, 0.0f}, glm::vec3{0.015f});
     sceneSponza.addObject("sponza_old.gltf", {0.0f, 0.0f, 0.0f}, {90.0f, 0.0f, 0.0f}, glm::vec3{1.0f});
 
-    Scene sceneSponzaIntel;
+    Noble::Scene sceneSponzaIntel;
     sceneSponzaIntel.addObject("lucy.obj", {-1.0f, 1.0f, 1.47f}, {0.0f, 0.0f, -30.0f}, glm::vec3{0.0025f});
     sceneSponzaIntel.addObject("stanford_dragon.obj", {3.0f, 0.7f, 0.6f}, {0.0f, 180.0f, 60.0f}, glm::vec3{0.6f});
     sceneSponzaIntel.addObject("stanford_bunny.obj", {-3.0f, 1.0f, -0.25f}, {90.0f, 90.0f, 0.0f}, glm::vec3{7.0f});
     sceneSponzaIntel.addObject("happy.obj", {-4.5f, -0.4f, -0.36f}, {90.0f, 120.0f, 0.0f}, glm::vec3{7.0f});
     sceneSponzaIntel.addObject("teapot.obj", {1.0f, 4.0f, 0.0f}, {90.0f, 0.0f, 0.0f}, glm::vec3{0.015f});
     sceneSponzaIntel.addObject("sponza.gltf", {0.0f, 0.0f, 0.0f}, {90.0f, 0.0f, 0.0f}, glm::vec3{0.75f});
-    sceneSponzaIntel.addObject("sponza_curtains.gltf", {0.0f, 0.0f, 0.0f}, {90.0f, 0.0f, 0.0f}, glm::vec3{0.75f});
+    //sceneSponzaIntel.addObject("sponza_curtains.gltf", {0.0f, 0.0f, 0.0f}, {90.0f, 0.0f, 0.0f}, glm::vec3{0.75f});
+    //sceneSponzaIntel.addObject("sponza_ivy.gltf", {0.0f, 0.0f, 0.0f}, {90.0f, 0.0f, 0.0f}, glm::vec3{0.75f});
 
-    Scene sceneBistro;
+    Noble::Scene sceneBistro;
     sceneBistro.addObject("bistro.gltf", {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, glm::vec3{1.0f});
 
-    Scene sceneDragons;
+    Noble::Scene sceneDragons;
 
     std::default_random_engine gen;
     std::uniform_real_distribution<float> distribution(0.0, 1.0);
@@ -57,15 +58,15 @@ int main() {
         );
     }
 
-    Runtime runtime(sceneBistro, Engine::running);
+    Noble::Runtime runtime(sceneSponzaIntel, Noble::Engine::running);
 
-    Engine::fatalOnFail(runtime.init());
+    Noble::Engine::fatalOnFail(runtime.init());
 
     runtime.run();
 
     runtime.shutdown();
 
-    Platform::shutdown();
+    Noble::Platform::shutdown();
 
-    return Engine::exitCode;
+    return Noble::Engine::exitCode;
 }

@@ -5,6 +5,8 @@
 
 #include "graphics/vulkan/resources/objects/VulkanRenderObjectManager.h"
 
+namespace Noble {
+
 void VulkanFrameCuller::cull(const VulkanRenderObjectManager& renderObjectManager, const CameraUniforms& cameraUniforms) {
 
     const glm::mat4& viewProjectionMatrix = cameraUniforms.projectionMatrix * cameraUniforms.viewMatrix;
@@ -36,4 +38,6 @@ void VulkanFrameCuller::cull(const VulkanRenderObjectManager& renderObjectManage
             }
         }
     }
+}
+
 }

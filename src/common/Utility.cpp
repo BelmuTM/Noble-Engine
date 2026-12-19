@@ -2,7 +2,7 @@
 
 #include <filesystem>
 
-namespace Utility {
+namespace Noble::Utility {
     void localtime(std::tm& tm, const std::time_t* time) {
 #ifdef _WIN32
         localtime_s(&tm, time);

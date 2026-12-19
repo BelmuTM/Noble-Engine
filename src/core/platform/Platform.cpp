@@ -4,10 +4,10 @@
 
 #include <GLFW/glfw3.h>
 
-namespace Platform {
+namespace Noble::Platform {
     Expected<void> init() {
         if (!glfwInit()) {
-            return FAIL("Failed to init GLFW context.", "GLFW");
+            return NB_FAIL("Failed to init GLFW context.", "GLFW");
         }
 
         glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);

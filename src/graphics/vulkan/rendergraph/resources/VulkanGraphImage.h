@@ -3,6 +3,8 @@
 #include "graphics/vulkan/resources/images/VulkanImage.h"
 #include "graphics/vulkan/resources/images/VulkanImageState.h"
 
+namespace Noble {
+
 using VulkanGraphResourceId = std::uint32_t;
 
 enum class VulkanGraphResourceType : std::uint8_t { Transient, External, SwapchainOutput };
@@ -75,6 +77,8 @@ struct VulkanGraphImageInfo {
     vk::Format format;
 
     VulkanGraphImageSize size{};
+
+    std::uint32_t mipLevels = 1;
 
     VulkanGraphResourceType type = VulkanGraphResourceType::Transient;
 
@@ -178,3 +182,5 @@ struct VulkanGraphImage {
         return {};
     }
 };
+
+}

@@ -1,8 +1,10 @@
 #pragma once
 
-#include "core/render/DrawFlags.h"
+#include "core/render/draw/DrawFlags.h"
 
 #include "graphics/vulkan/resources/materials/VulkanMaterialId.h"
+
+namespace Noble {
 
 class VulkanMesh;
 
@@ -13,3 +15,5 @@ struct VulkanRenderMesh {
 
     DrawFlags drawFlags = DrawFlags::Bit::Opaque;
 };
+
+}

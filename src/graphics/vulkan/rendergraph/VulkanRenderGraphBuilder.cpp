@@ -4,6 +4,8 @@
 
 #include <unordered_set>
 
+namespace Noble {
+
 Expected<void> VulkanRenderGraphBuilder::build() const {
 
     ResourceStates resourceStates;
@@ -12,13 +14,13 @@ Expected<void> VulkanRenderGraphBuilder::build() const {
     for (const auto& passDescriptor : _passDescriptors) {
 
         VulkanPass* pass;
-        TRY_ASSIGN(pass, allocatePass(passDescriptor));
+        NB_TRY_ASSIGN(pass, allocatePass(passDescriptor));
 
         const vk::PipelineStageFlags2 pipelineStageFlags = passDescriptor.type == VulkanPassType::Graphics
             ? vk::PipelineStageFlagBits2::eFragmentShader
             : vk::PipelineStageFlagBits2::eComputeShader;
 
-        TRY(scheduleTransitions(pass, resourceStates, pipelineStageFlags));
+        NB_TRY(scheduleTransitions(pass, resourceStates, pipelineStageFlags));
     }
 
     // TODO: Add validation step
@@ -79,4 +81,6 @@ Expected<void> VulkanRenderGraphBuilder::scheduleTransitions(
     }
 
     return {};
+}
+
 }

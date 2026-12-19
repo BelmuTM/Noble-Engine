@@ -2,6 +2,8 @@
 
 #include "common/Utility.h"
 
+namespace Noble {
+
 Expected<void> VulkanRenderObject::create(
     const std::uint32_t    objectIndex,
     Object*                sourceObject,
@@ -27,7 +29,7 @@ Expected<void> VulkanRenderObject::create(
 
         // Load material
         VulkanMaterialId materialId;
-        TRY_ASSIGN(materialId, materialManager->getOrCreateMaterial(mesh.getMaterial()));
+        NB_TRY_ASSIGN(materialId, materialManager->getOrCreateMaterial(mesh.getMaterial()));
 
         submesh.materialId = materialId;
 
@@ -55,4 +57,6 @@ bool VulkanRenderObject::sync() {
     markDirty();
 
     return true;
+}
+
 }

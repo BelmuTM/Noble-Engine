@@ -9,12 +9,12 @@
 
 #include "core/debug/Logger.h"
 
-#ifdef FAIL
+#ifdef NB_FAIL
 #define VK_FAIL(msg) \
-    FAIL(msg, "Vulkan")
+    NB_FAIL(msg, "Vulkan")
 #endif
 
-namespace VulkanDebugger {
+namespace Noble::VulkanDebugger {
     std::string formatVulkanErrorMessage(const std::string& expression, vk::Result result);
 
     // From C-style to HPP-style

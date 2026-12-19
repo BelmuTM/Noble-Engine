@@ -4,6 +4,8 @@
 
 #include "VulkanImageBarrier.h"
 
+namespace Noble {
+
 void VulkanImage::destroy() noexcept {
     if (!_device) return;
 
@@ -53,11 +55,11 @@ Expected<void> VulkanImage::transitionLayout(
 ) const {
 
     vk::CommandBuffer commandBuffer{};
-    TRY(commandManager->beginSingleTimeCommands(commandBuffer));
+    NB_TRY(commandManager->beginSingleTimeCommands(commandBuffer));
 
-    TRY(transitionLayout(commandBuffer, srcState, dstState, mipLevels));
+    NB_TRY(transitionLayout(commandBuffer, srcState, dstState, mipLevels));
 
-    TRY(commandManager->endSingleTimeCommands(commandBuffer));
+    NB_TRY(commandManager->endSingleTimeCommands(commandBuffer));
 
     return {};
 }
@@ -67,11 +69,14 @@ Expected<void> VulkanImage::createImage(
     const vk::Format          format,
     const vk::Extent3D        extent,
     const std::uint32_t       mipLevels,
-    const vk::ImageUsageFlags usage,
+    const vk::ImageUsageFlags usageFlags,
     const VmaMemoryUsage      memoryUsage,
     const VulkanDevice*       device
 ) {
-    _device = device;
+    _device     = device;
+    _format     = format;
+    _extent     = extent;
+    _usageFlags = usageFlags;
 
     const VmaAllocator& allocator = device->getAllocator();
 
@@ -84,7 +89,7 @@ Expected<void> VulkanImage::createImage(
         .setArrayLayers(1)
         .setSamples(vk::SampleCountFlagBits::e1)
         .setTiling(vk::ImageTiling::eOptimal)
-        .setUsage(usage)
+        .setUsage(usageFlags)
         .setSharingMode(vk::SharingMode::eExclusive);
 
     VmaAllocationCreateInfo allocationInfo{};
@@ -264,9 +269,9 @@ Expected<void> VulkanImage::createFromBuffer(
         _usageFlags |= vk::ImageUsageFlagBits::eTransferSrc;
     }
 
-    TRY(createImage(vk::ImageType::e2D, format, extent, mipLevels, _usageFlags, VMA_MEMORY_USAGE_GPU_ONLY, device));
+    NB_TRY(createImage(vk::ImageType::e2D, format, extent, mipLevels, _usageFlags, VMA_MEMORY_USAGE_GPU_ONLY, device));
 
-    TRY(transitionLayout(
+    NB_TRY(transitionLayout(
         commandBuffer,
         VulkanImageStates::Undefined,
         VulkanImageStates::TransferDst,
@@ -280,7 +285,7 @@ Expected<void> VulkanImage::createFromBuffer(
         generateMipmaps(commandBuffer, extent, mipLevels);
 
     } else {
-        TRY(transitionLayout(
+        NB_TRY(transitionLayout(
             commandBuffer,
             VulkanImageStates::TransferDst,
             VulkanImageStates::ShaderRead(),
@@ -288,7 +293,9 @@ Expected<void> VulkanImage::createFromBuffer(
         ));
     }
 
-    TRY(createImageView(vk::ImageViewType::e2D, format, _aspectFlags, mipLevels, device));
+    NB_TRY(createImageView(vk::ImageViewType::e2D, format, _aspectFlags, mipLevels, device));
 
     return {};
+}
+
 }

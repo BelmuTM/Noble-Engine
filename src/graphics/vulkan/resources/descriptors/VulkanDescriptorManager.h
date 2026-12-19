@@ -7,6 +7,8 @@
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorInfo.h"
 #include "graphics/vulkan/resources/descriptors/VulkanDescriptorScheme.h"
 
+namespace Noble {
+
 class VulkanDescriptorSets;
 
 class VulkanDescriptorManager {
@@ -69,3 +71,5 @@ private:
 
     std::vector<std::unique_ptr<VulkanDescriptorSets>> _descriptorSets{};
 };
+
+}

@@ -27,6 +27,8 @@
 #include "graphics/vulkan/rendergraph/draw/VulkanFrameCuller.h"
 #include "graphics/vulkan/rendergraph/resources/VulkanGraphResourceManager.h"
 
+namespace Noble {
+
 class VulkanRenderer final : public GraphicsAPI, public VulkanEntityOwner<VulkanRenderer> {
 public:
     explicit VulkanRenderer(std::uint32_t framesInFlight = 2);
@@ -79,3 +81,5 @@ private:
 
     VulkanRenderGraph renderGraph{};
 };
+
+}

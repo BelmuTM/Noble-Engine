@@ -2,11 +2,13 @@
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
+namespace Noble {
+
 Expected<void> VulkanSurface::create(const vk::Instance& instance, const Window& window) noexcept {
     _window   = &window;
     _instance = instance;
 
-    TRY(createSurface());
+    NB_TRY(createSurface());
 
     return {};
 }
@@ -32,4 +34,6 @@ Expected<void> VulkanSurface::createSurface() {
     _surface = vk::SurfaceKHR(surface);
 
     return {};
+}
+
 }

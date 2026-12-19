@@ -6,12 +6,14 @@
 
 #include <ranges>
 
+namespace Noble {
+
 Expected<void> VulkanImageManager::create(
     const VulkanDevice& device, const VulkanCommandManager& commandManager
 ) noexcept {
     _device = &device;
 
-    TRY(_uploader.create(device, commandManager, MAX_BATCH_SIZE));
+    NB_TRY(_uploader.create(device, commandManager, MAX_BATCH_SIZE));
 
     return {};
 }
@@ -56,7 +58,7 @@ Expected<void> VulkanImageManager::loadImage(VulkanImage*& image, const Image* i
     // Upload image to the GPU
     VulkanImage tempImage{};
 
-    TRY(_uploader.upload(
+    NB_TRY(_uploader.upload(
         imageData->pixels.get(),
         imageData->byteSize,
         STAGING_BUFFER_ALIGNMENT,
@@ -78,7 +80,7 @@ Expected<void> VulkanImageManager::loadImage(VulkanImage*& image, const Image* i
         }
     ));
 
-    TRY(_uploader.flush());
+    NB_TRY(_uploader.flush());
 
     {
         // Insert image into the cache
@@ -119,7 +121,7 @@ Expected<void> VulkanImageManager::loadImages(const std::vector<const Image*>& i
         // Batch the image upload
         VulkanImage tempImage{};
 
-        TRY(_uploader.upload(
+        NB_TRY(_uploader.upload(
             image->pixels.get(),
             image->byteSize,
             STAGING_BUFFER_ALIGNMENT,
@@ -145,4 +147,6 @@ Expected<void> VulkanImageManager::loadImages(const std::vector<const Image*>& i
     }
 
     return _uploader.flush();
+}
+
 }

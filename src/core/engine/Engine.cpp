@@ -1,6 +1,6 @@
 #include "Engine.h"
 
-namespace Engine {
+namespace Noble::Engine {
     void requestExit() {
         running.store(false, std::memory_order_relaxed);
     }

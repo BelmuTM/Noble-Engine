@@ -1,10 +1,12 @@
 #include "VulkanMaterial.h"
 
+namespace Noble {
+
 Expected<void> VulkanMaterial::create(const Material& sourceMaterial, VulkanImageManager* imageManager) {
     _sourceMaterial = sourceMaterial;
 
     // Load all textures
-    TRY(loadTextures(imageManager));
+    NB_TRY(loadTextures(imageManager));
 
     return {};
 }
@@ -20,7 +22,7 @@ Expected<void> VulkanMaterial::loadTexture(
     // Load a single pixel image with the fallback color if the texture wasn't properly loaded
     if (!texturePtr) {
         const Image fallbackColorImage = Image::createSinglePixelImage(fallbackColor);
-        TRY(imageManager->loadImage(texturePtr, &fallbackColorImage));
+        NB_TRY(imageManager->loadImage(texturePtr, &fallbackColorImage));
     }
 
     setTexture(type, texturePtr);
@@ -29,8 +31,10 @@ Expected<void> VulkanMaterial::loadTexture(
 }
 
 Expected<void> VulkanMaterial::loadTextures(VulkanImageManager* imageManager) {
-    TRY(loadTexture(imageManager, TextureType::Albedo, _sourceMaterial.albedoPath, _sourceMaterial.diffuse));
-    TRY(loadTexture(imageManager, TextureType::Normal, _sourceMaterial.normalPath, _sourceMaterial.normal));
-    TRY(loadTexture(imageManager, TextureType::Specular, _sourceMaterial.specularPath, _sourceMaterial.specular));
+    NB_TRY(loadTexture(imageManager, TextureType::Albedo, _sourceMaterial.albedoPath, _sourceMaterial.diffuse));
+    NB_TRY(loadTexture(imageManager, TextureType::Normal, _sourceMaterial.normalPath, _sourceMaterial.normal));
+    NB_TRY(loadTexture(imageManager, TextureType::Specular, _sourceMaterial.specularPath, _sourceMaterial.specular));
     return {};
+}
+
 }

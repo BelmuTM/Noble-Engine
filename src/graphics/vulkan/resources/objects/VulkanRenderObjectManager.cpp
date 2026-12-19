@@ -3,11 +3,13 @@
 #include "core/debug/Logger.h"
 #include "core/debug/ScopedTimer.h"
 
+namespace Noble {
+
 Expected<void> VulkanRenderObjectManager::create(const VulkanRenderObjectCreateContext& context) noexcept {
     _context = context;
 
     // Create objects buffer
-    TRY(_objectBuffer.create(*context.device, context.framesInFlight, MAX_RENDER_OBJECTS * sizeof(ObjectDataGPU)));
+    NB_TRY(_objectBuffer.create(*context.device, context.framesInFlight, MAX_RENDER_OBJECTS * sizeof(ObjectDataGPU)));
 
     // Load textures
 
@@ -17,13 +19,13 @@ Expected<void> VulkanRenderObjectManager::create(const VulkanRenderObjectCreateC
 
     renderObjectTimer.start("Uploading GPU textures");
 
-    TRY(context.materialManager->loadTextures(context.assetManager->getTextures()));
+    NB_TRY(context.materialManager->loadTextures(context.assetManager->getTextures()));
 
     renderObjectTimer.stop();
 
     // Create render objects
 
-    TRY(createRenderObjects(context.objectManager->getObjects()));
+    NB_TRY(createRenderObjects(context.objectManager->getObjects()));
 
     return {};
 }
@@ -48,7 +50,7 @@ Expected<void> VulkanRenderObjectManager::createRenderObjects(const ObjectManage
 
         _renderObjects.push_back(std::make_unique<VulkanRenderObject>());
 
-        TRY(
+        NB_TRY(
             _renderObjects.back()->create(
                 i, objects[i].get(), _context.meshManager, _context.materialManager, _context.framesInFlight
             )
@@ -90,4 +92,6 @@ void VulkanRenderObjectManager::updateObjects(const std::uint32_t frameIndex) co
 
         renderObject->clearDirty(frameIndex);
     }
+}
+
 }

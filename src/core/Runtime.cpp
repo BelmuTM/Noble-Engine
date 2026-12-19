@@ -1,18 +1,20 @@
 #include "Runtime.h"
 
-#include "entities/camera/CameraFreeFly.h"
+#include "core/scene/camera/CameraFreeFly.h"
 
-#include "multithreading/ThreadRegistry.h"
+#include "core/multithreading/ThreadRegistry.h"
 
 #include "graphics/vulkan/VulkanRenderer.h"
 
 #include <chrono>
 #include <thread>
 
+namespace Noble {
+
 Runtime::Runtime(const Scene& scene, std::atomic<bool>& runningFlag)
     : _running(runningFlag),
       _window(1280, 720, "Noble Engine"),
-      _renderer(Engine::MAX_FRAMES_IN_FLIGHT)
+      _renderer(Engine::FRAMES_IN_FLIGHT)
 {
     _objectManager.addScene(scene);
 }
@@ -44,7 +46,7 @@ Expected<void> Runtime::init() {
 
     _cameraBehavior = std::make_unique<CameraFreeFly>(_camera, _inputManager, _window.handle());
 
-    TRY(_renderer.init(_window, _assetManager, _objectManager));
+    NB_TRY(_renderer.init(_window, _assetManager, _objectManager));
 
     return {};
 }
@@ -67,7 +69,7 @@ void Runtime::run() {
     while (_running && !_window.shouldClose()) {
         _window.pollEvents();
 
-        while (_producedFrame - _consumedFrame.load(std::memory_order_acquire) >= Engine::MAX_FRAMES_IN_FLIGHT) {
+        while (_producedFrame - _consumedFrame.load(std::memory_order_acquire) >= Engine::FRAMES_IN_FLIGHT) {
             std::this_thread::yield();
         }
 
@@ -97,7 +99,7 @@ void Runtime::run() {
 
         _camera.setAspectRatio(static_cast<float>(windowWidth) / static_cast<float>(windowHeight));
 
-        auto& [frameUniforms, cameraUniforms] = _framePackets[frameIndex % Engine::MAX_FRAMES_IN_FLIGHT];
+        auto& [frameUniforms, cameraUniforms] = _framePackets[frameIndex % Engine::FRAMES_IN_FLIGHT];
 
         frameUniforms.update(windowWidth, windowHeight, _debugState);
 
@@ -132,7 +134,7 @@ void Runtime::renderLoop() {
             std::this_thread::yield();
         }
 
-        const auto& framePacket = _framePackets[frameIndex % Engine::MAX_FRAMES_IN_FLIGHT];
+        const auto& framePacket = _framePackets[frameIndex % Engine::FRAMES_IN_FLIGHT];
 
         auto frameDraw = _renderer.drawFrame(framePacket);
         if (frameDraw.failed()) Logger::error(frameDraw.failure());
@@ -152,4 +154,6 @@ void Runtime::renderLoop() {
             lastFpsUpdate = currentTime;
         }
     }
+}
+
 }

@@ -2,14 +2,20 @@
 
 #include "WindowContext.h"
 
-#include "core/resources/AssetPaths.h"
+#include "core/assets/AssetPaths.h"
 
 #include "libraries/stbUsage.h"
 
+namespace {
+
 void framebufferSizeCallback(GLFWwindow* window, int width, int height) {
-    auto context = static_cast<WindowContext*>(glfwGetWindowUserPointer(window));
+    auto context = static_cast<Noble::WindowContext*>(glfwGetWindowUserPointer(window));
     if (context->window) context->window->setFramebufferResized(true);
 }
+
+}
+
+namespace Noble {
 
 Window::Window(const int width, const int height, const std::string& title) {
     _width  = width;
@@ -62,4 +68,6 @@ void Window::setContext(void* windowContext) const {
 
 void Window::setTitle(const std::string& title) const {
     if (_window) glfwSetWindowTitle(_window, title.c_str());
+}
+
 }

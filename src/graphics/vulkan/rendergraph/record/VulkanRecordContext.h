@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/render/DrawList.h"
+#include "core/render/draw/DrawList.h"
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
@@ -10,6 +10,8 @@
 
 #include <string>
 #include <type_traits>
+
+namespace Noble {
 
 class VulkanRecordContext {
 public:
@@ -85,3 +87,5 @@ private:
 
     const VulkanPipeline* _boundPipeline = nullptr;
 };
+
+}
