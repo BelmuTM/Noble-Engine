@@ -62,7 +62,7 @@ vk::DrawIndexedIndirectCommand makeDrawCommand(
     const VulkanMesh& mesh = *renderMesh.mesh;
 
     return vk::DrawIndexedIndirectCommand{
-        static_cast<std::uint32_t>(mesh.getIndices().size()),
+        mesh.getIndexCount(),
         instanceCount,
         mesh.getFirstIndex(),
         mesh.getVertexOffset(),
@@ -96,7 +96,7 @@ Expected<void> VulkanDrawBatchBuilder::build(
         for (const auto& [renderMesh, handle] : renderItems) {
             if (
                 !renderMesh.mesh ||
-                renderMesh.mesh->getIndices().empty() ||
+                renderMesh.mesh->getIndexCount() == 0 ||
                 !renderMesh.drawFlags.intersects(info.drawFlags)
             ) continue;
 
@@ -139,7 +139,15 @@ Expected<void> VulkanDrawBatchBuilder::build(
     }
 
     if (!_commands.empty()) {
-        _commandsBuffer.updateArrayMemory(frameIndex, _commands);
+
+        if (_commands.size() > MAX_COMMANDS) {
+            Logger::warning(
+                "Reached draw commands buffer capacity (" + std::to_string(MAX_COMMANDS) +
+                "), skipping all following draw commands."
+            );
+        } else {
+            _commandsBuffer.updateArrayMemory(frameIndex, _commands);
+        }
     }
 
     if (!_indirections.empty()) {

@@ -15,7 +15,7 @@ Expected<void> VulkanRenderObject::create(
     _allFramesMask = (1 << framesInFlight) - 1;
     _dirtyFrames   = _allFramesMask;
 
-    _meshes.reserve(_object->getModel().meshes.size() * 2);
+    _meshes.reserve(_object->getModel().meshes.size());
 
     std::size_t objectHash = 0;
 
@@ -30,12 +30,6 @@ Expected<void> VulkanRenderObject::create(
         TRY_ASSIGN(materialId, materialManager->getOrCreateMaterial(mesh.getMaterial()));
 
         submesh.materialId = materialId;
-
-        // TODO: Move this somewhere else
-        VulkanRenderMesh debug{};
-        debug.mesh      = meshManager->allocateMesh(Mesh::makeOBBLines(mesh.getOBB()));
-        debug.drawFlags = DrawFlags::Bit::Debug;
-        _meshes.push_back(debug);
 
         HashUtils::combine(objectHash, MeshHash{}(mesh));
 

@@ -2,12 +2,15 @@
 
 #include "core/debug/ErrorHandling.h"
 
+#include "core/resources/models/Mesh.h"
+
 #include "graphics/vulkan/common/VulkanHeader.h"
 
 #include "VulkanMesh.h"
 
 #include "graphics/vulkan/core/VulkanCommandManager.h"
 #include "graphics/vulkan/core/memory/VulkanBuffer.h"
+#include "graphics/vulkan/core/memory/VulkanUploader.h"
 
 #include <vector>
 
@@ -28,7 +31,7 @@ public:
 
     void destroy() noexcept;
 
-    [[nodiscard]] VulkanMesh* allocateMesh(const Mesh& meshData);
+    [[nodiscard]] VulkanMesh* allocateMesh(const Mesh& mesh);
 
     [[nodiscard]] Expected<void> fillBuffers();
 
@@ -36,27 +39,32 @@ public:
     [[nodiscard]] const VulkanBuffer& getIndexBuffer()  const noexcept { return _indexBuffer; }
 
 private:
+    static constexpr std::size_t MAX_BATCH_SIZE = 64ULL * 1024U * 1024U; // 64 MB
+
+    struct PendingMesh {
+        const Mesh* source;
+        VulkanMesh* target;
+    };
+
     void queryVertexBufferSize();
     void queryIndexBufferSize();
 
-    void uploadMeshData(const VulkanBuffer& buffer) const;
-
-    Expected<void> createMeshStagingBuffer();
-
-    Expected<void> createVertexBuffer();
-    Expected<void> createIndexBuffer();
+    [[nodiscard]] Expected<void> uploadMeshData();
 
     const VulkanDevice*         _device         = nullptr;
     const VulkanCommandManager* _commandManager = nullptr;
 
-    VulkanBuffer _stagingBuffer{};
-    VulkanBuffer _vertexBuffer{};
-    VulkanBuffer _indexBuffer{};
+    VulkanUploader _uploader{};
+
+    std::vector<PendingMesh> _pending{};
 
     std::vector<std::unique_ptr<VulkanMesh>> _meshes{};
+
+    std::unordered_map<std::uint64_t, VulkanMesh*> _meshCache{};
 
     std::size_t _vertexBufferSize = 0;
     std::size_t _indexBufferSize  = 0;
 
-    std::unordered_map<Mesh, VulkanMesh*, MeshHash> _meshCache{};
+    VulkanBuffer _vertexBuffer{};
+    VulkanBuffer _indexBuffer{};
 };

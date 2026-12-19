@@ -9,8 +9,9 @@
 Expected<void> VulkanImageManager::create(
     const VulkanDevice& device, const VulkanCommandManager& commandManager
 ) noexcept {
-    _device         = &device;
-    _commandManager = &commandManager;
+    _device = &device;
+
+    TRY(_uploader.create(device, commandManager, MAX_BATCH_SIZE));
 
     return {};
 }
@@ -23,8 +24,9 @@ void VulkanImageManager::destroy() noexcept {
 
     _imageCache.clear();
 
-    _device         = nullptr;
-    _commandManager = nullptr;
+    _uploader.destroy();
+
+    _device = nullptr;
 }
 
 Expected<void> VulkanImageManager::loadImage(VulkanImage*& image, const Image* imageData) {
@@ -43,44 +45,40 @@ Expected<void> VulkanImageManager::loadImage(VulkanImage*& image, const Image* i
         }
     }
 
-    static constexpr int depth = 1;
-
     const auto extent = vk::Extent3D{
         static_cast<std::uint32_t>(imageData->width),
         static_cast<std::uint32_t>(imageData->height),
-        static_cast<std::uint32_t>(depth)
+        static_cast<std::uint32_t>(1)
     };
-
-    constexpr auto format = HARDCODED_IMAGE_FORMAT;
 
     const std::uint32_t mipLevels = imageData->hasMipmaps ? getMipLevels(extent) : 1;
 
-    VulkanBuffer stagingBuffer;
-    // Create the staging buffer
-    TRY(stagingBuffer.create(
+    // Upload image to the GPU
+    VulkanImage tempImage{};
+
+    TRY(_uploader.upload(
+        imageData->pixels.get(),
         imageData->byteSize,
-        vk::BufferUsageFlagBits::eTransferSrc,
-        VMA_MEMORY_USAGE_CPU_TO_GPU,
-        _device
+        STAGING_BUFFER_ALIGNMENT,
+        [&](
+            const vk::CommandBuffer commandBuffer,
+            const VulkanBuffer&     stagingBuffer,
+            const vk::DeviceSize    offset
+        ) -> Expected<void> {
+
+            return tempImage.createFromBuffer(
+                stagingBuffer,
+                offset,
+                HARDCODED_IMAGE_FORMAT,
+                extent,
+                mipLevels,
+                commandBuffer,
+                _device
+            );
+        }
     ));
 
-    TRY(stagingBuffer.mapMemory());
-
-    // Copy the image's bytes into the staging buffer
-    stagingBuffer.updateMemory(imageData->pixels.get(), imageData->byteSize);
-
-    stagingBuffer.unmapMemory();
-
-    // Create image on the GPU
-    vk::CommandBuffer commandBuffer{};
-    TRY(_commandManager->beginSingleTimeCommands(commandBuffer));
-
-    VulkanImage tempImage{};
-    TRY(tempImage.createFromBuffer(stagingBuffer, 0, format, extent, mipLevels, commandBuffer, _device));
-
-    TRY(_commandManager->endSingleTimeCommands(commandBuffer));
-
-    stagingBuffer.destroy();
+    TRY(_uploader.flush());
 
     {
         // Insert image into the cache
@@ -98,76 +96,7 @@ Expected<void> VulkanImageManager::loadImage(VulkanImage*& image, const Image* i
     return {};
 }
 
-Expected<void> VulkanImageManager::loadImages(
-    const std::vector<const Image*>& images, const VulkanBuffer& stagingBuffer
-) {
-    if (images.empty()) return {};
-
-    constexpr auto format = HARDCODED_IMAGE_FORMAT;
-
-    static constexpr int depth = 1;
-
-    vk::CommandBuffer commandBuffer{};
-    TRY(_commandManager->beginSingleTimeCommands(commandBuffer));
-
-    vk::DeviceSize offset = 0;
-
-    for (const Image* image : images) {
-
-        if (!image) {
-            return VK_FAIL("Failed to upload image: image is null.");
-        }
-
-        if (_imageCache.contains(image->path)) {
-            continue;
-        }
-
-        const auto extent = vk::Extent3D{
-            static_cast<std::uint32_t>(image->width),
-            static_cast<std::uint32_t>(image->height),
-            static_cast<std::uint32_t>(depth)
-        };
-
-        const std::uint32_t mipLevels = image->hasMipmaps ? getMipLevels(extent) : 1;
-
-        // Ensure image data is aligned properly in memory
-        offset = VulkanBuffer::align(offset, STAGING_BUFFER_ALIGNMENT);
-
-        // Copy the image's bytes into the staging buffer
-        stagingBuffer.updateMemory(image->pixels.get(), image->byteSize, offset);
-
-        // Create image on the GPU
-        VulkanImage tempImage{};
-        TRY(tempImage.createFromBuffer(stagingBuffer, offset, format, extent, mipLevels, commandBuffer, _device));
-
-        offset += image->byteSize;
-
-        _imageCache.emplace(image->path, std::make_unique<VulkanImage>(std::move(tempImage)));
-    }
-
-    TRY(_commandManager->endSingleTimeCommands(commandBuffer));
-
-    return {};
-}
-
-Expected<void> VulkanImageManager::loadBatchedImages(const std::vector<const Image*>& images) {
-
-    if (images.empty()) return {};
-
-    VulkanBuffer stagingBuffer;
-    // Create the staging buffer
-    TRY(stagingBuffer.create(
-        MAX_BATCH_SIZE,
-        vk::BufferUsageFlagBits::eTransferSrc,
-        VMA_MEMORY_USAGE_CPU_TO_GPU,
-        _device
-    ));
-
-    TRY(stagingBuffer.mapMemory());
-
-    std::vector<const Image*> batch{};
-
-    std::size_t currentBatchSize = 0;
+Expected<void> VulkanImageManager::loadImages(const std::vector<const Image*>& images) {
 
     for (const Image* image : images) {
 
@@ -179,45 +108,41 @@ Expected<void> VulkanImageManager::loadBatchedImages(const std::vector<const Ima
             continue;
         }
 
-        // If image alone is larger than the maximum batch size (special case, rare)
-        if (image->byteSize > MAX_BATCH_SIZE) {
-            // Flush batched images
-            if (!batch.empty()) {
-                TRY(loadImages(batch, stagingBuffer));
-                batch.clear();
+        const auto extent = vk::Extent3D{
+            static_cast<std::uint32_t>(image->width),
+            static_cast<std::uint32_t>(image->height),
+            static_cast<std::uint32_t>(1)
+        };
+
+        const std::uint32_t mipLevels = image->hasMipmaps ? getMipLevels(extent) : 1;
+
+        // Batch the image upload
+        VulkanImage tempImage{};
+
+        TRY(_uploader.upload(
+            image->pixels.get(),
+            image->byteSize,
+            STAGING_BUFFER_ALIGNMENT,
+            [&](
+                const vk::CommandBuffer commandBuffer,
+                const VulkanBuffer&     stagingBuffer,
+                const vk::DeviceSize    offset
+            ) -> Expected<void> {
+
+                return tempImage.createFromBuffer(
+                    stagingBuffer,
+                    offset,
+                    HARDCODED_IMAGE_FORMAT,
+                    extent,
+                    mipLevels,
+                    commandBuffer,
+                    _device
+                );
             }
+        ));
 
-            currentBatchSize = 0;
-
-            // Load image with its own dedicated staging buffer
-            VulkanImage* _ = nullptr;
-            TRY(loadImage(_, image));
-
-            continue;
-        }
-
-        // If adding image to the batch exceeds the maximum batch size
-        if (currentBatchSize + image->byteSize > MAX_BATCH_SIZE) {
-            // Flush batched images
-            TRY(loadImages(batch, stagingBuffer));
-            batch.clear();
-
-            currentBatchSize = 0;
-        }
-
-        batch.push_back(image);
-
-        currentBatchSize += image->byteSize;
+        _imageCache.emplace(image->path, std::make_unique<VulkanImage>(std::move(tempImage)));
     }
 
-    // Flush remaining batched images
-    if (!batch.empty()) {
-        TRY(loadImages(batch, stagingBuffer));
-    }
-
-    batch.clear();
-
-    stagingBuffer.destroy();
-
-    return {};
+    return _uploader.flush();
 }

@@ -76,6 +76,10 @@ Expected<void> VulkanPipelineManager::createPipelines(std::span<const vk::Descri
 
             // Compute pipeline
 
+            if (program.getStages().size() > 1) {
+                return VK_FAIL("Failed to create compute pipeline: shader program has more than one stage.");
+            }
+
             VulkanComputePipelineInfo computeInfo{};
             computeInfo.shaderStage               = program.getStages()[0];
             computeInfo.layout.descriptorLayouts  = {setLayouts.begin(), setLayouts.end()};

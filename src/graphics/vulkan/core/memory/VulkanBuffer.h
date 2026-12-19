@@ -67,6 +67,7 @@ public:
         const vk::DeviceSize size   = VK_WHOLE_SIZE,
         const vk::DeviceSize offset = 0
     ) const {
+        assert(offset + size <= _bufferSize);
         // Using persistent mapping to update memory in place
         std::memcpy(static_cast<std::byte*>(_mappedPointer) + offset, data, size);
     }

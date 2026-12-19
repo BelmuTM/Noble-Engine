@@ -31,8 +31,8 @@ public:
 
     [[nodiscard]] static VulkanDescriptorScheme getDescriptorScheme() noexcept {
         return {
-            {.binding = 0, .type = vk::DescriptorType::eUniformBuffer, .stageFlags = vk::ShaderStageFlagBits::eAllGraphics},
-            {.binding = 1, .type = vk::DescriptorType::eUniformBuffer, .stageFlags = vk::ShaderStageFlagBits::eAllGraphics}
+            {.binding = 0, .type = vk::DescriptorType::eUniformBuffer, .stageFlags = vk::ShaderStageFlagBits::eAllGraphics | vk::ShaderStageFlagBits::eCompute},
+            {.binding = 1, .type = vk::DescriptorType::eUniformBuffer, .stageFlags = vk::ShaderStageFlagBits::eAllGraphics | vk::ShaderStageFlagBits::eCompute}
         };
     }
 

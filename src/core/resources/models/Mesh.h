@@ -19,13 +19,8 @@ public:
     Mesh& operator=(Mesh&&) noexcept = default;
 
     bool operator==(const Mesh& other) const noexcept {
-        if (_vertices.empty() && other._vertices.empty()) { return true; }
-
-        return _vertices.size()  == other._vertices.size()
-            && _indices.size()   == other._indices.size()
-            && _vertices.front() == other._vertices.front()
-            && _vertices.back()  == other._vertices.back()
-            && _obb              == other._obb;
+        return _vertices == other._vertices
+            && _indices  == other._indices;
     }
 
     // Generates averaged normals for a given range of vertices and indices
@@ -75,8 +70,8 @@ protected:
 };
 
 struct MeshHash {
-    std::size_t operator()(const Mesh& mesh) const noexcept {
-        std::size_t hash = 0;
+    std::uint64_t operator()(const Mesh& mesh) const noexcept {
+        std::uint64_t hash = 0;
 
         HashUtils::combine(hash, mesh.getVertices().size());
         HashUtils::combine(hash, mesh.getIndices().size());

@@ -47,6 +47,18 @@ struct VulkanPassInfo {
         resources.emplace_back(id, VulkanGraphResourceUsage::SampledRead); return *this;
     }
 
+    VulkanPassInfo& storageRead(const VulkanGraphResourceId id) {
+        resources.emplace_back(id, VulkanGraphResourceUsage::StorageRead); return *this;
+    }
+
+    VulkanPassInfo& storageWrite(const VulkanGraphResourceId id) {
+        resources.emplace_back(id, VulkanGraphResourceUsage::StorageWrite); return *this;
+    }
+
+    VulkanPassInfo& storageReadWrite(const VulkanGraphResourceId id) {
+        resources.emplace_back(id, VulkanGraphResourceUsage::StorageReadWrite); return *this;
+    }
+
     VulkanPassInfo& execute(const std::function<Expected<void>(VulkanRecordContext&)>& recordFunction) {
         record = recordFunction; return *this;
     }

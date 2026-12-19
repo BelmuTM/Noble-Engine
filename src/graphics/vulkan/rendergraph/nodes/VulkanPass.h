@@ -10,8 +10,8 @@
 
 struct VulkanPassTransition {
     VulkanGraphImage* resource = nullptr;
-    VulkanImageState     srcState{};
-    VulkanImageState     dstState{};
+    VulkanImageState  srcState{};
+    VulkanImageState  dstState{};
 };
 
 // Mutable, describes the pass state (data subject to hot reloading)

@@ -19,8 +19,8 @@ Expected<void> VulkanRenderer::init(
 
     ScopeGuard guard{[this] { shutdown(); }};
 
-    // Create context (instance, device, surface, swapchain)
-    TRY(context.create(window));
+    // Device layer context (instance, device, surface, swapchain)
+    TRY(createVulkanEntity(&context, window));
 
     const VulkanSurface& surface       = context.getSurface();
     const VulkanDevice&  device        = context.getDevice();

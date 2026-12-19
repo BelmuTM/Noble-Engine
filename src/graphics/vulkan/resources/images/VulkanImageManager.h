@@ -6,8 +6,10 @@
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
-#include "VulkanImage.h"
 #include "graphics/vulkan/core/VulkanCommandManager.h"
+#include "graphics/vulkan/core/memory/VulkanUploader.h"
+
+#include "VulkanImage.h"
 
 #include <mutex>
 #include <unordered_map>
@@ -17,9 +19,6 @@ public:
     // TODO: Eventually replace this with a function parameter
     // (fine for now since most images stored on the disk are RGBA8)
     static constexpr auto HARDCODED_IMAGE_FORMAT = vk::Format::eR8G8B8A8Unorm;
-
-    static constexpr std::size_t STAGING_BUFFER_ALIGNMENT = 256ULL; // 256 bytes
-    static constexpr std::size_t MAX_BATCH_SIZE = 64ULL * 1024U * 1024U; // 64 MB
 
     VulkanImageManager()  = default;
     ~VulkanImageManager() = default;
@@ -38,12 +37,7 @@ public:
 
     [[nodiscard]] Expected<void> loadImage(VulkanImage*& image, const Image* imageData);
 
-    [[nodiscard]] Expected<void> loadImages(
-        const std::vector<const Image*>& images,
-        const VulkanBuffer&              stagingBuffer
-    );
-
-    [[nodiscard]] Expected<void> loadBatchedImages(const std::vector<const Image*>& images);
+    [[nodiscard]] Expected<void> loadImages(const std::vector<const Image*>& images);
 
     [[nodiscard]] VulkanImage* getImage(const std::string& path) const {
         const auto cachedImage = _imageCache.find(path);
@@ -51,12 +45,16 @@ public:
     }
 
 private:
+    static constexpr std::size_t STAGING_BUFFER_ALIGNMENT = 256ULL; // 256 bytes
+    static constexpr std::size_t MAX_BATCH_SIZE           = 64ULL * 1024U * 1024U; // 64 MB
+
     [[nodiscard]] static std::uint32_t getMipLevels(const vk::Extent3D extent) noexcept {
         return static_cast<std::uint32_t>(std::floor(std::log2(std::max({extent.width, extent.height, extent.depth})))) + 1;
     }
 
-    const VulkanDevice*         _device         = nullptr;
-    const VulkanCommandManager* _commandManager = nullptr;
+    const VulkanDevice* _device = nullptr;
+
+    VulkanUploader _uploader{};
 
     std::mutex _mutex{};
 

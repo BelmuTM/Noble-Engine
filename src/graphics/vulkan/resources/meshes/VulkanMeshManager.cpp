@@ -12,101 +12,42 @@ Expected<void> VulkanMeshManager::create(
 }
 
 void VulkanMeshManager::destroy() noexcept {
+
+    _uploader.destroy();
     _indexBuffer.destroy();
     _vertexBuffer.destroy();
 
-    _device         = nullptr;
-    _commandManager = nullptr;
+    _device = nullptr;
 }
 
-VulkanMesh* VulkanMeshManager::allocateMesh(const Mesh& meshData) {
+VulkanMesh* VulkanMeshManager::allocateMesh(const Mesh& mesh) {
 
-    if (const auto cachedMesh = _meshCache.find(meshData); cachedMesh != _meshCache.end()) {
+    const auto meshHash = MeshHash{}(mesh);
+
+    if (const auto cachedMesh = _meshCache.find(meshHash); cachedMesh != _meshCache.end()) {
         return cachedMesh->second;
     }
 
-    _meshes.push_back(std::make_unique<VulkanMesh>(meshData));
-    VulkanMesh* meshPtr = _meshes.back().get();
+    auto vkMesh = std::make_unique<VulkanMesh>();
 
-    _meshCache[meshData] = meshPtr;
+    VulkanMesh* vkMeshPtr = vkMesh.get();
 
-    return meshPtr;
+    vkMeshPtr->setIndexCount(mesh.getIndices().size());
+    vkMeshPtr->setVertexCount(mesh.getVertices().size());
+    vkMeshPtr->setOBB(mesh.getOBB());
+
+    _pending.emplace_back(&mesh, vkMeshPtr);
+    _meshes.push_back(std::move(vkMesh));
+
+    _meshCache[meshHash] = vkMeshPtr;
+
+    return vkMeshPtr;
 }
 
 Expected<void> VulkanMeshManager::fillBuffers() {
+
     queryVertexBufferSize();
     queryIndexBufferSize();
-
-    TRY(createMeshStagingBuffer());
-
-    TRY(createVertexBuffer());
-    TRY(createIndexBuffer());
-
-    _stagingBuffer.destroy();
-
-    return {};
-}
-
-void VulkanMeshManager::queryVertexBufferSize() {
-    for (const auto& mesh : _meshes) {
-        _vertexBufferSize += mesh->getVerticesByteSize();
-    }
-}
-
-void VulkanMeshManager::queryIndexBufferSize() {
-    for (const auto& mesh : _meshes) {
-        _indexBufferSize += mesh->getIndicesByteSize();
-    }
-}
-
-void VulkanMeshManager::uploadMeshData(const VulkanBuffer& buffer) const {
-
-    std::size_t vertexByteOffset = 0;
-    std::size_t indexByteOffset  = _vertexBufferSize;
-
-    std::int32_t  vertexOffset = 0;
-    std::uint32_t firstIndex   = 0;
-
-    for (const auto& mesh : _meshes) {
-
-        const std::size_t verticesSize = mesh->getVerticesByteSize();
-        const std::size_t indicesSize  = mesh->getIndicesByteSize();
-
-        mesh->setVertexOffset(vertexOffset);
-        mesh->setFirstIndex(firstIndex);
-
-        buffer.updateMemory(mesh->getVertices().data(), verticesSize, vertexByteOffset);
-        buffer.updateMemory(mesh->getIndices().data() , indicesSize , indexByteOffset);
-
-        vertexByteOffset += verticesSize;
-        indexByteOffset  += indicesSize;
-
-        vertexOffset += static_cast<std::int32_t>(mesh->getVertices().size());
-        firstIndex   += static_cast<std::uint32_t>(mesh->getIndices().size());
-    }
-}
-
-Expected<void> VulkanMeshManager::createMeshStagingBuffer() {
-
-    const vk::DeviceSize stagingBufferSize = _vertexBufferSize + _indexBufferSize;
-
-    TRY(_stagingBuffer.create(
-        stagingBufferSize,
-        vk::BufferUsageFlagBits::eTransferSrc,
-        VMA_MEMORY_USAGE_CPU_TO_GPU,
-        _device
-    ));
-
-    TRY(_stagingBuffer.mapMemory());
-
-    uploadMeshData(_stagingBuffer);
-
-    _stagingBuffer.unmapMemory();
-
-    return {};
-}
-
-Expected<void> VulkanMeshManager::createVertexBuffer() {
 
     TRY(_vertexBuffer.create(
         _vertexBufferSize,
@@ -115,13 +56,6 @@ Expected<void> VulkanMeshManager::createVertexBuffer() {
         _device
     ));
 
-    TRY(_vertexBuffer.copyFrom(_stagingBuffer.handle(), _commandManager));
-
-    return {};
-}
-
-Expected<void> VulkanMeshManager::createIndexBuffer() {
-
     TRY(_indexBuffer.create(
         _indexBufferSize,
         vk::BufferUsageFlagBits::eIndexBuffer | vk::BufferUsageFlagBits::eTransferDst,
@@ -129,7 +63,60 @@ Expected<void> VulkanMeshManager::createIndexBuffer() {
         _device
     ));
 
-    TRY(_indexBuffer.copyFrom(_stagingBuffer.handle(), _commandManager, _indexBufferSize, _vertexBufferSize, 0));
+    TRY(_uploader.create(*_device, *_commandManager, MAX_BATCH_SIZE));
+
+    TRY(uploadMeshData());
+
+    _uploader.destroy();
+
+    _pending.clear();
 
     return {};
+}
+
+void VulkanMeshManager::queryVertexBufferSize() {
+
+    _vertexBufferSize = 0;
+
+    for (const auto& [source, target] : _pending) {
+        _vertexBufferSize += source->getVerticesByteSize();
+    }
+}
+
+void VulkanMeshManager::queryIndexBufferSize() {
+
+    _indexBufferSize = 0;
+
+    for (const auto& [source, target] : _pending) {
+        _indexBufferSize += source->getIndicesByteSize();
+    }
+}
+
+Expected<void> VulkanMeshManager::uploadMeshData() {
+
+    std::size_t vertexByteOffset = 0;
+    std::size_t indexByteOffset  = 0;
+
+    std::int32_t  vertexOffset = 0;
+    std::uint32_t firstIndex   = 0;
+
+    for (const auto& [source, target] : _pending) {
+
+        const std::size_t verticesSize = source->getVerticesByteSize();
+        const std::size_t indicesSize  = source->getIndicesByteSize();
+
+        target->setVertexOffset(vertexOffset);
+        target->setFirstIndex(firstIndex);
+
+        TRY(_uploader.uploadBuffer(_vertexBuffer, vertexByteOffset, source->getVertices().data(), verticesSize));
+        TRY(_uploader.uploadBuffer(_indexBuffer , indexByteOffset , source->getIndices().data() , indicesSize));
+
+        vertexByteOffset += verticesSize;
+        indexByteOffset  += indicesSize;
+
+        vertexOffset += static_cast<std::int32_t> (source->getVertices().size());
+        firstIndex   += static_cast<std::uint32_t>(source->getIndices().size());
+    }
+
+    return _uploader.flush();
 }

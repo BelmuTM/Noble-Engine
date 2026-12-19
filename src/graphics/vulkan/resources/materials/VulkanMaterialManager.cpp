@@ -81,7 +81,7 @@ Expected<void> VulkanMaterialManager::loadTextures(const AssetManager::TexturesM
         images.push_back(texture->resource.get());
     }
 
-    TRY(_imageManager->loadBatchedImages(images));
+    TRY(_imageManager->loadImages(images));
 
     return {};
 }

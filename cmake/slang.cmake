@@ -135,6 +135,7 @@ function (compile_slang TARGET)
                     COMMENT "Building SPIR-V object ${SHADERS_OUTPUT_DIR}/${SPV_FILE_NAME}"
                     VERBATIM
                 )
+
             endforeach()
         endforeach()
 
