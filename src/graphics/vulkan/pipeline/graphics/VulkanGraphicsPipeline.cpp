@@ -1,6 +1,7 @@
 #include "VulkanGraphicsPipeline.h"
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
+#include "graphics/vulkan/common/VulkanTranslate.h"
 
 #include "graphics/vulkan/resources/meshes/VulkanVertex.h"
 
@@ -87,10 +88,17 @@ Expected<void> VulkanGraphicsPipeline::createGraphicsPipeline(
 
     // Rendering info
 
+    std::vector<vk::Format> colorAttachmentFormats{};
+    colorAttachmentFormats.reserve(info.target.colorAttachmentFormats.size());
+
+    for (const auto& colorAttachmentFormat : info.target.colorAttachmentFormats) {
+        colorAttachmentFormats.push_back(VulkanTranslate::toVkFormat(colorAttachmentFormat));
+    }
+
     vk::PipelineRenderingCreateInfo renderingInfo{};
     renderingInfo
-        .setColorAttachmentFormats(info.target.colorAttachmentFormats)
-        .setDepthAttachmentFormat(info.target.depthAttachmentFormat);
+        .setColorAttachmentFormats(colorAttachmentFormats)
+        .setDepthAttachmentFormat(VulkanTranslate::toVkFormat(info.target.depthAttachmentFormat));
 
     // Vertex input state
 

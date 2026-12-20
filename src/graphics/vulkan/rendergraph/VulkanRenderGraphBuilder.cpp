@@ -4,6 +4,8 @@
 
 #include <unordered_set>
 
+#include "graphics/vulkan/common/VulkanTranslate.h"
+
 namespace Noble {
 
 Expected<void> VulkanRenderGraphBuilder::build() const {
@@ -20,7 +22,7 @@ Expected<void> VulkanRenderGraphBuilder::build() const {
             ? vk::PipelineStageFlagBits2::eFragmentShader
             : vk::PipelineStageFlagBits2::eComputeShader;
 
-        NB_TRY(scheduleTransitions(pass, resourceStates, pipelineStageFlags));
+        NB_TRY(resolveResourceUsages(pass, resourceStates, pipelineStageFlags));
     }
 
     // TODO: Add validation step
@@ -33,35 +35,43 @@ Expected<VulkanPass*> VulkanRenderGraphBuilder::allocatePass(const VulkanPassInf
     return Expected(_context.renderGraph.getPasses().back().get());
 }
 
-Expected<void> VulkanRenderGraphBuilder::scheduleTransitions(
-    VulkanPass* pass, ResourceStates& resourceStates, const vk::PipelineStageFlags2 shaderStages
+Expected<void> VulkanRenderGraphBuilder::resolveResourceUsages(
+    VulkanPass*                   pass,
+    ResourceStates&               resourceStates,
+    const vk::PipelineStageFlags2 shaderStages
 ) const {
 
-    const auto presentState = VulkanGraphImage::stateForUsage(VulkanGraphResourceUsage::Present, {});
+    const VulkanPassInfo& passInfo = pass->getPassInfo();
+
+    const auto presentState = VulkanGraphImage::stateForUsage(ResourceUsage::Present, {});
 
     std::unordered_set<VulkanGraphResourceId> usedInPass{};
 
-    for (const auto& [resourceId, usage, attachment] : pass->getPassInfo().resources) {
+    for (const auto& [resourceId, usage, attachment] : passInfo.resources) {
 
         VulkanGraphImage* resource = _context.graphResources.getResource(resourceId);
 
         if (!resource) {
-            return VK_FAIL("Failed to resolve resource ID \"" + std::to_string(resourceId) + "\".");
+            return VK_FAIL("Pass \"" + passInfo.name + "\" uses an unregistered resource with ID \"" + std::to_string(resourceId) + "\".");
         }
 
         if (!usedInPass.insert(resourceId).second) {
-            return VK_FAIL(
-                "Pass \"" + pass->getPassInfo().name + "\" uses resource \"" + resource->info.name + "\" more than once."
-            );
+            return VK_FAIL("Pass \"" + passInfo.name + "\" uses resource \"" + resource->info.name + "\" more than once.");
         }
 
         // A read-only attachment can't be cleared
         if (
-            usage == VulkanGraphResourceUsage::DepthReadOnly &&
+            usage == ResourceUsage::DepthReadOnly &&
             attachment.value_or(VulkanAttachmentOps{}).loadOp == vk::AttachmentLoadOp::eClear
         ) {
             return VK_FAIL("Read-only depth attachment \"" + resource->info.name + "\" must declare loadOp = Load.");
         }
+
+        // Image usage flags combination
+
+        resource->usageFlags |= VulkanTranslate::toVkImageUsageFlags(usage);
+
+        // Transitions scheduling
 
         const auto nextState    = VulkanGraphImage::stateForUsage(usage, shaderStages);
         auto&      currentState = resourceStates.try_emplace(resource).first->second;

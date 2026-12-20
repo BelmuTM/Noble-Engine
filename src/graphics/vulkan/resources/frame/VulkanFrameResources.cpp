@@ -33,6 +33,7 @@ Expected<void> VulkanFrameResources::create(
 void VulkanFrameResources::destroy() noexcept {
 
     _frameBuffer.destroy();
+    _cameraBuffer.destroy();
 
     _descriptorManager.destroy();
 

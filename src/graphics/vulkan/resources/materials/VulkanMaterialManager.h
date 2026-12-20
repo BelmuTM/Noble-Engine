@@ -52,6 +52,8 @@ public:
     }
 
 private:
+    [[nodiscard]] Expected<VulkanBindlessDescriptorIndex> getSampledDescriptorIndex(const VulkanImage* image);
+
     VulkanImageManager*            _imageManager    = nullptr;
     VulkanSamplerManager*          _samplerManager  = nullptr;
     VulkanBindlessDescriptorTable* _descriptorTable = nullptr;
@@ -63,6 +65,8 @@ private:
     VulkanBuffer _materialBuffer{};
 
     VulkanSamplerId _samplerId = 0;
+
+    std::unordered_map<const VulkanImage*, VulkanBindlessHandle> _descriptors{};
 };
 
 }

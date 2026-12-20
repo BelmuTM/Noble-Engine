@@ -46,23 +46,9 @@ Expected<VulkanMaterialId> VulkanMaterialManager::getOrCreateMaterial(const Mate
 
     VulkanMaterialDataGPU materialData{};
 
-    NB_TRY_ASSIGN(materialData.albedoTexture,
-        _descriptorTable->getOrCreateSampledImage(
-            material->getTexture(TextureType::Albedo)
-        )
-    );
-
-    NB_TRY_ASSIGN(materialData.normalTexture,
-        _descriptorTable->getOrCreateSampledImage(
-            material->getTexture(TextureType::Normal)
-        )
-    );
-
-    NB_TRY_ASSIGN(materialData.specularTexture,
-        _descriptorTable->getOrCreateSampledImage(
-            material->getTexture(TextureType::Specular)
-        )
-    );
+    NB_TRY_ASSIGN(materialData.albedoTexture, getSampledDescriptorIndex(material->getTexture(TextureType::Albedo)));
+    NB_TRY_ASSIGN(materialData.normalTexture, getSampledDescriptorIndex(material->getTexture(TextureType::Normal)));
+    NB_TRY_ASSIGN(materialData.specularTexture, getSampledDescriptorIndex(material->getTexture(TextureType::Specular)));
 
     materialData.samplerIndex = _samplerId;
 
@@ -96,6 +82,29 @@ void VulkanMaterialManager::updateMaterials() const {
 
         _materialBuffer.updateMemory(_materialData[id], id * sizeof(VulkanMaterialDataGPU));
     }
+}
+
+Expected<VulkanBindlessDescriptorIndex> VulkanMaterialManager::getSampledDescriptorIndex(const VulkanImage* image) {
+
+    const auto cachedDescriptors = _descriptors.find(image);
+
+    if (cachedDescriptors != _descriptors.end()) {
+        return _descriptorTable->acquire(cachedDescriptors->second, VulkanBindlessDescriptorBinding::SampledImage);
+    }
+
+    const VulkanBindlessHandle bindlessHandle = _descriptorTable->createHandle();
+
+    VulkanBindlessDescriptorIndex descriptorIndex;
+
+    NB_TRY_ASSIGN(descriptorIndex, _descriptorTable->bind(
+        bindlessHandle,
+        VulkanBindlessDescriptorBinding::SampledImage,
+        VulkanDescriptorInfo::makeSampledImageInfo(*image, vk::ImageLayout::eShaderReadOnlyOptimal, 0)
+    ));
+
+    _descriptors.emplace(image, bindlessHandle);
+
+    return Expected(descriptorIndex);
 }
 
 }

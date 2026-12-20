@@ -9,14 +9,6 @@
 
 namespace Noble {
 
-Expected<void> VulkanRenderGraph::create() noexcept {
-    return {};
-}
-
-void VulkanRenderGraph::destroy() noexcept {
-    _passes.clear();
-}
-
 Expected<void> VulkanRenderGraph::execute(
     const vk::CommandBuffer           commandBuffer,
     const VulkanFrameContext&         frameContext,
@@ -106,7 +98,7 @@ Expected<void> VulkanRenderGraph::executePass(
 
         for (const auto& use : passInfo.resources) {
 
-            if (!VulkanPassResourceUse::isAttachmentUsage(use.usage)) continue;
+            if (!Usage::isAttachmentUsage(use.usage)) continue;
 
             const VulkanGraphImage* resource = graphResources.getResource(use.resourceId);
 
@@ -120,7 +112,7 @@ Expected<void> VulkanRenderGraph::executePass(
 
             const vk::RenderingAttachmentInfo attachmentInfo = makeAttachmentInfo(*resource, use);
 
-            if (VulkanPassResourceUse::isDepthUsage(use.usage)) {
+            if (Usage::isDepthUsage(use.usage)) {
                 // Depth attachment
                 depthAttachment = attachmentInfo;
             } else {

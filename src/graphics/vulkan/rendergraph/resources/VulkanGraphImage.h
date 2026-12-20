@@ -1,5 +1,8 @@
 #pragma once
 
+#include "core/render/types/Format.h"
+#include "core/render/types/ResourceUsage.h"
+
 #include "graphics/vulkan/resources/images/VulkanImage.h"
 #include "graphics/vulkan/resources/images/VulkanImageState.h"
 
@@ -9,19 +12,6 @@ using VulkanGraphResourceId = std::uint32_t;
 
 enum class VulkanGraphResourceType : std::uint8_t { Transient, External, SwapchainOutput };
 
-enum class VulkanGraphResourceUsage : std::uint8_t {
-    ColorAttachment,
-    DepthAttachment,
-    DepthReadOnly,
-    SampledRead,
-    StorageRead,
-    StorageWrite,
-    StorageReadWrite,
-    TransferSrc,
-    TransferDst,
-    Present
-};
-
 struct VulkanAttachmentOps {
     vk::AttachmentLoadOp  loadOp  = vk::AttachmentLoadOp::eClear;
     vk::AttachmentStoreOp storeOp = vk::AttachmentStoreOp::eStore;
@@ -30,26 +20,9 @@ struct VulkanAttachmentOps {
 struct VulkanPassResourceUse {
     VulkanGraphResourceId resourceId = 0;
 
-    VulkanGraphResourceUsage usage = VulkanGraphResourceUsage::ColorAttachment;
+    ResourceUsage usage = ResourceUsage::ColorAttachment;
 
     std::optional<VulkanAttachmentOps> attachment;
-
-    [[nodiscard]] static constexpr bool isAttachmentUsage(const VulkanGraphResourceUsage u) noexcept {
-        return u == VulkanGraphResourceUsage::ColorAttachment
-            || u == VulkanGraphResourceUsage::DepthAttachment
-            || u == VulkanGraphResourceUsage::DepthReadOnly;
-    }
-
-    [[nodiscard]] static constexpr bool isDepthUsage(const VulkanGraphResourceUsage u) noexcept {
-        return u == VulkanGraphResourceUsage::DepthAttachment
-            || u == VulkanGraphResourceUsage::DepthReadOnly;
-    }
-
-    [[nodiscard]] static constexpr bool isWriteUsage(const VulkanGraphResourceUsage u) noexcept {
-        using U = VulkanGraphResourceUsage;
-        return u == U::ColorAttachment || u == U::DepthAttachment || u == U::StorageWrite
-            || u == U::StorageReadWrite || u == U::TransferDst;
-    }
 };
 
 struct VulkanGraphImageSize {
@@ -74,7 +47,7 @@ struct VulkanGraphImageSize {
 struct VulkanGraphImageInfo {
     std::string name = "Undefined_Image";
 
-    vk::Format format;
+    Format format = Format::Undefined;
 
     VulkanGraphImageSize size{};
 
@@ -88,7 +61,7 @@ struct VulkanGraphImageInfo {
         name = _name; return *this;
     }
 
-    VulkanGraphImageInfo& setFormat(const vk::Format _format) noexcept {
+    VulkanGraphImageInfo& setFormat(const Format _format) noexcept {
         format = _format; return *this;
     }
 
@@ -103,6 +76,8 @@ struct VulkanGraphImageInfo {
 
 struct VulkanGraphImage {
     VulkanGraphImageInfo info{};
+
+    vk::ImageUsageFlags usageFlags{};
 
     VulkanImage* image = nullptr;
 
@@ -127,9 +102,9 @@ struct VulkanGraphImage {
     }
 
     [[nodiscard]] static VulkanImageState stateForUsage(
-        const VulkanGraphResourceUsage usage, const vk::PipelineStageFlags2 shaderStages
+        const ResourceUsage usage, const vk::PipelineStageFlags2 shaderStages
     ) {
-        using Usage  = VulkanGraphResourceUsage;
+        using Usage  = ResourceUsage;
         using Layout = vk::ImageLayout;
         using Stage  = vk::PipelineStageFlagBits2;
         using Access = vk::AccessFlagBits2;
@@ -177,6 +152,9 @@ struct VulkanGraphImage {
 
             case Usage::Present:
                 return {Layout::ePresentSrcKHR, Stage::eAllCommands, {}};
+
+            case ResourceUsage::Undefined:
+                break;
         }
 
         return {};

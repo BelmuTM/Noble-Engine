@@ -2,6 +2,8 @@
 
 #include "core/debug/ErrorHandling.h"
 
+#include "core/render/types/Format.h"
+
 #include "graphics/vulkan/common/VulkanHeader.h"
 
 #include "graphics/vulkan/pipeline/VulkanPipeline.h"
@@ -13,8 +15,8 @@
 namespace Noble {
 
 struct VulkanRenderTargetInfo {
-    std::vector<vk::Format> colorAttachmentFormats{};
-    vk::Format              depthAttachmentFormat = vk::Format::eUndefined;
+    std::vector<Format> colorAttachmentFormats{};
+    Format              depthAttachmentFormat = Format::Undefined;
 
     bool operator==(const VulkanRenderTargetInfo&) const = default;
 };

@@ -38,27 +38,27 @@ struct VulkanPassInfo {
     }
 
     VulkanPassInfo& colorAttachment(const VulkanGraphResourceId id) {
-        resources.emplace_back(id, VulkanGraphResourceUsage::ColorAttachment); return *this;
+        resources.emplace_back(id, ResourceUsage::ColorAttachment); return *this;
     }
 
     VulkanPassInfo& depthAttachment(const VulkanGraphResourceId id) {
-        resources.emplace_back(id, VulkanGraphResourceUsage::DepthAttachment); return *this;
+        resources.emplace_back(id, ResourceUsage::DepthAttachment); return *this;
     }
 
     VulkanPassInfo& sampledRead(const VulkanGraphResourceId id) {
-        resources.emplace_back(id, VulkanGraphResourceUsage::SampledRead); return *this;
+        resources.emplace_back(id, ResourceUsage::SampledRead); return *this;
     }
 
     VulkanPassInfo& storageRead(const VulkanGraphResourceId id) {
-        resources.emplace_back(id, VulkanGraphResourceUsage::StorageRead); return *this;
+        resources.emplace_back(id, ResourceUsage::StorageRead); return *this;
     }
 
     VulkanPassInfo& storageWrite(const VulkanGraphResourceId id) {
-        resources.emplace_back(id, VulkanGraphResourceUsage::StorageWrite); return *this;
+        resources.emplace_back(id, ResourceUsage::StorageWrite); return *this;
     }
 
     VulkanPassInfo& storageReadWrite(const VulkanGraphResourceId id) {
-        resources.emplace_back(id, VulkanGraphResourceUsage::StorageReadWrite); return *this;
+        resources.emplace_back(id, ResourceUsage::StorageReadWrite); return *this;
     }
 
     VulkanPassInfo& execute(const std::function<Expected<void>(VulkanRecordContext&)>& recordFunction) {

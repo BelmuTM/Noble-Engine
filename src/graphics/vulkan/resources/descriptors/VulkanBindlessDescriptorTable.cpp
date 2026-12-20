@@ -22,79 +22,72 @@ void VulkanBindlessDescriptorTable::destroy() noexcept {
 Expected<VulkanBindlessDescriptorIndex> VulkanBindlessDescriptorTable::allocate(
     const VulkanBindlessDescriptorBinding binding
 ) {
+    const auto  slot = static_cast<std::size_t>(binding);
+    const auto& cfg  = DESCRIPTOR_SCHEME[slot];
 
-    const auto slot = static_cast<std::size_t>(binding);
-
-    if (_nextIndex[slot] >= CAPACITIES[slot]) {
-        return VK_FAIL("Failed to allocate a bindless descriptor index: the binding is full.");
+    if (_nextIndex[slot] >= cfg.count) {
+        return VK_FAIL(
+            "Failed to allocate " + vk::to_string(cfg.type)
+            + " descriptor index: reached maximum descriptor capacity (" + std::to_string(cfg.count) + ")."
+        );
     }
 
     return Expected(_nextIndex[slot]++);
 }
 
-Expected<VulkanBindlessDescriptorIndex> VulkanBindlessDescriptorTable::getOrCreateSampledImage(
-    const VulkanImage* image
+Expected<VulkanBindlessDescriptorIndex> VulkanBindlessDescriptorTable::acquire(
+    const VulkanBindlessHandle            handle,
+    const VulkanBindlessDescriptorBinding binding
 ) {
-    const auto cachedSampledIndex = _sampledImageDescriptorIndices.find(image);
 
-    if (cachedSampledIndex != _sampledImageDescriptorIndices.end()) {
-        return Expected(cachedSampledIndex->second);
+    auto& descriptorIndex = _slots[handle][static_cast<std::uint32_t>(binding)];
+
+    // If no descriptor for that binding, allocate it
+    if (descriptorIndex == INVALID_DESCRIPTOR_ID) {
+        NB_TRY_ASSIGN(descriptorIndex, allocate(binding));
     }
 
-    VulkanBindlessDescriptorIndex index;
-    NB_TRY_ASSIGN(index, allocate(VulkanBindlessDescriptorBinding::SampledImage));
+    return Expected(descriptorIndex);
+}
 
-    updateSampledImage(index, image, vk::ImageLayout::eShaderReadOnlyOptimal);
+Expected<VulkanBindlessDescriptorIndex> VulkanBindlessDescriptorTable::bind(
+    const VulkanBindlessHandle            handle,
+    const VulkanBindlessDescriptorBinding binding,
+    const VulkanDescriptorInfo&           info
+) {
+    VulkanBindlessDescriptorIndex descriptorIndex;
+    NB_TRY_ASSIGN(descriptorIndex, acquire(handle, binding));
 
-    _sampledImageDescriptorIndices.emplace(image, index);
+    update(binding, descriptorIndex, info);
 
-    return Expected(index);
+    return Expected(descriptorIndex);
 }
 
 void VulkanBindlessDescriptorTable::update(
     const VulkanBindlessDescriptorBinding binding,
-    const VulkanBindlessDescriptorIndex   index,
+    const VulkanBindlessDescriptorIndex   descriptorIndex,
     VulkanDescriptorInfo                  info
 ) const {
-    const auto slot = static_cast<std::size_t>(binding);
+    const auto  slot = static_cast<std::size_t>(binding);
+    const auto& cfg  = DESCRIPTOR_SCHEME[slot];
 
-    info.type         = TYPES[slot];
-    info.binding      = static_cast<std::uint32_t>(binding);
-    info.arrayElement = index;
+    info.type         = cfg.type;
+    info.binding      = cfg.binding;
+    info.arrayElement = descriptorIndex;
 
     _descriptorSet->update(0, info);
-}
-
-void VulkanBindlessDescriptorTable::updateSampledImage(
-    const VulkanBindlessDescriptorIndex index,
-    const VulkanImage*                  image,
-    const vk::ImageLayout               layout
-) const {
-    update(
-        VulkanBindlessDescriptorBinding::SampledImage,
-        index,
-        VulkanDescriptorInfo::makeSampledImageInfo(*image, layout, BINDING_SAMPLED_IMAGES)
-    );
-}
-
-void VulkanBindlessDescriptorTable::updateSampledImage(const VulkanImage* image, const vk::ImageLayout layout) const {
-
-    const auto cachedSampledIndex = _sampledImageDescriptorIndices.find(image);
-    assert(cachedSampledIndex != _sampledImageDescriptorIndices.end());
-
-    updateSampledImage(cachedSampledIndex->second, image, layout);
 }
 
 Expected<void> VulkanBindlessDescriptorTable::syncSamplerDescriptors(const VulkanSamplerManager& samplerManager) {
 
     while (_registeredSamplers < samplerManager.getSamplersCount()) {
 
-        VulkanBindlessDescriptorIndex samplerDescriptorId;
-        NB_TRY_ASSIGN(samplerDescriptorId, allocate(VulkanBindlessDescriptorBinding::Sampler));
+        VulkanBindlessDescriptorIndex descriptorIndex;
+        NB_TRY_ASSIGN(descriptorIndex, allocate(VulkanBindlessDescriptorBinding::Sampler));
 
         update(
             VulkanBindlessDescriptorBinding::Sampler,
-            samplerDescriptorId,
+            descriptorIndex,
             VulkanDescriptorInfo::makeSamplerInfo(samplerManager.getSampler(_registeredSamplers), BINDING_SAMPLERS)
         );
 

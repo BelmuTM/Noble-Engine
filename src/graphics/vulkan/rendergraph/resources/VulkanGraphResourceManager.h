@@ -30,24 +30,14 @@ public:
 
     [[nodiscard]] Expected<void> create(
         const VulkanDevice&            device,
-        VulkanSamplerManager&          samplerManager,
-        VulkanBindlessDescriptorTable& descriptorTable,
-        std::uint32_t                  framesInFlight
+        VulkanBindlessDescriptorTable& descriptorTable
     ) noexcept;
 
     void destroy() noexcept;
 
-    [[nodiscard]] VulkanGraphResourceId registerImage(const VulkanGraphImageInfo& info) {
-        _registrations.push_back({.info = info});
-        return static_cast<VulkanGraphResourceId>(_registrations.size() - 1);
-    }
-
-    [[nodiscard]] VulkanGraphResourceId registerExternalImage(
-        const VulkanGraphImageInfo& info, const std::function<VulkanImage*()>& imageResolver
-    ) {
-        _registrations.push_back({.info = info, .imageResolver = imageResolver});
-        return static_cast<VulkanGraphResourceId>(_registrations.size() - 1);
-    }
+    [[nodiscard]] VulkanGraphResourceId registerImage(
+        const VulkanGraphImageInfo& info, const std::function<VulkanImage*()>& imageResolver = {}
+    );
 
     [[nodiscard]] Expected<void> recreate(vk::Extent2D swapchainExtent) const;
 
@@ -61,19 +51,22 @@ public:
         return id < _entries.size() ? _entries[id].resource.get() : nullptr;
     }
 
-    [[nodiscard]] VulkanBindlessDescriptorIndex getDescriptorIndex(const VulkanGraphResourceId id) const noexcept {
-        return _descriptorIndices[id];
+    [[nodiscard]] Expected<VulkanBindlessDescriptorIndex> getDescriptorIndex(
+        const VulkanGraphResourceId id, const VulkanBindlessDescriptorBinding binding
+    ) const {
+        return _descriptorTable->acquire(_entries[id].descriptors, binding);
     }
 
 private:
     struct Registration {
-        VulkanGraphImageInfo info;
+        VulkanGraphImageInfo          info;
         std::function<VulkanImage*()> imageResolver{};
     };
 
     struct Entry {
         std::unique_ptr<VulkanGraphImage> resource{};
-        std::unique_ptr<VulkanImage>         image{};
+        std::unique_ptr<VulkanImage>      image{};
+        VulkanBindlessHandle              descriptors{};
     };
 
     [[nodiscard]] static Expected<void> createResourceImage(
@@ -81,22 +74,17 @@ private:
         vk::Format          format,
         vk::Extent3D        extent,
         std::uint32_t       mipLevels,
+        vk::ImageUsageFlags usageFlags,
         const VulkanDevice* device
     );
 
-    const VulkanDevice* _device = nullptr;
+    [[nodiscard]] Expected<void> writeDescriptors(const Entry& entry) const;
 
-    VulkanSamplerManager* _samplerManager = nullptr;
+    const VulkanDevice* _device = nullptr;
 
     VulkanBindlessDescriptorTable* _descriptorTable = nullptr;
 
-    std::uint32_t _framesInFlight = 0;
-
-    std::vector<Registration> _registrations{};
-
     std::vector<Entry> _entries{};
-
-    std::vector<VulkanBindlessDescriptorIndex> _descriptorIndices{};
 };
 
 }

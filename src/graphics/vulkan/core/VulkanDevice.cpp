@@ -245,15 +245,17 @@ Expected<void> VulkanDevice::createLogicalDevice(const QueueFamilyIndices queueF
         .setPNext(&deviceFeatures_1_1)
         // Buffer device addresses
         .setBufferDeviceAddress(vk::True)
-        // Bindless descriptors
+        // Bindless descriptors indexing
         .setRuntimeDescriptorArray(vk::True)
         .setDescriptorBindingPartiallyBound(vk::True)
-        .setShaderStorageBufferArrayNonUniformIndexing(vk::True)
+        .setShaderUniformBufferArrayNonUniformIndexing(vk::True)
         .setShaderSampledImageArrayNonUniformIndexing(vk::True)
         .setShaderStorageImageArrayNonUniformIndexing(vk::True)
-        .setDescriptorBindingStorageBufferUpdateAfterBind(vk::True)
+        .setShaderStorageBufferArrayNonUniformIndexing(vk::True)
+        .setDescriptorBindingUniformBufferUpdateAfterBind(vk::True)
         .setDescriptorBindingSampledImageUpdateAfterBind(vk::True)
         .setDescriptorBindingStorageImageUpdateAfterBind(vk::True)
+        .setDescriptorBindingStorageBufferUpdateAfterBind(vk::True)
         .setDescriptorBindingUpdateUnusedWhilePending(vk::True)
         // Timeline semaphores
         .setTimelineSemaphore(vk::True);

@@ -42,7 +42,7 @@ Expected<void> VulkanRenderObjectManager::createRenderObjects(const ObjectManage
 
         if (i > MAX_RENDER_OBJECTS) {
             Logger::warning(
-                "Reached object buffer capacity (" + std::to_string(MAX_RENDER_OBJECTS) +
+                "Failed to create render object: reached object buffer capacity (" + std::to_string(MAX_RENDER_OBJECTS) +
                 "), skipping \"" + objects[i]->getModel().name + "\" and all following objects."
             );
             break;

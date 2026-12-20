@@ -16,25 +16,28 @@ enum class ResourceUsage : std::uint8_t {
     StorageReadWrite,
     TransferSrc,
     TransferDst,
-    Present,
-
-    Count
+    Present
 };
 
-[[nodiscard]] constexpr bool isAttachmentUsage(const ResourceUsage u) noexcept {
-    return u == ResourceUsage::ColorAttachment
-        || u == ResourceUsage::DepthAttachment
-        || u == ResourceUsage::DepthReadOnly;
-}
+namespace Usage {
+    [[nodiscard]] constexpr bool isAttachmentUsage(const ResourceUsage u) noexcept {
+        return u == ResourceUsage::ColorAttachment
+            || u == ResourceUsage::DepthAttachment
+            || u == ResourceUsage::DepthReadOnly;
+    }
 
-[[nodiscard]] constexpr bool isDepthUsage(const ResourceUsage u) noexcept {
-    return u == ResourceUsage::DepthAttachment
-        || u == ResourceUsage::DepthReadOnly;
-}
+    [[nodiscard]] constexpr bool isDepthUsage(const ResourceUsage u) noexcept {
+        return u == ResourceUsage::DepthAttachment
+            || u == ResourceUsage::DepthReadOnly;
+    }
 
-[[nodiscard]] constexpr bool isWriteUsage(const ResourceUsage u) noexcept {
-    return u == ResourceUsage::ColorAttachment || u == ResourceUsage::DepthAttachment || u == ResourceUsage::StorageWrite
-        || u == ResourceUsage::StorageReadWrite || u == ResourceUsage::TransferDst;
+    [[nodiscard]] constexpr bool isWriteUsage(const ResourceUsage u) noexcept {
+        return u == ResourceUsage::ColorAttachment
+            || u == ResourceUsage::DepthAttachment
+            || u == ResourceUsage::StorageWrite
+            || u == ResourceUsage::StorageReadWrite
+            || u == ResourceUsage::TransferDst;
+    }
 }
 
 }

@@ -24,10 +24,6 @@ public:
     VulkanRenderGraph(VulkanRenderGraph&&)            = delete;
     VulkanRenderGraph& operator=(VulkanRenderGraph&&) = delete;
 
-    [[nodiscard]] Expected<void> create() noexcept;
-
-    void destroy() noexcept;
-
     Expected<void> execute(
         vk::CommandBuffer                 commandBuffer,
         const VulkanFrameContext&         frameContext,

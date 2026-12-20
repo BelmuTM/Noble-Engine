@@ -1,6 +1,7 @@
 #include "VulkanGraphResourceManager.h"
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
+#include "graphics/vulkan/common/VulkanTranslate.h"
 
 #include "graphics/vulkan/rendergraph/VulkanRenderGraph.h"
 
@@ -8,25 +9,19 @@ namespace Noble {
 
 Expected<void> VulkanGraphResourceManager::create(
     const VulkanDevice&            device,
-    VulkanSamplerManager&          samplerManager,
-    VulkanBindlessDescriptorTable& descriptorTable,
-    const std::uint32_t            framesInFlight
+    VulkanBindlessDescriptorTable& descriptorTable
 ) noexcept {
     _device          = &device;
-    _samplerManager  = &samplerManager;
     _descriptorTable = &descriptorTable;
-    _framesInFlight  = framesInFlight;
 
     return {};
 }
 
 void VulkanGraphResourceManager::destroy() noexcept {
 
-    _registrations.clear();
-
-    for (const auto& [resource, image] : _entries) {
-        if (image) {
-            image->destroy();
+    for (const auto& entry : _entries) {
+        if (entry.image) {
+            entry.image->destroy();
         }
     }
 
@@ -37,7 +32,9 @@ void VulkanGraphResourceManager::destroy() noexcept {
 
 Expected<void> VulkanGraphResourceManager::recreate(const vk::Extent2D swapchainExtent) const {
 
-    for (auto& [resource, image] : _entries) {
+    for (auto& entry : _entries) {
+
+        auto& [resource, image, descriptors] = entry;
 
         if (!image) continue;
 
@@ -47,26 +44,57 @@ Expected<void> VulkanGraphResourceManager::recreate(const vk::Extent2D swapchain
 
         image->destroy();
 
-        NB_TRY(createResourceImage(*image, image->getFormat(), extent, resource->info.mipLevels, _device));
+        NB_TRY(createResourceImage(
+            *image,
+            image->getFormat(),
+            extent,
+            resource->info.mipLevels,
+            resource->usageFlags,
+            _device
+        ));
 
-        _descriptorTable->updateSampledImage(image.get(), vk::ImageLayout::eShaderReadOnlyOptimal);
+        NB_TRY(writeDescriptors(entry));
     }
 
     return {};
 }
 
+[[nodiscard]] VulkanGraphResourceId VulkanGraphResourceManager::registerImage(
+    const VulkanGraphImageInfo& info, const std::function<VulkanImage*()>& imageResolver
+) {
+    const auto id = static_cast<VulkanGraphResourceId>(_entries.size());
+
+    Entry entry{};
+    entry.resource = std::make_unique<VulkanGraphImage>(info);
+
+    // Image handle
+    if (imageResolver) {
+
+        entry.resource->setImageResolver(imageResolver);
+
+    } else {
+
+        entry.image = std::make_unique<VulkanImage>();
+        entry.resource->setImage(entry.image.get());
+
+        // Descriptors handle
+        entry.descriptors = _descriptorTable->createHandle();
+    }
+
+    _entries.push_back(std::move(entry));
+
+    return id;
+}
+
 Expected<void> VulkanGraphResourceManager::createResourceImage(
-    VulkanImage&        resourceImage,
-    const vk::Format    format,
-    const vk::Extent3D  extent,
-    const std::uint32_t mipLevels,
-    const VulkanDevice* device
+    VulkanImage&              resourceImage,
+    const vk::Format          format,
+    const vk::Extent3D        extent,
+    const std::uint32_t       mipLevels,
+    const vk::ImageUsageFlags usageFlags,
+    const VulkanDevice*       device
 ) {
     const bool isDepth = VulkanImage::isDepthBuffer(format);
-
-    const vk::ImageUsageFlags usageFlags = isDepth
-        ? vk::ImageUsageFlagBits::eDepthStencilAttachment | vk::ImageUsageFlagBits::eSampled
-        : vk::ImageUsageFlagBits::eColorAttachment        | vk::ImageUsageFlagBits::eSampled;
 
     vk::ImageAspectFlags aspectFlags = isDepth
         ? vk::ImageAspectFlagBits::eDepth
@@ -92,50 +120,60 @@ Expected<void> VulkanGraphResourceManager::createResourceImage(
         device
     ));
 
-    NB_TRY(resourceImage.createImageView(vk::ImageViewType::e2D, format, aspectFlags, mipLevels, device));
+    NB_TRY(resourceImage.createImageView(
+        vk::ImageViewType::e2D,
+        format,
+        aspectFlags,
+        mipLevels,
+        device
+    ));
 
     return {};
 }
 
 Expected<void> VulkanGraphResourceManager::allocateResources(const vk::Extent2D swapchainExtent) {
 
-    _entries.resize(_registrations.size());
-    _descriptorIndices.resize(_registrations.size(), 0u);
+    for (auto& entry : _entries) {
 
-    for (VulkanGraphResourceId id = 0; id < _registrations.size(); id++) {
+        auto& [resource, image, descriptors] = entry;
 
-        const auto& [info, resolver] = _registrations[id];
-        auto resource = std::make_unique<VulkanGraphImage>(info);
+        if (!image) continue;
 
-        if (resolver) {
-            resource->setImageResolver(resolver);
+        NB_TRY(createResourceImage(
+            *image,
+            VulkanTranslate::toVkFormat(resource->info.format),
+            resource->info.size.resolve(swapchainExtent),
+            resource->info.mipLevels,
+            resource->usageFlags,
+            _device
+        ));
 
-        } else {
+        NB_TRY(writeDescriptors(entry));
+    }
 
-            auto image = std::make_unique<VulkanImage>();
+    return {};
+}
 
-            NB_TRY(createResourceImage(
-                *image,
-                info.format,
-                info.size.resolve(swapchainExtent),
-                info.mipLevels,
-                _device
-            ));
+Expected<void> VulkanGraphResourceManager::writeDescriptors(const Entry& entry) const {
 
-            VulkanBindlessDescriptorIndex descriptorIndex;
-            NB_TRY_ASSIGN(
-                descriptorIndex,
-                _descriptorTable->getOrCreateSampledImage(image.get())
-            );
+    const auto usageFlags = entry.resource->usageFlags;
 
-            _descriptorIndices[id] = descriptorIndex;
+    // Sampled image
+    if (usageFlags & vk::ImageUsageFlagBits::eSampled) {
+        NB_TRY(_descriptorTable->bind(
+            entry.descriptors,
+            VulkanBindlessDescriptorBinding::SampledImage,
+            VulkanDescriptorInfo::makeSampledImageInfo(*entry.image, vk::ImageLayout::eShaderReadOnlyOptimal, 0)
+        ));
+    }
 
-            resource->setImage(image.get());
-
-            _entries[id].image = std::move(image);
-        }
-
-        _entries[id].resource = std::move(resource);
+    // Storage image
+    if (usageFlags & vk::ImageUsageFlagBits::eStorage) {
+        NB_TRY(_descriptorTable->bind(
+            entry.descriptors,
+            VulkanBindlessDescriptorBinding::StorageImage,
+            VulkanDescriptorInfo::makeStorageImageInfo(*entry.image, 0)
+        ));
     }
 
     return {};

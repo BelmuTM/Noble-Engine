@@ -45,7 +45,7 @@ Expected<void> VulkanRenderer::init(
 
     NB_TRY(createVulkanEntity(&descriptorTable, logicalDevice));
 
-    NB_TRY(createVulkanEntity(&graphResources, device, samplerManager, descriptorTable, _framesInFlight));
+    NB_TRY(createVulkanEntity(&graphResources, device, descriptorTable));
     NB_TRY(createVulkanEntity(&frameResources, device, _framesInFlight));
 
     NB_TRY(createVulkanEntity(&materialManager, device, imageManager, samplerManager, descriptorTable));
@@ -82,10 +82,10 @@ Expected<void> VulkanRenderer::init(
     const DrawListId opaqueDrawList = drawBatchBuilder.registerDrawList({.drawFlags = DrawFlags::Bit::Opaque, .cullMode = CullMode::Frustum});
     const DrawListId debugDrawList  = drawBatchBuilder.registerDrawList({.drawFlags = DrawFlags::Bit::Debug, .cullMode = CullMode::Frustum});
 
-    constexpr auto colorFormat     = vk::Format::eR8G8B8A8Unorm;
-    constexpr auto depthFormat     = vk::Format::eD32Sfloat;
-    constexpr auto compositeFormat = vk::Format::eR16G16B16A16Sfloat;
-    constexpr auto swapchainFormat = vk::Format::eB8G8R8A8Srgb;
+    constexpr auto colorFormat     = Format::RGBA8_Unorm;
+    constexpr auto depthFormat     = Format::D32_Sfloat;
+    constexpr auto compositeFormat = Format::RGBA16_Sfloat;
+    constexpr auto swapchainFormat = Format::BGRA8_Srgb;
 
     using ImageId = const VulkanGraphResourceId;
 
@@ -95,12 +95,23 @@ Expected<void> VulkanRenderer::init(
     ImageId debugBuffer = graphResources.registerImage({.name = "debugBuffer", .format = colorFormat});
     ImageId compositeBuffer = graphResources.registerImage({.name = "compositeBuffer", .format = compositeFormat});
 
-    ImageId swapchainOutput = graphResources.registerExternalImage(
+    ImageId swapchainOutput = graphResources.registerImage(
         {.name = "swapchainOutput", .format = swapchainFormat, .type = VulkanGraphResourceType::SwapchainOutput},
         [&] { return swapchain.getImage(frameResources.getImageIndex()); }
     );
 
-    NB_TRY(graphResources.allocateResources(swapchain.getExtent()));
+    using DescriptorId = VulkanBindlessDescriptorIndex;
+
+    DescriptorId depthBufferId;
+    NB_TRY_ASSIGN(depthBufferId, graphResources.getDescriptorIndex(depthBuffer, VulkanBindlessDescriptorBinding::SampledImage));
+    DescriptorId albedoBufferId;
+    NB_TRY_ASSIGN(albedoBufferId, graphResources.getDescriptorIndex(albedoBuffer, VulkanBindlessDescriptorBinding::SampledImage));
+    DescriptorId normalBufferId;
+    NB_TRY_ASSIGN(normalBufferId, graphResources.getDescriptorIndex(normalBuffer, VulkanBindlessDescriptorBinding::SampledImage));
+    DescriptorId debugBufferId;
+    NB_TRY_ASSIGN(debugBufferId, graphResources.getDescriptorIndex(debugBuffer, VulkanBindlessDescriptorBinding::SampledImage));
+    DescriptorId compositeBufferId;
+    NB_TRY_ASSIGN(compositeBufferId, graphResources.getDescriptorIndex(compositeBuffer, VulkanBindlessDescriptorBinding::SampledImage));
 
     VulkanPipelineId gbufferPipeline = pipelineManager.registerPipeline(
         VulkanGraphicsPipelineDefinition{
@@ -142,7 +153,7 @@ Expected<void> VulkanRenderer::init(
     NB_TRY_ASSIGN(passSampler, samplerManager.getOrCreate({}));
 
     struct GBufferData { vk::DeviceAddress materials; DrawListId drawList; };
-    const GBufferData gbufferData{materialManager.getBufferAddress(), opaqueDrawList};
+    const GBufferData gbufferData(materialManager.getBufferAddress(), opaqueDrawList);
 
     const auto recordGBuffer = [gbufferPipeline, gbufferData](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.beginQuery();
@@ -171,12 +182,7 @@ Expected<void> VulkanRenderer::init(
     };
 
     struct Composite0Data { std::uint32_t depth, albedo, normal, sampler; };
-    const Composite0Data composite0Data(
-        graphResources.getDescriptorIndex(depthBuffer),
-        graphResources.getDescriptorIndex(albedoBuffer),
-        graphResources.getDescriptorIndex(normalBuffer),
-        passSampler
-    );
+    const Composite0Data composite0Data(depthBufferId, albedoBufferId, normalBufferId, passSampler);
 
     const auto recordComposite0 = [compositePipeline0, composite0Data](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.bindPipeline(compositePipeline0);
@@ -191,15 +197,7 @@ Expected<void> VulkanRenderer::init(
     };
 
     struct Composite1Data { std::uint32_t depth, albedo, normal, debug, composite, sampler; };
-
-    const Composite1Data composite1Data(
-        graphResources.getDescriptorIndex(depthBuffer),
-        graphResources.getDescriptorIndex(albedoBuffer),
-        graphResources.getDescriptorIndex(normalBuffer),
-        graphResources.getDescriptorIndex(debugBuffer),
-        graphResources.getDescriptorIndex(compositeBuffer),
-        passSampler
-    );
+    const Composite1Data composite1Data(depthBufferId, albedoBufferId, normalBufferId, debugBufferId, compositeBufferId, passSampler);
 
     const auto recordComposite1 = [compositePipeline1, composite1Data](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.bindPipeline(compositePipeline1);
@@ -226,7 +224,7 @@ Expected<void> VulkanRenderer::init(
         .addPass(
             VulkanPassInfo::Graphics("Debug_Pass")
                 .colorAttachment(debugBuffer)
-                .resource({.resourceId = depthBuffer, .usage = VulkanGraphResourceUsage::DepthAttachment, .attachment = loadOps})
+                .resource({.resourceId = depthBuffer, .usage = ResourceUsage::DepthAttachment, .attachment = loadOps})
                 .execute(recordDebug)
         )
         .addPass(
@@ -263,6 +261,8 @@ Expected<void> VulkanRenderer::init(
     NB_TRY(meshManager.fillBuffers());
 
     NB_TRY(renderGraphBuilder.build());
+
+    NB_TRY(graphResources.allocateResources(swapchain.getExtent()));
 
     materialManager.updateMaterials();
 

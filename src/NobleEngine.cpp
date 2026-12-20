@@ -58,7 +58,7 @@ int main() {
         );
     }
 
-    Noble::Runtime runtime(sceneSponzaIntel, Noble::Engine::running);
+    Noble::Runtime runtime(sceneSponza, Noble::Engine::running);
 
     Noble::Engine::fatalOnFail(runtime.init());
 

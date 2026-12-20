@@ -37,8 +37,10 @@ private:
 
     [[nodiscard]] Expected<VulkanPass*> allocatePass(const VulkanPassInfo& info) const;
 
-    [[nodiscard]] Expected<void> scheduleTransitions(
-        VulkanPass* pass, ResourceStates& resourceStates, vk::PipelineStageFlags2 shaderStages
+    [[nodiscard]] Expected<void> resolveResourceUsages(
+        VulkanPass*             pass,
+        ResourceStates&         resourceStates,
+        vk::PipelineStageFlags2 shaderStages
     ) const;
 
     const VulkanRenderGraphBuilderContext _context;

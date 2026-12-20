@@ -113,7 +113,9 @@ Expected<void> VulkanDrawBatchBuilder::build(
         const auto base = static_cast<std::uint32_t>(_indirections.size());
 
         if (base + _entries.size() > MAX_INSTANCES) {
-            return VK_FAIL("Failed to build draw command batches: exceeded maximum instances.");
+            return VK_FAIL(
+                "Failed to build draw command batches: reached maximum instances (" + std::to_string(MAX_INSTANCES) + ")."
+            );
         }
 
         // Run-length encoding

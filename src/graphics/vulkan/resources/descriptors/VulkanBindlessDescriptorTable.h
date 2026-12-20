@@ -10,8 +10,11 @@
 #include "graphics/vulkan/resources/samplers/VulkanSamplerManager.h"
 
 #include <array>
+#include <vector>
 
 namespace Noble {
+
+using VulkanBindlessHandle = std::uint32_t;
 
 using VulkanBindlessDescriptorIndex = std::uint32_t;
 
@@ -47,65 +50,66 @@ public:
 
     void destroy() noexcept;
 
+    [[nodiscard]] VulkanBindlessHandle createHandle() noexcept {
+        _slots.push_back(EMPTY_SLOTS);
+        return static_cast<VulkanBindlessHandle>(_slots.size() - 1);
+    }
+
     [[nodiscard]] Expected<VulkanBindlessDescriptorIndex> allocate(VulkanBindlessDescriptorBinding binding);
 
-    [[nodiscard]] Expected<VulkanBindlessDescriptorIndex> getOrCreateSampledImage(const VulkanImage* image);
-    // [[nodiscard]] Expected<VulkanBindlessDescriptorIndex> getOrCreateStorageImage(const VulkanImage* image);
+    [[nodiscard]] Expected<VulkanBindlessDescriptorIndex> acquire(
+        VulkanBindlessHandle            handle,
+        VulkanBindlessDescriptorBinding binding
+    );
+
+    [[nodiscard]] Expected<VulkanBindlessDescriptorIndex> bind(
+        VulkanBindlessHandle            handle,
+        VulkanBindlessDescriptorBinding binding,
+        const VulkanDescriptorInfo&     info
+    );
 
     void update(
         VulkanBindlessDescriptorBinding binding,
-        VulkanBindlessDescriptorIndex   index,
+        VulkanBindlessDescriptorIndex   descriptorIndex,
         VulkanDescriptorInfo            info
     ) const;
-
-    void updateSampledImage(const VulkanImage* image, vk::ImageLayout layout) const;
-    // void updateStorageImage(const VulkanImage* image) const;
 
     [[nodiscard]] Expected<void> syncSamplerDescriptors(const VulkanSamplerManager& samplerManager);
 
     [[nodiscard]] static VulkanDescriptorScheme getDescriptorScheme() noexcept {
-
-        constexpr auto flags = vk::DescriptorBindingFlagBits::ePartiallyBound
-                             | vk::DescriptorBindingFlagBits::eUpdateAfterBind
-                             | vk::DescriptorBindingFlagBits::eUpdateUnusedWhilePending;
-
-        return VulkanDescriptorScheme{
-            {BINDING_SAMPLERS      , vk::DescriptorType::eSampler,      vk::ShaderStageFlagBits::eAll, MAX_SAMPLERS,       flags},
-            {BINDING_SAMPLED_IMAGES, vk::DescriptorType::eSampledImage, vk::ShaderStageFlagBits::eAll, MAX_SAMPLED_IMAGES, flags},
-            {BINDING_STORAGE_IMAGES, vk::DescriptorType::eStorageImage, vk::ShaderStageFlagBits::eAll, MAX_STORAGE_IMAGES, flags},
-        };
+        return VulkanDescriptorScheme{DESCRIPTOR_SCHEME.begin(), DESCRIPTOR_SCHEME.end()};
     }
 
     [[nodiscard]] vk::DescriptorSetLayout getLayout() const noexcept { return _descriptorManager.getLayout(); }
     [[nodiscard]] vk::DescriptorSet       getSet()    const noexcept { return _descriptorSet->getSet(0); }
 
 private:
-    void updateSampledImage(
-        VulkanBindlessDescriptorIndex index,
-        const VulkanImage*            image,
-        vk::ImageLayout               layout
-    ) const;
-
     static constexpr std::size_t BINDING_COUNT = static_cast<std::size_t>(VulkanBindlessDescriptorBinding::Count);
 
-    static constexpr std::array<std::uint32_t, BINDING_COUNT> CAPACITIES{
-        MAX_SAMPLERS, MAX_SAMPLED_IMAGES, MAX_STORAGE_IMAGES
-    };
+    static constexpr auto DESCRIPTOR_BINDING_FLAGS = vk::DescriptorBindingFlagBits::ePartiallyBound
+                                                   | vk::DescriptorBindingFlagBits::eUpdateAfterBind
+                                                   | vk::DescriptorBindingFlagBits::eUpdateUnusedWhilePending;
 
-    static constexpr std::array<vk::DescriptorType, BINDING_COUNT> TYPES{
-        vk::DescriptorType::eSampler, vk::DescriptorType::eSampledImage, vk::DescriptorType::eStorageImage
-    };
+    static constexpr std::array<VulkanDescriptorBindingInfo, BINDING_COUNT> DESCRIPTOR_SCHEME{{
+        {.binding = BINDING_SAMPLERS      , .type = vk::DescriptorType::eSampler     , .stageFlags = vk::ShaderStageFlagBits::eAll, .count = MAX_SAMPLERS      , .bindingFlags = DESCRIPTOR_BINDING_FLAGS},
+        {.binding = BINDING_SAMPLED_IMAGES, .type = vk::DescriptorType::eSampledImage, .stageFlags = vk::ShaderStageFlagBits::eAll, .count = MAX_SAMPLED_IMAGES, .bindingFlags = DESCRIPTOR_BINDING_FLAGS},
+        {.binding = BINDING_STORAGE_IMAGES, .type = vk::DescriptorType::eStorageImage, .stageFlags = vk::ShaderStageFlagBits::eAll, .count = MAX_STORAGE_IMAGES, .bindingFlags = DESCRIPTOR_BINDING_FLAGS},
+    }};
 
-    VulkanDescriptorManager _descriptorManager{};
+    static constexpr std::array<VulkanBindlessDescriptorIndex, BINDING_COUNT> EMPTY_SLOTS = [] {
+        std::array<VulkanBindlessDescriptorIndex, BINDING_COUNT> slots{};
+        slots.fill(INVALID_DESCRIPTOR_ID);
+        return slots;
+    }();
 
+    VulkanDescriptorManager     _descriptorManager{};
     const VulkanDescriptorSets* _descriptorSet = nullptr;
 
     std::array<std::uint32_t, BINDING_COUNT> _nextIndex{};
 
     std::uint32_t _registeredSamplers = 0;
 
-    std::unordered_map<const VulkanImage*, VulkanBindlessDescriptorIndex> _sampledImageDescriptorIndices{};
-    std::unordered_map<const VulkanImage*, VulkanBindlessDescriptorIndex> _storageImageDescriptorIndices{};
+    std::vector<std::array<VulkanBindlessDescriptorIndex, BINDING_COUNT>> _slots{};
 };
 
 }
