@@ -1,8 +1,8 @@
 #include "Camera.h"
 
-#include <cmath>
-
 #include <glm/gtx/quaternion.hpp>
+
+#include <cmath>
 
 namespace Noble {
 

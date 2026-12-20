@@ -1,11 +1,11 @@
 #pragma once
 
+#include <glm/glm.hpp>
+
 #include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <string>
-
-#include <glm/glm.hpp>
 
 namespace Noble {
 

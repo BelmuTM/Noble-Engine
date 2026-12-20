@@ -4,9 +4,9 @@
 
 #include "core/input/InputManager.h"
 
-#include <unordered_map>
-
 #include <glm/vec3.hpp>
+
+#include <unordered_map>
 
 namespace Noble {
 

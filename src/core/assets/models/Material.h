@@ -4,10 +4,10 @@
 
 #include "core/assets/AssetPaths.h"
 
+#include <glm/glm.hpp>
+
 #include <filesystem>
 #include <string>
-
-#include <glm/glm.hpp>
 
 namespace Noble {
 

@@ -1,13 +1,12 @@
 #pragma once
 
 #include "core/debug/ErrorHandling.h"
-
-#include <string>
+#include "core/debug/Logger.h"
 
 #include <glm/vec3.hpp>
 #include <vulkan/vulkan.hpp>
 
-#include "core/debug/Logger.h"
+#include <string>
 
 #ifdef NB_FAIL
 #define VK_FAIL(msg) \

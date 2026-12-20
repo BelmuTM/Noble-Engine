@@ -1,9 +1,9 @@
 #pragma once
 
+#include <glm/vec3.hpp>
+
 #include <ctime>
 #include <string>
-
-#include <glm/vec3.hpp>
 
 namespace Noble::Utility {
     void localtime(std::tm& tm, const std::time_t* time);

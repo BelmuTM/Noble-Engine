@@ -2,11 +2,11 @@
 
 #include "KeyMap.h"
 
-#include <unordered_set>
-#include <vector>
-
 #include <GLFW/glfw3.h>
 #include <glm/vec2.hpp>
+
+#include <unordered_set>
+#include <vector>
 
 namespace Noble {
 

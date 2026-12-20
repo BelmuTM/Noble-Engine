@@ -2,6 +2,8 @@
 
 #include "core/debug/ErrorHandling.h"
 
+#include "core/render/graph/PassResourceUse.h"
+
 #include "graphics/vulkan/rendergraph/resources/VulkanGraphImage.h"
 
 #include <functional>
@@ -21,7 +23,7 @@ struct VulkanPassInfo {
 
     VulkanPassType type = VulkanPassType::Graphics;
 
-    std::vector<VulkanPassResourceUse> resources{};
+    std::vector<PassResourceUse> resources{};
 
     std::function<Expected<void>(VulkanRecordContext&)> record;
 
@@ -33,31 +35,31 @@ struct VulkanPassInfo {
         return VulkanPassInfo(std::move(_name), VulkanPassType::Compute);
     }
 
-    VulkanPassInfo& resource(const VulkanPassResourceUse& use) {
+    VulkanPassInfo& resource(const PassResourceUse& use) {
         resources.emplace_back(use); return *this;
     }
 
-    VulkanPassInfo& colorAttachment(const VulkanGraphResourceId id) {
+    VulkanPassInfo& colorAttachment(const GraphResourceId id) {
         resources.emplace_back(id, ResourceUsage::ColorAttachment); return *this;
     }
 
-    VulkanPassInfo& depthAttachment(const VulkanGraphResourceId id) {
+    VulkanPassInfo& depthAttachment(const GraphResourceId id) {
         resources.emplace_back(id, ResourceUsage::DepthAttachment); return *this;
     }
 
-    VulkanPassInfo& sampledRead(const VulkanGraphResourceId id) {
+    VulkanPassInfo& sampledRead(const GraphResourceId id) {
         resources.emplace_back(id, ResourceUsage::SampledRead); return *this;
     }
 
-    VulkanPassInfo& storageRead(const VulkanGraphResourceId id) {
+    VulkanPassInfo& storageRead(const GraphResourceId id) {
         resources.emplace_back(id, ResourceUsage::StorageRead); return *this;
     }
 
-    VulkanPassInfo& storageWrite(const VulkanGraphResourceId id) {
+    VulkanPassInfo& storageWrite(const GraphResourceId id) {
         resources.emplace_back(id, ResourceUsage::StorageWrite); return *this;
     }
 
-    VulkanPassInfo& storageReadWrite(const VulkanGraphResourceId id) {
+    VulkanPassInfo& storageReadWrite(const GraphResourceId id) {
         resources.emplace_back(id, ResourceUsage::StorageReadWrite); return *this;
     }
 

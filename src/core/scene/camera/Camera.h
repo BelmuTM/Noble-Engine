@@ -2,10 +2,10 @@
 
 #include "common/Math.h"
 
-#include <algorithm>
-
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
+
+#include <algorithm>
 
 namespace Noble {
 

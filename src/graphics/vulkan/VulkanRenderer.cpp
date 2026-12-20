@@ -1,6 +1,9 @@
 #include "VulkanRenderer.h"
 
 #include "core/debug/ScopedTimer.h"
+#include "core/render/types/AttachmentOps.h"
+#include "core/render/types/ResourceUsage.h"
+
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
 #include "graphics/vulkan/rendergraph/VulkanRenderGraphBuilder.h"
@@ -87,16 +90,14 @@ Expected<void> VulkanRenderer::init(
     constexpr auto compositeFormat = Format::RGBA16_Sfloat;
     constexpr auto swapchainFormat = Format::BGRA8_Srgb;
 
-    using ImageId = const VulkanGraphResourceId;
+    GraphResourceId depthBuffer = graphResources.registerImage({.name = "depthBuffer", .format = depthFormat});
+    GraphResourceId albedoBuffer = graphResources.registerImage({.name = "albedoBuffer", .format = colorFormat});
+    GraphResourceId normalBuffer = graphResources.registerImage({.name = "normalBuffer", .format = colorFormat});
+    GraphResourceId debugBuffer = graphResources.registerImage({.name = "debugBuffer", .format = colorFormat});
+    GraphResourceId compositeBuffer = graphResources.registerImage({.name = "compositeBuffer", .format = compositeFormat});
 
-    ImageId depthBuffer = graphResources.registerImage({.name = "depthBuffer", .format = depthFormat});
-    ImageId albedoBuffer = graphResources.registerImage({.name = "albedoBuffer", .format = colorFormat});
-    ImageId normalBuffer = graphResources.registerImage({.name = "normalBuffer", .format = colorFormat});
-    ImageId debugBuffer = graphResources.registerImage({.name = "debugBuffer", .format = colorFormat});
-    ImageId compositeBuffer = graphResources.registerImage({.name = "compositeBuffer", .format = compositeFormat});
-
-    ImageId swapchainOutput = graphResources.registerImage(
-        {.name = "swapchainOutput", .format = swapchainFormat, .type = VulkanGraphResourceType::SwapchainOutput},
+    GraphResourceId swapchainOutput = graphResources.registerImage(
+        {.name = "swapchainOutput", .format = swapchainFormat, .type = GraphResourceType::Presentation},
         [&] { return swapchain.getImage(frameResources.getImageIndex()); }
     );
 
@@ -211,7 +212,7 @@ Expected<void> VulkanRenderer::init(
         return {};
     };
 
-    static constexpr VulkanAttachmentOps loadOps{.loadOp = vk::AttachmentLoadOp::eLoad};
+    static constexpr AttachmentOps loadOps{.loadOp = AttachmentLoadOp::Load};
 
     renderGraphBuilder
         .addPass(

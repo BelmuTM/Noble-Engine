@@ -38,7 +38,8 @@ Expected<void> VulkanGraphResourceManager::recreate(const vk::Extent2D swapchain
 
         if (!image) continue;
 
-        const vk::Extent3D extent = resource->info.size.resolve(swapchainExtent);
+        const vk::Extent3D extent =
+            VulkanTranslate::toVkExtent3D(resource->info.size.resolve(VulkanTranslate::fromVkExtent2D(swapchainExtent)));
 
         if (extent == image->getExtent()) continue; // Fixed-size resource, or unchanged
 
@@ -59,10 +60,10 @@ Expected<void> VulkanGraphResourceManager::recreate(const vk::Extent2D swapchain
     return {};
 }
 
-[[nodiscard]] VulkanGraphResourceId VulkanGraphResourceManager::registerImage(
-    const VulkanGraphImageInfo& info, const std::function<VulkanImage*()>& imageResolver
+[[nodiscard]] GraphResourceId VulkanGraphResourceManager::registerImage(
+    const GraphImageInfo& info, const std::function<VulkanImage*()>& imageResolver
 ) {
-    const auto id = static_cast<VulkanGraphResourceId>(_entries.size());
+    const auto id = static_cast<GraphResourceId>(_entries.size());
 
     Entry entry{};
     entry.resource = std::make_unique<VulkanGraphImage>(info);
@@ -142,7 +143,7 @@ Expected<void> VulkanGraphResourceManager::allocateResources(const vk::Extent2D 
         NB_TRY(createResourceImage(
             *image,
             VulkanTranslate::toVkFormat(resource->info.format),
-            resource->info.size.resolve(swapchainExtent),
+            VulkanTranslate::toVkExtent3D(resource->info.size.resolve(VulkanTranslate::fromVkExtent2D(swapchainExtent))),
             resource->info.mipLevels,
             resource->usageFlags,
             _device

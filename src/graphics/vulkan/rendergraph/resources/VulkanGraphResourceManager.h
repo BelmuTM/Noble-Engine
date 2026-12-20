@@ -35,31 +35,31 @@ public:
 
     void destroy() noexcept;
 
-    [[nodiscard]] VulkanGraphResourceId registerImage(
-        const VulkanGraphImageInfo& info, const std::function<VulkanImage*()>& imageResolver = {}
+    [[nodiscard]] GraphResourceId registerImage(
+        const GraphImageInfo& info, const std::function<VulkanImage*()>& imageResolver = {}
     );
 
     [[nodiscard]] Expected<void> recreate(vk::Extent2D swapchainExtent) const;
 
     [[nodiscard]] Expected<void> allocateResources(vk::Extent2D swapchainExtent);
 
-    [[nodiscard]] VulkanGraphImage* getResource(const VulkanGraphResourceId id) noexcept {
+    [[nodiscard]] VulkanGraphImage* getResource(const GraphResourceId id) noexcept {
         return id < _entries.size() ? _entries[id].resource.get() : nullptr;
     }
 
-    [[nodiscard]] const VulkanGraphImage* getResource(const VulkanGraphResourceId id) const noexcept {
+    [[nodiscard]] const VulkanGraphImage* getResource(const GraphResourceId id) const noexcept {
         return id < _entries.size() ? _entries[id].resource.get() : nullptr;
     }
 
     [[nodiscard]] Expected<VulkanBindlessDescriptorIndex> getDescriptorIndex(
-        const VulkanGraphResourceId id, const VulkanBindlessDescriptorBinding binding
+        const GraphResourceId id, const VulkanBindlessDescriptorBinding binding
     ) const {
         return _descriptorTable->acquire(_entries[id].descriptors, binding);
     }
 
 private:
     struct Registration {
-        VulkanGraphImageInfo          info;
+        GraphImageInfo          info;
         std::function<VulkanImage*()> imageResolver{};
     };
 

@@ -1,6 +1,9 @@
 #include "VulkanRenderGraph.h"
 
+#include "core/render/graph/PassResourceUse.h"
+
 #include "graphics/vulkan/common/VulkanDebugger.h"
+#include "graphics/vulkan/common/VulkanTranslate.h"
 
 #include "graphics/vulkan/rendergraph/record/VulkanRecordContext.h"
 #include "graphics/vulkan/resources/images/VulkanImageBarrier.h"
@@ -58,16 +61,16 @@ void recordTransitions(
 }
 
 [[nodiscard]] vk::RenderingAttachmentInfo makeAttachmentInfo(
-    const VulkanGraphImage& resource, const VulkanPassResourceUse& use
+    const VulkanGraphImage& resource, const PassResourceUse& use
 ) {
-    const auto [loadOp, storeOp] = use.attachment.value_or(VulkanAttachmentOps{});
+    const auto [loadOp, storeOp, clearValue] = use.attachment.value_or(AttachmentOps{});
 
     return vk::RenderingAttachmentInfo{}
         .setImageView(resource.resolveImage()->getImageView())
-        .setImageLayout(VulkanGraphImage::stateForUsage(use.usage, {}).layout)
-        .setLoadOp(loadOp)
-        .setStoreOp(storeOp)
-        .setClearValue(resource.info.clearValue);
+        .setImageLayout(VulkanTranslate::stateForUsage(use.usage, {}).layout)
+        .setLoadOp(VulkanTranslate::toVkAttachmentLoadOp(loadOp))
+        .setStoreOp(VulkanTranslate::toVkAttachmentStoreOp(storeOp))
+        .setClearValue(VulkanTranslate::toVkClearValue(clearValue));
 }
 
 }

@@ -1,10 +1,11 @@
 #include "VulkanRenderGraphBuilder.h"
 
+#include "core/render/types/AttachmentOps.h"
+
 #include "graphics/vulkan/common/VulkanDebugger.h"
+#include "graphics/vulkan/common/VulkanTranslate.h"
 
 #include <unordered_set>
-
-#include "graphics/vulkan/common/VulkanTranslate.h"
 
 namespace Noble {
 
@@ -43,9 +44,9 @@ Expected<void> VulkanRenderGraphBuilder::resolveResourceUsages(
 
     const VulkanPassInfo& passInfo = pass->getPassInfo();
 
-    const auto presentState = VulkanGraphImage::stateForUsage(ResourceUsage::Present, {});
+    const auto presentState = VulkanTranslate::stateForUsage(ResourceUsage::Present, {});
 
-    std::unordered_set<VulkanGraphResourceId> usedInPass{};
+    std::unordered_set<GraphResourceId> usedInPass{};
 
     for (const auto& [resourceId, usage, attachment] : passInfo.resources) {
 
@@ -62,7 +63,7 @@ Expected<void> VulkanRenderGraphBuilder::resolveResourceUsages(
         // A read-only attachment can't be cleared
         if (
             usage == ResourceUsage::DepthReadOnly &&
-            attachment.value_or(VulkanAttachmentOps{}).loadOp == vk::AttachmentLoadOp::eClear
+            attachment.value_or(AttachmentOps{}).loadOp == AttachmentLoadOp::Clear
         ) {
             return VK_FAIL("Read-only depth attachment \"" + resource->info.name + "\" must declare loadOp = Load.");
         }
@@ -73,7 +74,7 @@ Expected<void> VulkanRenderGraphBuilder::resolveResourceUsages(
 
         // Transitions scheduling
 
-        const auto nextState    = VulkanGraphImage::stateForUsage(usage, shaderStages);
+        const auto nextState    = VulkanTranslate::stateForUsage(usage, shaderStages);
         auto&      currentState = resourceStates.try_emplace(resource).first->second;
 
         if (currentState.needsBarrierTo(nextState)) {
@@ -81,7 +82,7 @@ Expected<void> VulkanRenderGraphBuilder::resolveResourceUsages(
         }
 
         // Swapchain images go back to the present layout at the end of every pass that uses them
-        if (resource->info.type == VulkanGraphResourceType::SwapchainOutput) {
+        if (resource->info.type == GraphResourceType::Presentation) {
             pass->addExitTransition({.resource = resource, .srcState = nextState, .dstState = presentState});
             currentState = presentState;
 

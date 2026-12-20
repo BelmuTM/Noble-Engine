@@ -1,9 +1,13 @@
 #pragma once
 
+#include "core/render/types/AttachmentOps.h"
+#include "core/render/types/Extent.h"
 #include "core/render/types/Format.h"
 #include "core/render/types/ResourceUsage.h"
 
 #include "graphics/vulkan/common/VulkanHeader.h"
+
+#include "graphics/vulkan/resources/images/VulkanImageState.h"
 
 namespace Noble::VulkanTranslate {
 
@@ -94,6 +98,56 @@ static_assert([] {
     return true;
 }(), "Format <-> vk::Format mapping is not a bijection");
 
+// Extent
+
+[[nodiscard]] constexpr vk::Extent2D toVkExtent2D(const Extent2D extent2D) noexcept {
+    return vk::Extent2D{
+        extent2D.width,
+        extent2D.height
+    };
+}
+
+[[nodiscard]] constexpr Extent2D fromVkExtent2D(const vk::Extent2D extent2D) noexcept {
+    return Extent2D{
+        .width  = extent2D.width,
+        .height = extent2D.height
+    };
+}
+
+[[nodiscard]] constexpr vk::Extent3D toVkExtent3D(const Extent3D extent3D) noexcept {
+    return vk::Extent3D{
+        extent3D.width,
+        extent3D.height,
+        extent3D.depth
+    };
+}
+
+[[nodiscard]] constexpr Extent3D fromVkExtent3D(const vk::Extent3D extent3D) noexcept {
+    return Extent3D{
+        .width  = extent3D.width,
+        .height = extent3D.height,
+        .depth  = extent3D.depth
+    };
+}
+
+// Clear value
+
+[[nodiscard]] constexpr vk::ClearColorValue toVkClearColorValue(const Color clearColor) noexcept {
+    return vk::ClearColorValue{clearColor.r, clearColor.g, clearColor.b, clearColor.a};
+}
+
+[[nodiscard]] constexpr vk::ClearDepthStencilValue toVkClearDepthStencilValue(
+    const ClearDepthStencil clearDepthStencil
+) noexcept {
+    return vk::ClearDepthStencilValue{clearDepthStencil.depth, clearDepthStencil.stencil};
+}
+
+[[nodiscard]] constexpr vk::ClearValue toVkClearValue(const ClearValue& clearValue) noexcept {
+    return vk::ClearValue{}
+        .setColor(toVkClearColorValue(clearValue.color))
+        .setDepthStencil(toVkClearDepthStencilValue(clearValue.depthStencil));
+}
+
 // Image aspect flags
 
 [[nodiscard]] constexpr vk::ImageAspectFlags toVkImageAspectFlags(const Format format) noexcept {
@@ -141,6 +195,92 @@ static_assert([] {
     }
 
     return {};
+}
+
+// Image state
+
+[[nodiscard]] constexpr VulkanImageState stateForUsage(
+    const ResourceUsage usage, const vk::PipelineStageFlags2 shaderStages
+) {
+    using Usage  = ResourceUsage;
+    using Layout = vk::ImageLayout;
+    using Stage  = vk::PipelineStageFlagBits2;
+    using Access = vk::AccessFlagBits2;
+
+    switch (usage) {
+
+        case Usage::ColorAttachment:
+            return {
+                Layout::eColorAttachmentOptimal,
+                Stage::eColorAttachmentOutput,
+                Access::eColorAttachmentRead | Access::eColorAttachmentWrite
+            };
+
+        case Usage::DepthAttachment:
+            return {
+                Layout::eDepthStencilAttachmentOptimal,
+                Stage::eEarlyFragmentTests | Stage::eLateFragmentTests,
+                Access::eDepthStencilAttachmentRead | Access::eDepthStencilAttachmentWrite
+            };
+
+        case Usage::DepthReadOnly:
+            return {
+                Layout::eDepthStencilReadOnlyOptimal,
+                Stage::eEarlyFragmentTests | Stage::eLateFragmentTests,
+                Access::eDepthStencilAttachmentRead
+            };
+
+        case Usage::SampledRead:
+            return {Layout::eShaderReadOnlyOptimal, shaderStages, Access::eShaderSampledRead};
+
+        case Usage::StorageRead:
+            return {Layout::eGeneral, shaderStages, Access::eShaderStorageRead};
+
+        case Usage::StorageWrite:
+            return {Layout::eGeneral, shaderStages, Access::eShaderStorageWrite};
+
+        case Usage::StorageReadWrite:
+            return {Layout::eGeneral, shaderStages, Access::eShaderStorageRead | Access::eShaderStorageWrite};
+
+        case Usage::TransferSrc:
+            return {Layout::eTransferSrcOptimal, Stage::eAllTransfer, Access::eTransferRead};
+
+        case Usage::TransferDst:
+            return {Layout::eTransferDstOptimal, Stage::eAllTransfer, Access::eTransferWrite};
+
+        case Usage::Present:
+            return {Layout::ePresentSrcKHR, Stage::eAllCommands, {}};
+
+        case ResourceUsage::Undefined:
+            break;
+    }
+
+    return {};
+}
+
+// Attachments ops
+
+[[nodiscard]] constexpr vk::AttachmentLoadOp toVkAttachmentLoadOp(const AttachmentLoadOp op) noexcept {
+
+    switch (op) {
+        case AttachmentLoadOp::None:     return vk::AttachmentLoadOp::eNone;
+        case AttachmentLoadOp::Load:     return vk::AttachmentLoadOp::eLoad;
+        case AttachmentLoadOp::Clear:    return vk::AttachmentLoadOp::eClear;
+        case AttachmentLoadOp::DontCare: return vk::AttachmentLoadOp::eDontCare;
+    }
+
+    return vk::AttachmentLoadOp::eDontCare;
+}
+
+[[nodiscard]] constexpr vk::AttachmentStoreOp toVkAttachmentStoreOp(const AttachmentStoreOp op) noexcept {
+
+    switch (op) {
+        case AttachmentStoreOp::None:     return vk::AttachmentStoreOp::eNone;
+        case AttachmentStoreOp::Store:    return vk::AttachmentStoreOp::eStore;
+        case AttachmentStoreOp::DontCare: return vk::AttachmentStoreOp::eDontCare;
+    }
+
+    return vk::AttachmentStoreOp::eDontCare;
 }
 
 }

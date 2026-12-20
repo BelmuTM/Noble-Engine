@@ -1,8 +1,8 @@
 #include "Platform.h"
 
-#include <cstdint>
-
 #include <GLFW/glfw3.h>
+
+#include <cstdint>
 
 namespace Noble::Platform {
     Expected<void> init() {
