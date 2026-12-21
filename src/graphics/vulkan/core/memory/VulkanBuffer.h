@@ -102,12 +102,12 @@ public:
 private:
     const VulkanDevice* _device = nullptr;
 
+    VmaAllocation _allocation = VK_NULL_HANDLE;
+
     vk::Buffer     _buffer{};
     vk::DeviceSize _bufferSize = 0;
 
     vk::DeviceAddress _deviceAddress = 0;
-
-    VmaAllocation _allocation = VK_NULL_HANDLE;
 
     void* _mappedPointer = nullptr;
 };

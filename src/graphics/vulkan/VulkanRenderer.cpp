@@ -117,7 +117,7 @@ Expected<void> VulkanRenderer::init(
     VulkanPipelineId gbufferPipeline = pipelineManager.registerPipeline(
         VulkanGraphicsPipelineDefinition{
             .name = "gbuffer",
-            .programPath = "mesh_render",
+            .programPath = "mesh_render.slang",
             .state = {.depthWrite = true},
             .target = {.colorAttachmentFormats = {colorFormat, colorFormat}, .depthAttachmentFormat = depthFormat}
         }
@@ -126,7 +126,7 @@ Expected<void> VulkanRenderer::init(
     VulkanPipelineId debugPipeline = pipelineManager.registerPipeline(
         VulkanGraphicsPipelineDefinition{
             .name = "debug",
-            .programPath = "debug",
+            .programPath = "debug.slang",
             .state = {.topology = vk::PrimitiveTopology::eLineList, .cullMode = vk::CullModeFlagBits::eNone, .depthWrite = true},
             .target = {.colorAttachmentFormats = {colorFormat}, .depthAttachmentFormat = depthFormat}
         }
@@ -135,7 +135,7 @@ Expected<void> VulkanRenderer::init(
     VulkanPipelineId compositePipeline0 = pipelineManager.registerPipeline(
         VulkanGraphicsPipelineDefinition{
             .name = "composite_0",
-            .programPath = "composite_0",
+            .programPath = "composite_0.slang",
             .state = {.cullMode = vk::CullModeFlagBits::eNone, .meshVertexInput = false},
             .target = {.colorAttachmentFormats = {compositeFormat}}
         }
@@ -144,7 +144,7 @@ Expected<void> VulkanRenderer::init(
     VulkanPipelineId compositePipeline1 = pipelineManager.registerPipeline(
         VulkanGraphicsPipelineDefinition{
             .name = "composite_1",
-            .programPath = "composite_1",
+            .programPath = "composite_1.slang",
             .state = {.cullMode = vk::CullModeFlagBits::eNone, .meshVertexInput = false},
             .target = {.colorAttachmentFormats = {swapchainFormat}}
         }

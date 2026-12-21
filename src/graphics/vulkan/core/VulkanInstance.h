@@ -30,7 +30,7 @@ public:
     [[nodiscard]] vk::Instance handle() const noexcept { return _instance; }
 
 private:
-    std::vector<const char*> getRequiredExtensions() const;
+    [[nodiscard]] std::vector<const char*> getRequiredExtensions() const;
 
     Expected<void> createInstance();
 

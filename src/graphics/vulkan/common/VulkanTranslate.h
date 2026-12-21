@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/assets/shaders/ShaderAsset.h"
 #include "core/render/types/AttachmentOps.h"
 #include "core/render/types/Extent.h"
 #include "core/render/types/Format.h"
@@ -130,24 +131,6 @@ static_assert([] {
     };
 }
 
-// Clear value
-
-[[nodiscard]] constexpr vk::ClearColorValue toVkClearColorValue(const Color clearColor) noexcept {
-    return vk::ClearColorValue{clearColor.r, clearColor.g, clearColor.b, clearColor.a};
-}
-
-[[nodiscard]] constexpr vk::ClearDepthStencilValue toVkClearDepthStencilValue(
-    const ClearDepthStencil clearDepthStencil
-) noexcept {
-    return vk::ClearDepthStencilValue{clearDepthStencil.depth, clearDepthStencil.stencil};
-}
-
-[[nodiscard]] constexpr vk::ClearValue toVkClearValue(const ClearValue& clearValue) noexcept {
-    return vk::ClearValue{}
-        .setColor(toVkClearColorValue(clearValue.color))
-        .setDepthStencil(toVkClearDepthStencilValue(clearValue.depthStencil));
-}
-
 // Image aspect flags
 
 [[nodiscard]] constexpr vk::ImageAspectFlags toVkImageAspectFlags(const Format format) noexcept {
@@ -201,7 +184,7 @@ static_assert([] {
 
 [[nodiscard]] constexpr VulkanImageState stateForUsage(
     const ResourceUsage usage, const vk::PipelineStageFlags2 shaderStages
-) {
+) noexcept {
     using Usage  = ResourceUsage;
     using Layout = vk::ImageLayout;
     using Stage  = vk::PipelineStageFlagBits2;
@@ -258,6 +241,30 @@ static_assert([] {
     return {};
 }
 
+// Shader stage flags
+
+[[nodiscard]] constexpr vk::ShaderStageFlagBits toVkShaderStageFlagBits(const ShaderStage stage) noexcept {
+
+    switch (stage) {
+        case ShaderStage::Vertex:                 return vk::ShaderStageFlagBits::eVertex;
+        case ShaderStage::TessellationControl:    return vk::ShaderStageFlagBits::eTessellationControl;
+        case ShaderStage::TessellationEvaluation: return vk::ShaderStageFlagBits::eTessellationEvaluation;
+        case ShaderStage::Geometry:               return vk::ShaderStageFlagBits::eGeometry;
+        case ShaderStage::Fragment:               return vk::ShaderStageFlagBits::eFragment;
+        case ShaderStage::Compute:                return vk::ShaderStageFlagBits::eCompute;
+        case ShaderStage::RayGeneration:          return vk::ShaderStageFlagBits::eRaygenKHR;
+        case ShaderStage::Intersection:           return vk::ShaderStageFlagBits::eIntersectionKHR;
+        case ShaderStage::AnyHit:                 return vk::ShaderStageFlagBits::eAnyHitKHR;
+        case ShaderStage::ClosestHit:             return vk::ShaderStageFlagBits::eClosestHitKHR;
+        case ShaderStage::Miss:                   return vk::ShaderStageFlagBits::eMissKHR;
+        case ShaderStage::Callable:               return vk::ShaderStageFlagBits::eCallableKHR;
+        case ShaderStage::Mesh:                   return vk::ShaderStageFlagBits::eMeshEXT;
+        case ShaderStage::Task:                   return vk::ShaderStageFlagBits::eTaskEXT;
+    }
+
+    return vk::ShaderStageFlagBits::eAll;
+}
+
 // Attachments ops
 
 [[nodiscard]] constexpr vk::AttachmentLoadOp toVkAttachmentLoadOp(const AttachmentLoadOp op) noexcept {
@@ -281,6 +288,24 @@ static_assert([] {
     }
 
     return vk::AttachmentStoreOp::eDontCare;
+}
+
+// Clear value
+
+[[nodiscard]] constexpr vk::ClearColorValue toVkClearColorValue(const Color clearColor) noexcept {
+    return vk::ClearColorValue{clearColor.r, clearColor.g, clearColor.b, clearColor.a};
+}
+
+[[nodiscard]] constexpr vk::ClearDepthStencilValue toVkClearDepthStencilValue(
+    const ClearDepthStencil clearDepthStencil
+) noexcept {
+    return vk::ClearDepthStencilValue{clearDepthStencil.depth, clearDepthStencil.stencil};
+}
+
+[[nodiscard]] constexpr vk::ClearValue toVkClearValue(const ClearValue& clearValue) noexcept {
+    return vk::ClearValue{}
+    .setColor(toVkClearColorValue(clearValue.color))
+    .setDepthStencil(toVkClearDepthStencilValue(clearValue.depthStencil));
 }
 
 }

@@ -86,17 +86,17 @@ public:
     }
 
 private:
-    bool isPhysicalDeviceSuitable(vk::PhysicalDevice device) const;
+    [[nodiscard]] bool isPhysicalDeviceSuitable(vk::PhysicalDevice device) const;
 
-    Expected<void> pickPhysicalDevice();
+    [[nodiscard]] Expected<void> pickPhysicalDevice();
 
-    static QueueFamilyIndices findQueueFamilies(vk::PhysicalDevice device, vk::SurfaceKHR surface);
+    [[nodiscard]] static QueueFamilyIndices findQueueFamilies(vk::PhysicalDevice device, vk::SurfaceKHR surface);
 
-    Expected<void> createLogicalDevice(QueueFamilyIndices queueFamilyIndices);
+    [[nodiscard]] Expected<void> createLogicalDevice(QueueFamilyIndices queueFamilyIndices);
 
-    Expected<void> createAllocator();
+    [[nodiscard]] Expected<void> createAllocator();
 
-    Expected<void> createQueryPool();
+    [[nodiscard]] Expected<void> createQueryPool();
 
     const VulkanCapabilities* _capabilities = nullptr;
 

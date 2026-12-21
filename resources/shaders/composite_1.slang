@@ -23,7 +23,7 @@ VSOutput vertMain(VSInput input) {
     return output;
 }
 
-layout (location = 0) out float4 swapchainOutput;
+layout (location = 0) out float4 compositeBuffer;
 
 void quantizeColor(inout float3 color, float quantizationPeriod) {
     color = floor((color + quantizationPeriod * 0.5) / quantizationPeriod) * quantizationPeriod;
@@ -87,17 +87,5 @@ void fragMain(VSOutput vertIn) : SV_TARGET {
     }
     */
 
-    const int   colorPaletteSize   = 8;
-    const float quantizationPeriod = 1.0 / colorPaletteSize;
-
-    //ditherColor  (color, coords, quantizationPeriod);
-    //quantizeColor(color, quantizationPeriod);
-
-    debugOutput(color, vertIn.uv);
-
-    color = linearToSrgb(color);
-
-    //applyColorPalette(color, bayer8(coords));
-
-    swapchainOutput = float4(color, 1.0);
+    compositeBuffer = float4(color, 1.0);
 }

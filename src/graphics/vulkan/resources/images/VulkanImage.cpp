@@ -73,7 +73,7 @@ Expected<void> VulkanImage::createImage(
     const VmaMemoryUsage      memoryUsage,
     const VulkanDevice*       device
 ) {
-    const vk::FormatProperties& formatProperties = _device->getPhysicalDevice().getFormatProperties(format);
+    const vk::FormatProperties& formatProperties = device->getPhysicalDevice().getFormatProperties(format);
 
     if (
         usageFlags & vk::ImageUsageFlagBits::eStorage &&
@@ -116,17 +116,36 @@ Expected<void> VulkanImage::createImage(
 }
 
 Expected<void> VulkanImage::createImageView(
-    const vk::ImageViewType    type,
-    const vk::Format           format,
-    const vk::ImageAspectFlags aspectFlags,
-    const std::uint32_t        mipLevels,
-    const VulkanDevice*        device
+    const vk::ImageViewType                   type,
+    const vk::Format                          format,
+    const std::optional<vk::ImageAspectFlags> aspectFlags,
+    const std::uint32_t                       mipLevels,
+    const VulkanDevice*                       device
 ) {
     const vk::Device& logicalDevice = device->getLogicalDevice();
 
+    vk::ImageAspectFlags finalAspectFlags;
+
+    if (!aspectFlags) {
+        // No aspect flags specified, infer them from format
+
+        const bool isDepth = isDepthFormat(format);
+
+        finalAspectFlags = isDepth
+            ? vk::ImageAspectFlagBits::eDepth
+            : vk::ImageAspectFlagBits::eColor;
+
+        if (isDepth && hasStencilComponent(format)) {
+            finalAspectFlags |= vk::ImageAspectFlagBits::eStencil;
+        }
+
+    } else {
+        finalAspectFlags = aspectFlags.value();
+    }
+
     vk::ImageSubresourceRange subresourceRange{};
     subresourceRange
-        .setAspectMask(aspectFlags)
+        .setAspectMask(finalAspectFlags)
         .setBaseMipLevel(0)
         .setLevelCount(mipLevels)
         .setBaseArrayLayer(0)
@@ -140,6 +159,8 @@ Expected<void> VulkanImage::createImageView(
         .setSubresourceRange(subresourceRange);
 
     VK_CREATE(_imageView, logicalDevice.createImageView(imageViewInfo));
+
+    _aspectFlags = finalAspectFlags;
 
     return {};
 }
@@ -266,19 +287,24 @@ Expected<void> VulkanImage::createFromBuffer(
 ) {
     const bool hasMipmaps = mipLevels > 1;
 
-    _device = device;
+    constexpr vk::ImageAspectFlags aspectFlags = vk::ImageAspectFlagBits::eColor;
 
-    _format      = format;
-    _extent      = extent;
-    _aspectFlags = vk::ImageAspectFlagBits::eColor;
-
-    _usageFlags = vk::ImageUsageFlagBits::eTransferDst | vk::ImageUsageFlagBits::eSampled;
+    vk::ImageUsageFlags usageFlags = vk::ImageUsageFlagBits::eTransferDst
+                                   | vk::ImageUsageFlagBits::eSampled;
 
     if (hasMipmaps) {
-        _usageFlags |= vk::ImageUsageFlagBits::eTransferSrc;
+        usageFlags |= vk::ImageUsageFlagBits::eTransferSrc;
     }
 
-    NB_TRY(createImage(vk::ImageType::e2D, format, extent, mipLevels, _usageFlags, VMA_MEMORY_USAGE_GPU_ONLY, device));
+    NB_TRY(createImage(
+        vk::ImageType::e2D,
+        format,
+        extent,
+        mipLevels,
+        usageFlags,
+        VMA_MEMORY_USAGE_GPU_ONLY,
+        device
+    ));
 
     NB_TRY(transitionLayout(
         commandBuffer,
@@ -302,7 +328,15 @@ Expected<void> VulkanImage::createFromBuffer(
         ));
     }
 
-    NB_TRY(createImageView(vk::ImageViewType::e2D, format, _aspectFlags, mipLevels, device));
+    NB_TRY(createImageView(vk::ImageViewType::e2D, format, aspectFlags, mipLevels, device));
+
+    _device = device;
+
+    _format = format;
+    _extent = extent;
+
+    _usageFlags  = usageFlags;
+    _aspectFlags = aspectFlags;
 
     return {};
 }

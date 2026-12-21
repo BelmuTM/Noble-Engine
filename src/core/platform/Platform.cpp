@@ -7,7 +7,7 @@
 namespace Noble::Platform {
     Expected<void> init() {
         if (!glfwInit()) {
-            return NB_FAIL("Failed to init GLFW context.", "GLFW");
+            return NB_FAIL("GLFW", "Failed to init GLFW context.");
         }
 
         glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);

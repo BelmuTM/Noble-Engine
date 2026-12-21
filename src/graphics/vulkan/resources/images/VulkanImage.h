@@ -10,6 +10,8 @@
 #include "graphics/vulkan/core/memory/VmaUsage.h"
 #include "graphics/vulkan/core/memory/VulkanBuffer.h"
 
+#include <optional>
+
 namespace Noble {
 
 struct VulkanImageState;
@@ -52,11 +54,11 @@ public:
     );
 
     [[nodiscard]] Expected<void> createImageView(
-        vk::ImageViewType    type,
-        vk::Format           format,
-        vk::ImageAspectFlags aspectFlags,
-        std::uint32_t        mipLevels,
-        const VulkanDevice*  device
+        vk::ImageViewType                   type,
+        vk::Format                          format,
+        std::optional<vk::ImageAspectFlags> aspectFlags,
+        std::uint32_t                       mipLevels,
+        const VulkanDevice*                 device
     );
 
     void copyBufferToImage(
@@ -116,10 +118,10 @@ public:
 private:
     const VulkanDevice* _device = nullptr;
 
+    VmaAllocation _allocation = VK_NULL_HANDLE;
+
     vk::Image     _image{};
     vk::ImageView _imageView{};
-
-    VmaAllocation _allocation = VK_NULL_HANDLE;
 
     vk::Format   _format = vk::Format::eUndefined;
     vk::Extent3D _extent{};

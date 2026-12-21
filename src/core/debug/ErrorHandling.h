@@ -41,8 +41,8 @@ private:
 };
 
 struct Error {
-    std::string message;
     std::string domain;
+    std::string message;
 };
 
 struct ErrorFrame {
@@ -74,8 +74,10 @@ struct [[nodiscard]] Failure {
     Failure& operator=(Failure&&)      = default;
 
     Failure&& push(const ErrorFrame& frame) && {
+
         if (count < MAX_FRAMES) {
             frames[count++] = frame;
+
         } else {
             // Shift all frames one unit to the left
             for (std::size_t i = 1; i < MAX_FRAMES; ++i)
@@ -93,8 +95,8 @@ struct [[nodiscard]] Unexpected {
     explicit Unexpected(Failure fail) : failure(std::move(fail)) {}
 };
 
-#define NB_FAIL(msg, domain) \
-    Unexpected(Failure(Error{msg, domain}, NB_MAKE_ERROR_FRAME()))
+#define NB_FAIL(domain, msg) \
+    Unexpected(Failure(Error{domain, msg}, NB_MAKE_ERROR_FRAME()))
 
 template<typename T>
 class [[nodiscard]] Expected {

@@ -2,6 +2,8 @@
 
 #include "core/debug/ErrorHandling.h"
 
+#include "core/assets/shaders/ShaderAsset.h"
+
 #include "graphics/vulkan/common/VulkanHeader.h"
 
 #include "graphics/vulkan/pipeline/interface/VulkanPushConstant.h"
@@ -22,11 +24,9 @@ public:
     VulkanShaderProgram(VulkanShaderProgram&&)            noexcept = default;
     VulkanShaderProgram& operator=(VulkanShaderProgram&&) noexcept = default;
 
+    [[nodiscard]] Expected<void> load(const ShaderBinary& binary, const vk::Device& device);
+
     void destroy() noexcept;
-
-    [[nodiscard]] Expected<void> loadFromFiles(const std::vector<std::string>& paths, const vk::Device& device);
-
-    [[nodiscard]] Expected<void> load(const std::string& path, const vk::Device& device);
 
     [[nodiscard]] const std::vector<vk::PipelineShaderStageCreateInfo>& getStages() const noexcept {
         return _shaderStages;
@@ -45,11 +45,7 @@ private:
         const std::vector<std::uint32_t>& bytecode, vk::ShaderStageFlags stage
     );
 
-    static std::string extractStageExtension(const std::string& path) noexcept;
-
-    static std::vector<std::uint32_t> readShaderBytecodeSPIRV(const std::string& path) noexcept;
-
-    static std::vector<std::string> findShaderFilePaths(const std::string& path);
+    ShaderBinary _binary{};
 
     vk::Device _device{};
 

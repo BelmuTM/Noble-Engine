@@ -5,3 +5,11 @@
 float4 sampleTexture(uint textureIndex, uint samplerIndex, float2 uv) {
     return textures[textureIndex].Sample(samplers[samplerIndex], uv);
 }
+
+float4 loadImage(uint imageIndex, uint2 coords) {
+    return images[imageIndex].Load(coords);
+}
+
+void storeImage(uint imageIndex, uint2 coords, float4 value) {
+    images[imageIndex].Store(coords, value);
+}

@@ -2,6 +2,8 @@
 
 #include "core/debug/ErrorHandling.h"
 
+#include "core/assets/shaders/slang/SlangCompiler.h"
+
 #include "graphics/vulkan/common/VulkanHeader.h"
 
 #include "VulkanShaderProgram.h"
@@ -31,6 +33,8 @@ public:
     [[nodiscard]] Expected<const VulkanShaderProgram*> load(const std::string& path);
 
 private:
+    SlangCompiler _slangCompiler{};
+
     vk::Device _device{};
 
     std::unordered_map<std::string, std::unique_ptr<VulkanShaderProgram>> _programCache{};

@@ -31,7 +31,7 @@ ModelManager::ResourceHandlePointer ModelManager::load(const std::string& path) 
         } else if (extension == ".gltf" || extension == ".glb") {
             NB_TRY(load_glTF(*model, fullPath, extension));
         } else {
-            return NB_FAIL("Unsupported model format: \"" + fullPath + "\"", "ModelManager");
+            return NB_FAIL("ModelManager", "Unsupported model format: \"" + fullPath + "\"");
         }
 
         // Add each mesh's textures to the model's texture paths (albedo, normal map, metallic)
@@ -52,7 +52,7 @@ Expected<const Model*> ModelManager::loadBlocking(const std::string& path) {
     const ResourceHandlePointer handle = load(path);
 
     if (!handle) {
-        return NB_FAIL("Failed to initiate load for model \"" + path + "\"", "ModelManager");
+        return NB_FAIL("ModelManager", "Failed to initiate load for model \"" + path + "\"");
     }
 
     // WARNING: Spin-wait, only acceptable at startup, do not use in engine loop
@@ -197,7 +197,7 @@ Expected<void> ModelManager::load_OBJ(Model& model, const std::string& path) {
     if (!tinyobj::LoadObj(
         &attributes, &shapes, &materials, &errorMessage, path.c_str(), AssetPaths::MODELS
     )) {
-        return NB_FAIL(errorMessage, "ModelManager");
+        return NB_FAIL("ModelManager", errorMessage);
     }
 
     for (int materialIndex = -1; materialIndex < static_cast<int>(materials.size()); materialIndex++) {
@@ -526,12 +526,13 @@ Expected<void> ModelManager::load_glTF(Model& model, const std::string& path, co
     }
 
     if (!modelLoaded) {
-        return NB_FAIL(errorMessage, "ModelManager");
+        return NB_FAIL("ModelManager", errorMessage);
     }
 
     // If the model has scenes and nodes
 
     if (!glTFModel.scenes.empty()) {
+
         const int              sceneIndex = glTFModel.defaultScene >= 0 ? glTFModel.defaultScene : 0;
         const tinygltf::Scene& glTFScene  = glTFModel.scenes[sceneIndex];
 

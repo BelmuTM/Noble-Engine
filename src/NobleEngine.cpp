@@ -66,7 +66,7 @@ int main() {
         );
     }
 
-    Noble::Runtime runtime(dragonHighPoly, Noble::Engine::running);
+    Noble::Runtime runtime(sponza, Noble::Engine::running);
 
     Noble::Engine::fatalOnFail(runtime.init());
 

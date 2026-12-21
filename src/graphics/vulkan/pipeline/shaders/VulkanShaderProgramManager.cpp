@@ -9,6 +9,8 @@ namespace Noble {
 Expected<void> VulkanShaderProgramManager::create(const vk::Device& device) noexcept {
     _device = device;
 
+    NB_TRY(_slangCompiler.create());
+
     return {};
 }
 
@@ -34,9 +36,13 @@ Expected<const VulkanShaderProgram*> VulkanShaderProgramManager::load(const std:
 
     const std::string fullPath = AssetPaths::SHADERS + path;
 
+    // Compile binary
+    ShaderBinary binary;
+    NB_TRY_ASSIGN(binary, _slangCompiler.compile(fullPath));
+
     VulkanShaderProgram tempProgram{};
 
-    NB_TRY(tempProgram.load(fullPath, _device));
+    NB_TRY(tempProgram.load(binary, _device));
 
     // Insert shader program into cache
     std::lock_guard lock(_mutex);

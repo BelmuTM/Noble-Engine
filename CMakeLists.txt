@@ -94,8 +94,7 @@ setup_vulkan(NobleEngine)
 
 include("cmake/slang.cmake")
 
-fetch_slang(NobleEngine)
-compile_slang(NobleEngine)
+setup_slang(NobleEngine)
 
 ##########################################################
 #             THIRD-PARTY UTILITY LIBRARIES              #

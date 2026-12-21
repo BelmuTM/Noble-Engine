@@ -10,7 +10,7 @@
 
 #ifdef NB_FAIL
 #define VK_FAIL(msg) \
-    NB_FAIL(msg, "Vulkan")
+    NB_FAIL("Vulkan", msg)
 #endif
 
 namespace Noble::VulkanDebugger {
