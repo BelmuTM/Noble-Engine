@@ -12,7 +12,7 @@
 
 namespace Noble {
 
-class VulkanImageState;
+struct VulkanImageState;
 
 class VulkanImage {
 public:
@@ -81,7 +81,7 @@ public:
         const VulkanDevice* device
     );
 
-    [[nodiscard]] static bool isDepthBuffer(const vk::Format format) {
+    [[nodiscard]] static bool isDepthFormat(const vk::Format format) {
         return format == vk::Format::eD16Unorm
             || format == vk::Format::eD32Sfloat
             || format == vk::Format::eD16UnormS8Uint

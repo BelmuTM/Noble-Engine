@@ -95,7 +95,7 @@ Expected<void> VulkanGraphResourceManager::createResourceImage(
     const vk::ImageUsageFlags usageFlags,
     const VulkanDevice*       device
 ) {
-    const bool isDepth = VulkanImage::isDepthBuffer(format);
+    const bool isDepth = VulkanImage::isDepthFormat(format);
 
     vk::ImageAspectFlags aspectFlags = isDepth
         ? vk::ImageAspectFlagBits::eDepth
@@ -104,12 +104,6 @@ Expected<void> VulkanGraphResourceManager::createResourceImage(
     if (isDepth && VulkanImage::hasStencilComponent(format)) {
         aspectFlags |= vk::ImageAspectFlagBits::eStencil;
     }
-
-    resourceImage
-        .setFormat(format)
-        .setExtent(extent)
-        .setUsageFlags(usageFlags)
-        .setAspectFlags(aspectFlags);
 
     NB_TRY(resourceImage.createImage(
         vk::ImageType::e2D,

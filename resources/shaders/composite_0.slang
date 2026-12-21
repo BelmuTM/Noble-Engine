@@ -38,8 +38,8 @@ void fragMain(VSOutput vertIn) : SV_TARGET {
     float3 normal = sampleTexture(push.normal, push.samplerIndex, vertIn.uv).rgb * 2.0 - 1.0;
     float  depth  = sampleTexture(push.depth,  push.samplerIndex, vertIn.uv).r;
 
-    if (depth < 0.0001) {
-        compositeBuffer = float4(0.529, 0.933, 1.0, 1.0);
+    if (depth < 0.000001) {
+        compositeBuffer = float4(0.0);
         return;
     }
 

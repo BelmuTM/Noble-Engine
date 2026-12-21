@@ -73,10 +73,14 @@ Expected<void> VulkanImage::createImage(
     const VmaMemoryUsage      memoryUsage,
     const VulkanDevice*       device
 ) {
-    _device     = device;
-    _format     = format;
-    _extent     = extent;
-    _usageFlags = usageFlags;
+    const vk::FormatProperties& formatProperties = _device->getPhysicalDevice().getFormatProperties(format);
+
+    if (
+        usageFlags & vk::ImageUsageFlagBits::eStorage &&
+        !(formatProperties.optimalTilingFeatures & vk::FormatFeatureFlagBits::eStorageImage)
+    ) {
+        return VK_FAIL("Failed to create image: format does not support storage images with optimal tiling.");
+    }
 
     const VmaAllocator& allocator = device->getAllocator();
 
@@ -102,6 +106,11 @@ Expected<void> VulkanImage::createImage(
         &_allocation,
         nullptr
     ));
+
+    _device     = device;
+    _format     = format;
+    _extent     = extent;
+    _usageFlags = usageFlags;
 
     return {};
 }
