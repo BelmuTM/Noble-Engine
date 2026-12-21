@@ -78,9 +78,10 @@ Expected<void> VulkanGraphResourceManager::recreate(const vk::Extent2D swapchain
         entry.image = std::make_unique<VulkanImage>();
         entry.resource->setImage(entry.image.get());
 
-        // Descriptors handle
-        entry.descriptors = _descriptorTable->createHandle();
     }
+
+    // Descriptors handle
+    entry.descriptors = _descriptorTable->createHandle();
 
     _entries.push_back(std::move(entry));
 

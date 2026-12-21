@@ -144,10 +144,6 @@ Expected<void> VulkanSwapchain::createSwapchain(const vk::SurfaceKHR surface) {
     SwapchainSupportInfo supportInfo;
     NB_TRY_ASSIGN(supportInfo, querySwapchainSupport(_device->getPhysicalDevice(), surface));
 
-    if (!(supportInfo.capabilities.supportedUsageFlags & vk::ImageUsageFlagBits::eStorage)) {
-        return VK_FAIL("Filaed to create swapchain: storage images are not supported for this surface.");
-    }
-
     const vk::SurfaceFormatKHR& surfaceFormat = chooseSurfaceFormat(supportInfo.formats);
     const vk::PresentModeKHR&   presentMode   = choosePresentMode(supportInfo.presentModes);
     const vk::Extent2D&         extent        = chooseExtent(supportInfo.capabilities);
@@ -167,7 +163,7 @@ Expected<void> VulkanSwapchain::createSwapchain(const vk::SurfaceKHR surface) {
         .setImageColorSpace(surfaceFormat.colorSpace)
         .setImageExtent(extent)
         .setImageArrayLayers(1)
-        .setImageUsage(vk::ImageUsageFlagBits::eColorAttachment | vk::ImageUsageFlagBits::eStorage)
+        .setImageUsage(vk::ImageUsageFlagBits::eColorAttachment)
         .setImageSharingMode(vk::SharingMode::eExclusive)
         .setPreTransform(supportInfo.capabilities.currentTransform)
         .setCompositeAlpha(vk::CompositeAlphaFlagBitsKHR::eOpaque)

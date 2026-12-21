@@ -70,14 +70,13 @@ std::vector<const char*> VulkanInstance::getRequiredExtensions() const {
 
 Expected<void> VulkanInstance::createInstance() {
 
-    constexpr VkApplicationInfo applicationInfo{
-        .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
-        .pApplicationName   = "Noble Engine",
-        .applicationVersion = VK_MAKE_VERSION(1, 0, 0),
-        .pEngineName        = "NobleEngine",
-        .engineVersion      = VK_MAKE_VERSION(1, 0, 0),
-        .apiVersion         = VULKAN_VERSION
-    };
+    vk::ApplicationInfo applicationInfo{};
+    applicationInfo
+        .setPApplicationName("Noble Engine")
+        .setApplicationVersion(VK_MAKE_VERSION(1, 0, 0))
+        .setPEngineName("Noble Engine")
+        .setEngineVersion(VK_MAKE_VERSION(1, 0, 0))
+        .setApiVersion(VULKAN_VERSION);
 
     // Check if profile is supported
     vk::Bool32 profileSupported = vk::False;
@@ -99,6 +98,7 @@ Expected<void> VulkanInstance::createInstance() {
 
     // Ensure enabled extensions are supported by the drivers
     std::unordered_set<std::string> availableExtensionNames;
+
     for (auto& [extensionName, specVersion] : availableExtensions.value()) {
         availableExtensionNames.insert(extensionName);
     }
@@ -134,18 +134,27 @@ Expected<void> VulkanInstance::createInstance() {
 
 #endif
 
-    // Create the instance
-    VkInstanceCreateInfo instanceInfo{
-        .sType                   = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
-        .pApplicationInfo        = &applicationInfo,
-        .enabledLayerCount       = static_cast<std::uint32_t>(layers.size()),
-        .ppEnabledLayerNames     = layers.data(),
-        .enabledExtensionCount   = static_cast<std::uint32_t>(extensions.size()),
-        .ppEnabledExtensionNames = extensions.data()
+    constexpr vk::ValidationFeatureEnableEXT enabledFeatures[] = {
+        vk::ValidationFeatureEnableEXT::eSynchronizationValidation,
+        vk::ValidationFeatureEnableEXT::eDebugPrintf
     };
 
+    vk::ValidationFeaturesEXT validationFeatures{};
+    validationFeatures
+        .setEnabledValidationFeatures(enabledFeatures);
+
+    vk::InstanceCreateInfo instanceInfo{};
+    instanceInfo
+        .setPNext(&validationFeatures)
+        .setPApplicationInfo(&applicationInfo)
+        .setPEnabledLayerNames(layers)
+        .setPEnabledExtensionNames(extensions);
+
+    // Create the instance
+    const auto rawInstanceInfo = static_cast<VkInstanceCreateInfo>(instanceInfo);
+
     const VpInstanceCreateInfo vpCreateInfo{
-        .pCreateInfo             = &instanceInfo,
+        .pCreateInfo             = &rawInstanceInfo,
         .enabledFullProfileCount = 1,
         .pEnabledFullProfiles    = &VULKAN_PROFILE
     };
@@ -179,7 +188,8 @@ vk::Bool32 VulkanInstance::debugCallback(
         case vk::DebugUtilsMessageSeverityFlagBitsEXT::eError:
             Logger::error(pCallbackData->pMessage);
             break;
-        default: break;
+        default:
+            break;
     }
 
     return vk::False;

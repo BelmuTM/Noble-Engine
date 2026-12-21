@@ -20,10 +20,12 @@ VSOutput vertMain(VSInput input) {
     output.uv       = uv;
     output.position = float4(uv * 2.0 - 1.0, 0.0, 1.0);
 
+    // if (frame.frameCounter < 4) printf("Mrrrpp meowwwww");
+
     return output;
 }
 
-layout (location = 0) out float4 compositeBuffer;
+layout (location = 0) out float4 compositeBuffer0;
 
 #include "include/ambient_occlusion.slang"
 
@@ -39,7 +41,7 @@ void fragMain(VSOutput vertIn) : SV_TARGET {
     float  depth  = sampleTexture(push.depth,  push.samplerIndex, vertIn.uv).r;
 
     if (depth < 0.000001) {
-        compositeBuffer = float4(0.0);
+        compositeBuffer0 = float4(0.0);
         return;
     }
 
@@ -85,5 +87,5 @@ void fragMain(VSOutput vertIn) : SV_TARGET {
 
     //float meow;
 
-    compositeBuffer = float4(lighting, 1.0);
+    compositeBuffer0 = float4(lighting, 1.0);
 }

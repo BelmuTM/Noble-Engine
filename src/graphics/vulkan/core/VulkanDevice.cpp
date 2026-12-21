@@ -190,7 +190,7 @@ VulkanDevice::QueueFamilyIndices VulkanDevice::findQueueFamilies(
     }
 
     // If not found, fallback to any queue with compute capabilities
-    if (indices.computeFamily != UINT32_MAX) {
+    if (indices.computeFamily == UINT32_MAX) {
         for (std::uint32_t i = 0; i < propertiesSize; i++) {
             if (properties[i].queueFamilyProperties.queueFlags & vk::QueueFlagBits::eCompute) {
                 indices.computeFamily = i;

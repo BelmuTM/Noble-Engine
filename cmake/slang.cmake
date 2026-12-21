@@ -22,7 +22,7 @@ function (setup_slang TARGET)
 
         message(CHECK_FAIL "failed")
 
-        set(SLANG_RELEASE_TAG "2025.23.2")
+        set(SLANG_RELEASE_TAG "2026.24.2")
         set(SLANG_RELEASE_URL "https://github.com/shader-slang/slang/releases/download/v${SLANG_RELEASE_TAG}")
 
         # Fetch binaries depending on the operating system

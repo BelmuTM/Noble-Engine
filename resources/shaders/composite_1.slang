@@ -23,7 +23,7 @@ VSOutput vertMain(VSInput input) {
     return output;
 }
 
-layout (location = 0) out float4 compositeBuffer;
+layout (location = 0) out float4 compositeBuffer1;
 
 void quantizeColor(inout float3 color, float quantizationPeriod) {
     color = floor((color + quantizationPeriod * 0.5) / quantizationPeriod) * quantizationPeriod;
@@ -87,5 +87,5 @@ void fragMain(VSOutput vertIn) : SV_TARGET {
     }
     */
 
-    compositeBuffer = float4(color, 1.0);
+    compositeBuffer1 = float4(color, 1.0);
 }

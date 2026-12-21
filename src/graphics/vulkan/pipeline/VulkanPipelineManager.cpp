@@ -36,12 +36,17 @@ Expected<void> VulkanPipelineManager::loadShaderPrograms(VulkanShaderProgramMana
             _definitions[id]
         );
 
+        const char* name = std::visit(
+            [](const auto& definition) -> const std::string& { return definition.name; },
+            _definitions[id]
+        ).c_str();
+
         Expected<const VulkanShaderProgram*> shaderProgram = shaderProgramManager.load(path);
 
         if (shaderProgram.failed()) {
             return VK_FAIL(
-                "Failed to load program \"" + path + "\" for pipeline " + std::to_string(id)
-                + ": " + shaderProgram.failure().error.message
+                "Failed to load program \"" + path + "\" for pipeline \"" + name
+                + "\": " + shaderProgram.failure().error.message
             );
         }
 

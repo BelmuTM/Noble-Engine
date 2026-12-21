@@ -1,7 +1,7 @@
 #include "include/common.slang"
 #include "include/palette.slang"
 
-struct PostProcessPush { uint depth; uint albedo; uint normal; uint debug; uint composite; uint swapchain; }
+struct PostProcessPush { uint depth; uint albedo; uint normal; uint debug; uint composite; uint samplerIndex; }
 [[vk::push_constant]] ConstantBuffer<PostProcessPush> push;
 
 void quantizeColor(inout float3 color, float quantizationPeriod) {
@@ -14,17 +14,20 @@ void ditherColor(inout float3 color, float2 coords, float quantizationPeriod) {
 
 void debugOutput(inout float3 color, float2 coords) {
     switch (frame.debugMode) {
-        case DEBUG_ALBEDO: color  = sampleTexture(push.albedo, push.samplerIndex, coords).rgb; break;
-        case DEBUG_NORMAL: color  = sampleTexture(push.normal, push.samplerIndex, coords).rgb; break;
-        case DEBUG_DEPTH:  color  = sampleTexture(push.depth,  push.samplerIndex, coords).r;   break;
-        case DEBUG_MESH:   color += sampleTexture(push.debug,  push.samplerIndex, coords).rgb; break;
+        case DEBUG_ALBEDO: color  = sampleTexture(push.albedo, push.samplerIndex, coords, 0).rgb; break;
+        case DEBUG_NORMAL: color  = sampleTexture(push.normal, push.samplerIndex, coords, 0).rgb; break;
+        case DEBUG_DEPTH:  color  = sampleTexture(push.depth,  push.samplerIndex, coords, 0).r;   break;
+        case DEBUG_MESH:   color += sampleTexture(push.debug,  push.samplerIndex, coords, 0).rgb; break;
         default: break;
     }
 }
 
 [shader("compute")]
-[numthreads(8, 8, 1)]
+[numthreads(32, 32, 1)]
 void compMain(uint3 dispatchThreadID : SV_DispatchThreadID) {
+
+    if (any(dispatchThreadID.xy >= uint2(uint(frame.viewWidth), uint(frame.viewHeight))))
+        return;
 
     uint2 coords = dispatchThreadID.xy;
 
@@ -40,7 +43,7 @@ void compMain(uint3 dispatchThreadID : SV_DispatchThreadID) {
 
     applyColorPalette(color, bayer8(float2(coords)));
 
-    debugOutput(color, vertIn.uv);
+    debugOutput(color, float2(coords) / float2(frame.viewWidth, frame.viewHeight));
 
-    storeImage(push.swapchain, coords, float4(color, 1.0));
+    storeImage(push.composite, coords, float4(color, 1.0));
 }

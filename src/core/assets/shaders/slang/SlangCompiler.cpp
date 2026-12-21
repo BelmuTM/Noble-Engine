@@ -29,7 +29,13 @@ Expected<void> SlangCompiler::create() {
         {
             .name  = slang::CompilerOptionName::VulkanUseEntryPointName,
             .value = {.kind = slang::CompilerOptionValueKind::Int, .intValue0 = 1}
+        },
+        /*
+        {
+            .name  = slang::CompilerOptionName::PreserveParameters,
+            .value = {.kind = slang::CompilerOptionValueKind::Int, .intValue0 = 1}
         }
+        */
     };
 
     const slang::SessionDesc sessionDesc{
@@ -52,6 +58,8 @@ Expected<void> SlangCompiler::create() {
 }
 
 SlangCompiler::~SlangCompiler() {
+    _session       = nullptr;
+    _globalSession = nullptr;
     slang::shutdown();
 }
 
@@ -108,13 +116,13 @@ Expected<ShaderBinary> SlangCompiler::compile(const std::string& path) const {
             components, 2, program.writeRef(), diagnostics.writeRef()
         );
 
-        if (SLANG_FAILED(componentResult)) {
-            return NB_FAIL("SlangCompiler", "Failed to compile Slang shader: failed to create program for module \"" + path + "\".");
-        }
-
         if (diagnostics) {
             const auto diagnosticsBlobContent = std::string(static_cast<const char*>(diagnostics->getBufferPointer()));
             Logger::debug(diagnosticsBlobContent);
+        }
+
+        if (SLANG_FAILED(componentResult)) {
+            return NB_FAIL("SlangCompiler", "Failed to compile Slang shader: failed to create program for module \"" + path + "\".");
         }
 
         // Link program
@@ -123,13 +131,13 @@ Expected<ShaderBinary> SlangCompiler::compile(const std::string& path) const {
 
         const SlangResult linkProgramResult = program->link(linkedProgram.writeRef(), diagnostics.writeRef());
 
-        if (SLANG_FAILED(linkProgramResult)) {
-            return NB_FAIL("SlangCompiler", "Failed to compile Slang shader: failed to link program for module \"" + path + "\".");
-        }
-
         if (diagnostics) {
             const auto diagnosticsBlobContent = std::string(static_cast<const char*>(diagnostics->getBufferPointer()));
             Logger::debug(diagnosticsBlobContent);
+        }
+
+        if (SLANG_FAILED(linkProgramResult)) {
+            return NB_FAIL("SlangCompiler", "Failed to compile Slang shader: failed to link program for module \"" + path + "\".");
         }
 
         // Fetch bytecode
@@ -140,13 +148,13 @@ Expected<ShaderBinary> SlangCompiler::compile(const std::string& path) const {
             0, 0, entryPointCode.writeRef(), diagnostics.writeRef()
         );
 
-        if (SLANG_FAILED(entryPointCodeResult)) {
-            return NB_FAIL("SlangCompiler", "Failed to compile Slang shader: failed to get bytecode for module \"" + path + "\".");
-        }
-
         if (diagnostics) {
             const auto diagnosticsBlobContent = std::string(static_cast<const char*>(diagnostics->getBufferPointer()));
             Logger::debug(diagnosticsBlobContent);
+        }
+
+        if (SLANG_FAILED(entryPointCodeResult)) {
+            return NB_FAIL("SlangCompiler", "Failed to compile Slang shader: failed to get bytecode for module \"" + path + "\".");
         }
 
         // TODO: Save .spv bytecode file for optimization
