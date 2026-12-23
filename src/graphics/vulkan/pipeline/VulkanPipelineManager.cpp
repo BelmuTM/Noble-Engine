@@ -45,7 +45,8 @@ Expected<void> VulkanPipelineManager::loadShaderPrograms(VulkanShaderProgramMana
 
         if (shaderProgram.failed()) {
             return VK_FAIL(
-                "Failed to load program \"{}\" for pipeline \"{}\": ", path, name, shaderProgram.failure().error.message
+                "Failed to load program \"{}\" for pipeline \"{}\": {}",
+                path, name, shaderProgram.failure().error.message
             );
         }
 
@@ -93,6 +94,7 @@ Expected<void> VulkanPipelineManager::createPipelines(std::span<const vk::Descri
             computeInfo.shaderStageInfo           = program.getShaderStages()[0];
             computeInfo.layout.descriptorLayouts  = {setLayouts.begin(), setLayouts.end()};
             computeInfo.layout.pushConstantRanges = program.getPushConstants();
+            computeInfo.localSize                 = program.getLocalSize();
 
             auto pipeline = std::make_unique<VulkanComputePipeline>();
             NB_TRY(pipeline->create(_device, computeInfo));

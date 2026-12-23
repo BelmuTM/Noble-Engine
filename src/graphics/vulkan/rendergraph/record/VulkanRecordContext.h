@@ -1,6 +1,8 @@
 #pragma once
 
 #include "core/render/draw/DrawList.h"
+#include "core/render/graph/GraphResource.h"
+#include "core/render/types/Extent.h"
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
@@ -57,6 +59,14 @@ public:
         std::uint32_t groupCountZ = 1
     ) const;
 
+    void dispatchThreads(
+        std::uint32_t sizeX = 1,
+        std::uint32_t sizeY = 1,
+        std::uint32_t sizeZ = 1
+    ) const;
+
+    void dispatchThreads(Extent3D size) const;
+
     // Dynamic state
 
     void setViewport() const;
@@ -75,8 +85,9 @@ public:
     void beginQuery() const;
     void endQuery() const;
 
-    [[nodiscard]] vk::CommandBuffer commandBuffer() const noexcept { return _commandBuffer; }
-    [[nodiscard]] vk::Extent2D extent() const noexcept { return _frame.extent; }
+    // Getters
+
+    [[nodiscard]] Extent3D imageExtent(GraphResourceId id) const;
 
 private:
     void pushConstantRaw(const std::string& name, const void* data, std::uint32_t typeSize) const;

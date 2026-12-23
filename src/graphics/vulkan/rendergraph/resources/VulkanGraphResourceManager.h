@@ -6,11 +6,10 @@
 
 #include "graphics/vulkan/core/VulkanDevice.h"
 
-#include "graphics/vulkan/resources/descriptors/VulkanBindlessDescriptorTable.h"
-#include "graphics/vulkan/resources/samplers/VulkanSamplerManager.h"
-
 #include "graphics/vulkan/rendergraph/nodes/VulkanPassInfo.h"
 #include "graphics/vulkan/rendergraph/resources/VulkanGraphImage.h"
+
+#include "graphics/vulkan/resources/descriptors/VulkanBindlessDescriptorTable.h"
 
 #include <memory>
 #include <vector>

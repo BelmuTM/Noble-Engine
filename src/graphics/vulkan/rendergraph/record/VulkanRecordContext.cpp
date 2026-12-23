@@ -2,9 +2,12 @@
 
 #include "core/debug/Logger.h"
 
+#include "graphics/vulkan/common/VulkanTranslate.h"
+
 #include "graphics/vulkan/pipeline/VulkanPipelineManager.h"
 
 #include "graphics/vulkan/rendergraph/draw/VulkanDrawBatchBuilder.h"
+#include "graphics/vulkan/rendergraph/resources/VulkanGraphResourceManager.h"
 
 #include <ranges>
 
@@ -68,6 +71,33 @@ void VulkanRecordContext::dispatch(
     _commandBuffer.dispatch(groupCountX, groupCountY, groupCountZ);
 }
 
+void VulkanRecordContext::dispatchThreads(
+    const std::uint32_t sizeX,
+    const std::uint32_t sizeY,
+    const std::uint32_t sizeZ
+) const {
+    assert(
+        _boundPipeline->getBindPoint() == vk::PipelineBindPoint::eCompute
+        && "dispatchThreads requires a compute pipeline"
+    );
+
+    const auto [localX, localY, localZ] = dynamic_cast<const VulkanComputePipeline*>(_boundPipeline)->getLocalSize();
+
+    const auto groupCount = [](const std::uint32_t n, const std::uint32_t size) {
+        return (n + size - 1) / size;
+    };
+
+    dispatch(
+        groupCount(sizeX, localX),
+        groupCount(sizeY, localY),
+        groupCount(sizeZ, localZ)
+    );
+}
+
+void VulkanRecordContext::dispatchThreads(const Extent3D size) const {
+    dispatchThreads(size.width, size.height, size.depth);
+}
+
 void VulkanRecordContext::setViewport() const {
     const vk::Viewport viewport{
         0.0f, 0.0f, static_cast<float>(_frame.extent.width), static_cast<float>(_frame.extent.height), 0.0f, 1.0f
@@ -126,6 +156,10 @@ void VulkanRecordContext::beginQuery() const {
 
 void VulkanRecordContext::endQuery() const {
     _commandBuffer.endQuery(_frame.queryPool, 0);
+}
+
+Extent3D VulkanRecordContext::imageExtent(const GraphResourceId id) const {
+    return _frame.graphResourceManager->getResource(id)->info.size.resolve(VulkanTranslate::fromVkExtent2D(_frame.extent));
 }
 
 }

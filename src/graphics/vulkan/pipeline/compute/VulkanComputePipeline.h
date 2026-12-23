@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/debug/ErrorHandling.h"
+#include "core/render/types/Extent.h"
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
@@ -21,6 +22,7 @@ struct VulkanComputePipelineDefinition {
 struct VulkanComputePipelineInfo {
     vk::PipelineShaderStageCreateInfo shaderStageInfo;
     VulkanPipelineLayoutInfo          layout{};
+    Extent3D                          localSize{};
 };
 
 class VulkanComputePipeline final : public VulkanPipeline {
@@ -41,10 +43,14 @@ public:
         return vk::PipelineBindPoint::eCompute;
     }
 
+    [[nodiscard]] Extent3D getLocalSize() const noexcept { return _localSize; }
+
 private:
     [[nodiscard]] Expected<void> createComputePipeline(
         const vk::Device& device, const VulkanComputePipelineInfo& info
     );
+
+    Extent3D _localSize{};
 };
 
 }

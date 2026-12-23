@@ -1,6 +1,5 @@
 #include "VulkanShaderProgram.h"
 
-#include "core/debug/Logger.h"
 #include "core/debug/ScopeGuard.h"
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
@@ -134,8 +133,6 @@ Expected<void> VulkanShaderProgram::reflectShaderResources(
     const auto [x, y, z]  = entryPoint->local_size;
 
     _localSize = Extent3D(x, y, z);
-
-    Logger::info("local_size = {}, {}, {}", x, y, z);
 
     // Cleanup
 

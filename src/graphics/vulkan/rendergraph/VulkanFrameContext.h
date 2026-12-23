@@ -7,6 +7,7 @@
 namespace Noble {
 
 class VulkanPipelineManager;
+class VulkanGraphResourceManager;
 class VulkanDrawBatchBuilder;
 
 struct VulkanFrameContext {
@@ -23,9 +24,9 @@ struct VulkanFrameContext {
 
     const vk::detail::DispatchLoaderDynamic* dispatchLoader = nullptr;
 
-    const VulkanPipelineManager* pipelineManager = nullptr;
-
-    const VulkanDrawBatchBuilder* drawBatchBuilder = nullptr;
+    const VulkanPipelineManager*      pipelineManager     = nullptr;
+    const VulkanGraphResourceManager* graphResourceManager = nullptr;
+    const VulkanDrawBatchBuilder*     drawBatchBuilder     = nullptr;
 };
 
 }

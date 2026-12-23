@@ -102,33 +102,19 @@ static_assert([] {
 // Extent
 
 [[nodiscard]] constexpr vk::Extent2D toVkExtent2D(const Extent2D extent2D) noexcept {
-    return vk::Extent2D{
-        extent2D.width,
-        extent2D.height
-    };
+    return vk::Extent2D{extent2D.width, extent2D.height};
 }
 
 [[nodiscard]] constexpr Extent2D fromVkExtent2D(const vk::Extent2D extent2D) noexcept {
-    return Extent2D{
-        .width  = extent2D.width,
-        .height = extent2D.height
-    };
+    return Extent2D(extent2D.width, extent2D.height);
 }
 
 [[nodiscard]] constexpr vk::Extent3D toVkExtent3D(const Extent3D extent3D) noexcept {
-    return vk::Extent3D{
-        extent3D.width,
-        extent3D.height,
-        extent3D.depth
-    };
+    return vk::Extent3D{extent3D.width, extent3D.height, extent3D.depth};
 }
 
 [[nodiscard]] constexpr Extent3D fromVkExtent3D(const vk::Extent3D extent3D) noexcept {
-    return Extent3D{
-        .width  = extent3D.width,
-        .height = extent3D.height,
-        .depth  = extent3D.depth
-    };
+    return Extent3D(extent3D.width, extent3D.height, extent3D.depth);
 }
 
 // Image aspect flags

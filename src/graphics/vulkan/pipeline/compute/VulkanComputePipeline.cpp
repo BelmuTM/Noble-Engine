@@ -18,6 +18,8 @@ Expected<void> VulkanComputePipeline::create(
         return computePipelineResult;
     }
 
+    _localSize = info.localSize;
+
     return {};
 }
 

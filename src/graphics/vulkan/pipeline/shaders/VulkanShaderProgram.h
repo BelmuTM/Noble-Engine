@@ -34,9 +34,9 @@ public:
         return _shaderStages;
     }
 
-    [[nodiscard]] const VulkanPushConstantRangesMap& getPushConstants() const noexcept {
-        return _pushConstants;
-    }
+    [[nodiscard]] const VulkanPushConstantRangesMap& getPushConstants() const noexcept { return _pushConstants; }
+
+    [[nodiscard]] Extent3D getLocalSize() const noexcept { return _localSize; }
 
 private:
     void clearShaderModules();

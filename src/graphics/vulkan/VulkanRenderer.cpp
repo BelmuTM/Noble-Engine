@@ -202,12 +202,12 @@ Expected<void> VulkanRenderer::init(
     struct Composite0Data { std::uint32_t depth, albedo, normal, composite, sampler; };
     const Composite0Data composite0Data(depthBufferId, albedoBufferId, normalBufferId, compositeBufferStorageId, passSamplerId);
 
-    const auto recordComposite0 = [composite0Pipeline, composite0Data](VulkanRecordContext& ctx) -> Expected<void> {
+    const auto recordComposite0 = [composite0Pipeline, compositeBuffer, composite0Data](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.bindPipeline(composite0Pipeline);
         ctx.bindGlobalDescriptors();
 
         ctx.pushConstant("push", composite0Data);
-        ctx.dispatch(80, 45, 1);
+        ctx.dispatchThreads(ctx.imageExtent(compositeBuffer));
 
         return {};
     };
@@ -215,12 +215,12 @@ Expected<void> VulkanRenderer::init(
     struct Composite1Data { std::uint32_t depth, normal, composite, sampler; };
     const Composite1Data composite1Data(depthBufferId, normalBufferId, compositeBufferStorageId, passSamplerId);
 
-    const auto recordComposite1 = [composite1Pipeline, composite1Data](VulkanRecordContext& ctx) -> Expected<void> {
+    const auto recordComposite1 = [composite1Pipeline, compositeBuffer, composite1Data](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.bindPipeline(composite1Pipeline);
         ctx.bindGlobalDescriptors();
 
         ctx.pushConstant("push", composite1Data);
-        ctx.dispatch(80, 45, 1);
+        ctx.dispatchThreads(ctx.imageExtent(compositeBuffer));
 
         return {};
     };
@@ -228,12 +228,12 @@ Expected<void> VulkanRenderer::init(
     struct PostProcessData { std::uint32_t depth, albedo, normal, debug, composite, sampler; };
     const PostProcessData postProcessData(depthBufferId, albedoBufferId, normalBufferId, debugBufferId, compositeBufferStorageId, passSamplerId);
 
-    const auto recordPostProcess = [postProcessPipeline, postProcessData](VulkanRecordContext& ctx) -> Expected<void> {
+    const auto recordPostProcess = [postProcessPipeline, compositeBuffer, postProcessData](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.bindPipeline(postProcessPipeline);
         ctx.bindGlobalDescriptors();
 
         ctx.pushConstant("push", postProcessData);
-        ctx.dispatch(80, 45, 1);
+        ctx.dispatchThreads(ctx.imageExtent(compositeBuffer));
 
         return {};
     };
@@ -366,19 +366,20 @@ Expected<void> VulkanRenderer::drawFrame(const FramePacket& frame) {
 
     // Frame rendering context
     const VulkanFrameContext frameContext{
-        .extent     = context.getSwapchain().getExtent(),
-        .globalSets = {
+        .extent               = context.getSwapchain().getExtent(),
+        .globalSets           = {
             frameResources.getDescriptorSets()->getSet(currentFrame),
             drawBatchBuilder.getDescriptorSets()->getSet(currentFrame),
             descriptorTable.getSet()
         },
-        .vertexBuffer     = meshManager.getVertexBuffer().handle(),
-        .indexBuffer      = meshManager.getIndexBuffer().handle(),
-        .commandsBuffer   = drawBatchBuilder.getCommandsBuffer(currentFrame),
-        .queryPool        = context.getDevice().getQueryPool(),
-        .dispatchLoader   = &context.getDevice().getDispatchLoader(),
-        .pipelineManager  = &pipelineManager,
-        .drawBatchBuilder = &drawBatchBuilder
+        .vertexBuffer         = meshManager.getVertexBuffer().handle(),
+        .indexBuffer          = meshManager.getIndexBuffer().handle(),
+        .commandsBuffer       = drawBatchBuilder.getCommandsBuffer(currentFrame),
+        .queryPool            = context.getDevice().getQueryPool(),
+        .dispatchLoader       = &context.getDevice().getDispatchLoader(),
+        .pipelineManager      = &pipelineManager,
+        .graphResourceManager = &graphResources,
+        .drawBatchBuilder     = &drawBatchBuilder
     };
 
     // Command buffer record and submit
