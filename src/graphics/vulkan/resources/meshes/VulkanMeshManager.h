@@ -9,8 +9,9 @@
 #include "VulkanMesh.h"
 
 #include "graphics/vulkan/core/VulkanCommandManager.h"
-#include "graphics/vulkan/core/memory/VulkanBuffer.h"
 #include "graphics/vulkan/core/memory/VulkanUploader.h"
+
+#include "graphics/vulkan/resources/buffers/VulkanBuffer.h"
 
 #include <vector>
 

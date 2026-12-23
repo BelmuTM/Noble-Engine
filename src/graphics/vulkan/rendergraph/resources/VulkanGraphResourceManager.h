@@ -7,7 +7,9 @@
 #include "graphics/vulkan/core/VulkanDevice.h"
 
 #include "graphics/vulkan/rendergraph/nodes/VulkanPassInfo.h"
+
 #include "graphics/vulkan/rendergraph/resources/VulkanGraphImage.h"
+#include "graphics/vulkan/rendergraph/resources/VulkanGraphBuffer.h"
 
 #include "graphics/vulkan/resources/descriptors/VulkanBindlessDescriptorTable.h"
 
@@ -38,34 +40,47 @@ public:
         const GraphImageInfo& info, const std::function<VulkanImage*()>& imageResolver = {}
     );
 
+    [[nodiscard]] GraphResourceId registerBuffer(
+        const GraphBufferInfo& info, const std::function<VulkanBuffer*()>& bufferResolver = {}
+    );
+
     [[nodiscard]] Expected<void> recreate(vk::Extent2D swapchainExtent) const;
 
     [[nodiscard]] Expected<void> allocateResources(vk::Extent2D swapchainExtent);
 
-    [[nodiscard]] VulkanGraphImage* getResource(const GraphResourceId id) noexcept {
-        return id < _entries.size() ? _entries[id].resource.get() : nullptr;
+    [[nodiscard]] VulkanGraphImage* getImage(const GraphResourceId id) noexcept {
+        return id < _imageEntries.size() ? _imageEntries[id].resource.get() : nullptr;
     }
 
-    [[nodiscard]] const VulkanGraphImage* getResource(const GraphResourceId id) const noexcept {
-        return id < _entries.size() ? _entries[id].resource.get() : nullptr;
+    [[nodiscard]] const VulkanGraphImage* getImage(const GraphResourceId id) const noexcept {
+        return id < _imageEntries.size() ? _imageEntries[id].resource.get() : nullptr;
+    }
+
+    [[nodiscard]] VulkanGraphBuffer* getBuffer(const GraphResourceId id) noexcept {
+        return id < _bufferEntries.size() ? _bufferEntries[id].resource.get() : nullptr;
+    }
+
+    [[nodiscard]] const VulkanGraphBuffer* getBuffer(const GraphResourceId id) const noexcept {
+        return id < _bufferEntries.size() ? _bufferEntries[id].resource.get() : nullptr;
     }
 
     [[nodiscard]] Expected<VulkanBindlessDescriptorIndex> getDescriptorIndex(
         const GraphResourceId id, const VulkanBindlessDescriptorBinding binding
     ) const {
-        return _descriptorTable->acquire(_entries[id].descriptors, binding);
+        return _descriptorTable->acquire(_imageEntries[id].descriptors, binding);
     }
 
 private:
-    struct Registration {
-        GraphImageInfo          info;
-        std::function<VulkanImage*()> imageResolver{};
-    };
-
-    struct Entry {
+    // TODO: Shared ID space
+    struct ImageEntry {
         std::unique_ptr<VulkanGraphImage> resource{};
         std::unique_ptr<VulkanImage>      image{};
         VulkanBindlessHandle              descriptors{};
+    };
+
+    struct BufferEntry {
+        std::unique_ptr<VulkanGraphBuffer> resource{};
+        std::unique_ptr<VulkanBuffer>      buffer{};
     };
 
     [[nodiscard]] static Expected<void> createResourceImage(
@@ -77,13 +92,14 @@ private:
         const VulkanDevice* device
     );
 
-    [[nodiscard]] Expected<void> writeDescriptors(const Entry& entry) const;
+    [[nodiscard]] Expected<void> writeDescriptors(const ImageEntry& imageEntry) const;
 
     const VulkanDevice* _device = nullptr;
 
     VulkanBindlessDescriptorTable* _descriptorTable = nullptr;
 
-    std::vector<Entry> _entries{};
+    std::vector<ImageEntry>  _imageEntries{};
+    std::vector<BufferEntry> _bufferEntries{};
 };
 
 }

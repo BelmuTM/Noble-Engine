@@ -18,8 +18,8 @@ Expected<void> VulkanMaterialManager::create(
         MAX_MATERIALS * sizeof(VulkanMaterialDataGPU),
         vk::BufferUsageFlagBits::eStorageBuffer | vk::BufferUsageFlagBits::eShaderDeviceAddress,
         VMA_MEMORY_USAGE_CPU_TO_GPU,
-        &device)
-    );
+        &device
+    ));
 
     NB_TRY(_materialBuffer.mapMemory());
 
@@ -62,7 +62,7 @@ Expected<VulkanMaterialId> VulkanMaterialManager::getOrCreateMaterial(const Mate
 
 Expected<void> VulkanMaterialManager::loadTextures(const AssetManager::TexturesMap& textures) const {
 
-    std::vector<const Image*> images{};
+    std::vector<Image*> images{};
 
     for (const auto& texture : textures | std::views::values) {
         if (!texture) continue;

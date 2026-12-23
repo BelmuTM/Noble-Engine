@@ -4,15 +4,20 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace Noble {
 
 struct Image {
     std::string path;
 
-    std::unique_ptr<std::uint8_t[]> pixels{};
+    struct PixelDeleter {
+        void operator()(std::uint8_t* p) const noexcept { std::free(p); }
+    };
+    std::unique_ptr<std::uint8_t[], PixelDeleter> pixels{};
 
     int width    = 0;
     int height   = 0;
@@ -42,7 +47,7 @@ struct Image {
 
         image.path = std::to_string(color.r) + '_' + std::to_string(color.g) + '_' + std::to_string(color.b) + "_image";
 
-        image.pixels    = std::make_unique<std::uint8_t[]>(4);
+        image.pixels.reset(static_cast<std::uint8_t*>(std::malloc(4)));
         image.pixels[0] = toByte(color.r);
         image.pixels[1] = toByte(color.g);
         image.pixels[2] = toByte(color.b);

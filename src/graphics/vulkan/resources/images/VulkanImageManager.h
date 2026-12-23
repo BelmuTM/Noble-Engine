@@ -37,9 +37,9 @@ public:
 
     void destroy() noexcept;
 
-    [[nodiscard]] Expected<void> loadImage(VulkanImage*& image, const Image* imageData);
+    [[nodiscard]] Expected<void> loadImage(VulkanImage*& image, Image* imageData);
 
-    [[nodiscard]] Expected<void> loadImages(const std::vector<const Image*>& images);
+    [[nodiscard]] Expected<void> loadImages(const std::vector<Image*>& images);
 
     [[nodiscard]] VulkanImage* getImage(const std::string& path) const {
         const auto cachedImage = _imageCache.find(path);

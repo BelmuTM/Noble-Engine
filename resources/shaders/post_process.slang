@@ -23,7 +23,7 @@ void debugOutput(inout float3 color, float2 coords) {
 }
 
 [shader("compute")]
-[numthreads(32, 32, 1)]
+[numthreads(16, 16, 1)]
 void compMain(uint3 dispatchThreadID : SV_DispatchThreadID) {
 
     uint2 coords = dispatchThreadID.xy;
@@ -38,10 +38,10 @@ void compMain(uint3 dispatchThreadID : SV_DispatchThreadID) {
     const int   colorPaletteSize   = 8;
     const float quantizationPeriod = 1.0 / colorPaletteSize;
 
-    ditherColor(color, float2(coords), quantizationPeriod);
-    quantizeColor(color, quantizationPeriod);
+    //ditherColor(color, float2(coords), quantizationPeriod);
+    //quantizeColor(color, quantizationPeriod);
 
-    applyColorPalette(color, bayer8(float2(coords)));
+    //applyColorPalette(color, bayer8(float2(coords)));
 
     debugOutput(color, float2(coords) / float2(frame.extent));
 

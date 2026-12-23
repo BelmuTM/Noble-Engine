@@ -25,17 +25,16 @@ ImageManager::ResourceHandlePointer ImageManager::load(const std::string& path, 
 
         const std::size_t byteSize = width * height * STBI_rgb_alpha;
 
-        std::unique_ptr<std::uint8_t[]> pixelsPtr(pixels);
-
         auto image = std::make_unique<Image>();
 
         image->path       = path;
-        image->pixels     = std::move(pixelsPtr);
+        image->pixels.reset(pixels);
         image->width      = width;
         image->height     = height;
         image->channels   = STBI_rgb_alpha;
         image->byteSize   = byteSize;
         image->hasMipmaps = hasMipmaps;
+
 
         return Expected(std::move(image));
     });

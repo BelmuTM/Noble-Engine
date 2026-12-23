@@ -234,7 +234,9 @@ Expected<void> VulkanDevice::createLogicalDevice(const QueueFamilyIndices queueF
         .setSamplerAnisotropy(vk::True)
         .setPipelineStatisticsQuery(vk::True)
         .setMultiDrawIndirect(vk::True)
-        .setDrawIndirectFirstInstance(vk::True);
+        .setDrawIndirectFirstInstance(vk::True)
+        .setShaderStorageImageReadWithoutFormat(vk::True)
+        .setShaderStorageImageWriteWithoutFormat(vk::True);
 
     vk::PhysicalDeviceVulkan11Features deviceFeatures_1_1{};
     deviceFeatures_1_1

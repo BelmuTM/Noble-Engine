@@ -16,6 +16,8 @@ enum class ResourceUsage : std::uint8_t {
     StorageReadWrite,
     TransferSrc,
     TransferDst,
+    IndirectRead,
+    UniformRead,
     Present
 };
 

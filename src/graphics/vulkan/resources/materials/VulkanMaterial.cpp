@@ -21,7 +21,7 @@ Expected<void> VulkanMaterial::loadTexture(
 
     // Load a single pixel image with the fallback color if the texture wasn't properly loaded
     if (!texturePtr) {
-        const Image fallbackColorImage = Image::createSinglePixelImage(fallbackColor);
+        Image fallbackColorImage = Image::createSinglePixelImage(fallbackColor);
         NB_TRY(imageManager->loadImage(texturePtr, &fallbackColorImage));
     }
 

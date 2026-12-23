@@ -5,7 +5,7 @@ struct Composite0Push { uint depth; uint albedo; uint normal; uint composite; ui
 [[vk::push_constant]] ConstantBuffer<Composite0Push> push;
 
 [shader("compute")]
-[numthreads(32, 32, 1)]
+[numthreads(16, 16, 1)]
 void compMain(uint3 dispatchThreadID : SV_DispatchThreadID) {
 
     uint2 coords = dispatchThreadID.xy;

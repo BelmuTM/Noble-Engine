@@ -19,22 +19,30 @@ Expected<void> VulkanGraphResourceManager::create(
 
 void VulkanGraphResourceManager::destroy() noexcept {
 
-    for (const auto& entry : _entries) {
-        if (entry.image) {
-            entry.image->destroy();
+    for (const auto& imageEntry : _imageEntries) {
+        if (imageEntry.image) {
+            imageEntry.image->destroy();
         }
     }
 
-    _entries.clear();
+    _imageEntries.clear();
+
+    for (const auto& bufferEntry : _bufferEntries) {
+        if (bufferEntry.buffer) {
+            bufferEntry.buffer->destroy();
+        }
+    }
+
+    _bufferEntries.clear();
 
     _device = nullptr;
 }
 
 Expected<void> VulkanGraphResourceManager::recreate(const vk::Extent2D swapchainExtent) const {
 
-    for (auto& entry : _entries) {
+    for (auto& imageEntry : _imageEntries) {
 
-        auto& [resource, image, descriptors] = entry;
+        auto& [resource, image, descriptors] = imageEntry;
 
         if (!image) continue;
 
@@ -54,7 +62,7 @@ Expected<void> VulkanGraphResourceManager::recreate(const vk::Extent2D swapchain
             _device
         ));
 
-        NB_TRY(writeDescriptors(entry));
+        NB_TRY(writeDescriptors(imageEntry));
     }
 
     return {};
@@ -63,27 +71,52 @@ Expected<void> VulkanGraphResourceManager::recreate(const vk::Extent2D swapchain
 [[nodiscard]] GraphResourceId VulkanGraphResourceManager::registerImage(
     const GraphImageInfo& info, const std::function<VulkanImage*()>& imageResolver
 ) {
-    const auto id = static_cast<GraphResourceId>(_entries.size());
+    const auto id = static_cast<GraphResourceId>(_imageEntries.size());
 
-    Entry entry{};
-    entry.resource = std::make_unique<VulkanGraphImage>(info);
+    ImageEntry imageEntry{};
+    imageEntry.resource = std::make_unique<VulkanGraphImage>(info);
 
     // Image handle
     if (imageResolver) {
 
-        entry.resource->setImageResolver(imageResolver);
+        imageEntry.resource->setImageResolver(imageResolver);
 
     } else {
 
-        entry.image = std::make_unique<VulkanImage>();
-        entry.resource->setImage(entry.image.get());
+        imageEntry.image = std::make_unique<VulkanImage>();
+        imageEntry.resource->setImage(imageEntry.image.get());
 
     }
 
     // Descriptors handle
-    entry.descriptors = _descriptorTable->createHandle();
+    imageEntry.descriptors = _descriptorTable->createHandle();
 
-    _entries.push_back(std::move(entry));
+    _imageEntries.push_back(std::move(imageEntry));
+
+    return id;
+}
+
+[[nodiscard]] GraphResourceId VulkanGraphResourceManager::registerBuffer(
+    const GraphBufferInfo& info, const std::function<VulkanBuffer*()>& bufferResolver
+) {
+    const auto id = static_cast<GraphResourceId>(_bufferEntries.size());
+
+    BufferEntry bufferEntry{};
+    bufferEntry.resource = std::make_unique<VulkanGraphBuffer>(info);
+
+    // Buffer handle
+    if (bufferResolver) {
+
+        bufferEntry.resource->setBufferResolver(bufferResolver);
+
+    } else {
+
+        bufferEntry.buffer = std::make_unique<VulkanBuffer>();
+        bufferEntry.resource->setBuffer(bufferEntry.buffer.get());
+
+    }
+
+    _bufferEntries.push_back(std::move(bufferEntry));
 
     return id;
 }
@@ -120,9 +153,9 @@ Expected<void> VulkanGraphResourceManager::createResourceImage(
 
 Expected<void> VulkanGraphResourceManager::allocateResources(const vk::Extent2D swapchainExtent) {
 
-    for (auto& entry : _entries) {
+    for (auto& imageEntry : _imageEntries) {
 
-        auto& [resource, image, descriptors] = entry;
+        auto& [resource, image, descriptors] = imageEntry;
 
         if (!image) continue;
 
@@ -135,31 +168,45 @@ Expected<void> VulkanGraphResourceManager::allocateResources(const vk::Extent2D 
             _device
         ));
 
-        NB_TRY(writeDescriptors(entry));
+        NB_TRY(writeDescriptors(imageEntry));
+    }
+
+    for (auto& bufferEntry : _bufferEntries) {
+
+        auto& [resource, buffer] = bufferEntry;
+
+        if (!buffer) continue;
+
+        NB_TRY(buffer->create(
+            resource->info.size,
+            resource->usageFlags | vk::BufferUsageFlagBits::eShaderDeviceAddress,
+            VMA_MEMORY_USAGE_GPU_ONLY,
+            _device
+        ));
     }
 
     return {};
 }
 
-Expected<void> VulkanGraphResourceManager::writeDescriptors(const Entry& entry) const {
+Expected<void> VulkanGraphResourceManager::writeDescriptors(const ImageEntry& imageEntry) const {
 
-    const auto usageFlags = entry.resource->usageFlags;
+    const auto usageFlags = imageEntry.resource->usageFlags;
 
     // Sampled image
     if (usageFlags & vk::ImageUsageFlagBits::eSampled) {
         NB_TRY(_descriptorTable->bind(
-            entry.descriptors,
+            imageEntry.descriptors,
             VulkanBindlessDescriptorBinding::SampledImage,
-            VulkanDescriptorInfo::makeSampledImageInfo(*entry.image, vk::ImageLayout::eShaderReadOnlyOptimal, 0)
+            VulkanDescriptorInfo::makeSampledImageInfo(*imageEntry.image, vk::ImageLayout::eShaderReadOnlyOptimal, 0)
         ));
     }
 
     // Storage image
     if (usageFlags & vk::ImageUsageFlagBits::eStorage) {
         NB_TRY(_descriptorTable->bind(
-            entry.descriptors,
+            imageEntry.descriptors,
             VulkanBindlessDescriptorBinding::StorageImage,
-            VulkanDescriptorInfo::makeStorageImageInfo(*entry.image, 0)
+            VulkanDescriptorInfo::makeStorageImageInfo(*imageEntry.image, 0)
         ));
     }
 

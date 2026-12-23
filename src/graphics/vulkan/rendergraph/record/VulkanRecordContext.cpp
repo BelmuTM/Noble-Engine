@@ -14,6 +14,8 @@
 namespace Noble {
 
 void VulkanRecordContext::bindPipeline(const VulkanPipelineId id) {
+    assert(_frame.pipelineManager);
+
     _boundPipeline = _frame.pipelineManager->getPipeline(id);
     assert(_boundPipeline && "bound pipeline is null");
 
@@ -159,7 +161,8 @@ void VulkanRecordContext::endQuery() const {
 }
 
 Extent3D VulkanRecordContext::imageExtent(const GraphResourceId id) const {
-    return _frame.graphResourceManager->getResource(id)->info.size.resolve(VulkanTranslate::fromVkExtent2D(_frame.extent));
+    assert(_frame.graphResourceManager);
+    return _frame.graphResourceManager->getImage(id)->info.size.resolve(VulkanTranslate::fromVkExtent2D(_frame.extent));
 }
 
 }

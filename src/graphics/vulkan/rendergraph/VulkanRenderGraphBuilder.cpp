@@ -50,7 +50,7 @@ Expected<void> VulkanRenderGraphBuilder::resolveResourceUsages(
 
     for (const auto& [resourceId, usage, attachment] : passInfo.resources) {
 
-        VulkanGraphImage* resource = _context.graphResources.getResource(resourceId);
+        VulkanGraphImage* resource = _context.graphResources.getImage(resourceId);
 
         if (!resource) {
             return VK_FAIL("Pass \"{}\" uses an unregistered resource with ID {}.", passInfo.name, resourceId);

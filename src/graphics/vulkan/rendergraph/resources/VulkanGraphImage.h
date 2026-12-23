@@ -4,6 +4,8 @@
 
 #include "graphics/vulkan/resources/images/VulkanImage.h"
 
+#include <functional>
+
 namespace Noble {
 
 struct VulkanGraphImage {
@@ -16,10 +18,6 @@ struct VulkanGraphImage {
     std::function<VulkanImage*()> imageResolver;
 
     explicit VulkanGraphImage(GraphImageInfo _info) : info(std::move(_info)) {}
-
-    explicit operator bool() const noexcept {
-        return static_cast<bool>(resolveImage());
-    }
 
     [[nodiscard]] VulkanImage* resolveImage() const {
         if (image || !imageResolver) return image;

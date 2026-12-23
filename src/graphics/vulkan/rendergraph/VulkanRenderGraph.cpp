@@ -103,7 +103,7 @@ Expected<void> VulkanRenderGraph::executePass(
 
             if (!Usage::isAttachmentUsage(use.usage)) continue;
 
-            const VulkanGraphImage* resource = graphResources.getResource(use.resourceId);
+            const VulkanGraphImage* resource = graphResources.getImage(use.resourceId);
 
             if (!resource) {
                 return VK_FAIL("Attachment resource ID {} does not exist.", use.resourceId);

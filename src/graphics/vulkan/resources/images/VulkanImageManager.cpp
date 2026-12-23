@@ -2,7 +2,7 @@
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
-#include "graphics/vulkan/core/memory/VulkanBuffer.h"
+#include "graphics/vulkan/resources/buffers/VulkanBuffer.h"
 
 #include <ranges>
 
@@ -31,7 +31,7 @@ void VulkanImageManager::destroy() noexcept {
     _device = nullptr;
 }
 
-Expected<void> VulkanImageManager::loadImage(VulkanImage*& image, const Image* imageData) {
+Expected<void> VulkanImageManager::loadImage(VulkanImage*& image, Image* imageData) {
 
     if (!imageData) {
         return VK_FAIL("Failed to upload image: image is null.");
@@ -80,6 +80,9 @@ Expected<void> VulkanImageManager::loadImage(VulkanImage*& image, const Image* i
         }
     ));
 
+    // Free image data memory
+    imageData->pixels.reset();
+
     NB_TRY(_uploader.flush());
 
     {
@@ -98,9 +101,9 @@ Expected<void> VulkanImageManager::loadImage(VulkanImage*& image, const Image* i
     return {};
 }
 
-Expected<void> VulkanImageManager::loadImages(const std::vector<const Image*>& images) {
+Expected<void> VulkanImageManager::loadImages(const std::vector<Image*>& images) {
 
-    for (const Image* image : images) {
+    for (Image* image : images) {
 
         if (!image) {
             return VK_FAIL("Failed to batch image for upload: image is null.");
@@ -142,6 +145,9 @@ Expected<void> VulkanImageManager::loadImages(const std::vector<const Image*>& i
                 );
             }
         ));
+
+        // Free image data memory
+        image->pixels.reset();
 
         _imageCache.emplace(image->path, std::make_unique<VulkanImage>(std::move(tempImage)));
     }

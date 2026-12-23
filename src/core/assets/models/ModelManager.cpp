@@ -27,9 +27,13 @@ ModelManager::ResourceHandlePointer ModelManager::load(const std::string& path) 
         const std::string  fullPath  = AssetPaths::MODELS + path;
 
         if (extension == ".obj") {
+
             NB_TRY(load_OBJ(*model, fullPath));
+
         } else if (extension == ".gltf" || extension == ".glb") {
+
             NB_TRY(load_glTF(*model, fullPath, extension));
+
         } else {
             return NB_FAIL("ModelManager", "Unsupported model format: \"{}\".", fullPath);
         }

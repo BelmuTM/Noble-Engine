@@ -5,7 +5,8 @@
 #include "graphics/vulkan/common/VulkanHeader.h"
 
 #include "graphics/vulkan/core/VulkanDevice.h"
-#include "graphics/vulkan/core/memory/VulkanBuffer.h"
+
+#include "graphics/vulkan/resources/buffers/VulkanBuffer.h"
 
 namespace Noble {
 

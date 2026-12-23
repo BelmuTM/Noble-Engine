@@ -37,7 +37,7 @@ struct GraphImageInfo {
         type = _type; return *this;
     }
 
-    GraphImageInfo& setFormat(const std::uint32_t _mipLevels) noexcept {
+    GraphImageInfo& setMipLevels(const std::uint32_t _mipLevels) noexcept {
         mipLevels = _mipLevels; return *this;
     }
 };

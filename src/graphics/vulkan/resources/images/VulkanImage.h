@@ -6,9 +6,9 @@
 
 #include "graphics/vulkan/core/VulkanCommandManager.h"
 #include "graphics/vulkan/core/VulkanDevice.h"
-
 #include "graphics/vulkan/core/memory/VmaUsage.h"
-#include "graphics/vulkan/core/memory/VulkanBuffer.h"
+
+#include "graphics/vulkan/resources/buffers/VulkanBuffer.h"
 
 #include <optional>
 

@@ -145,10 +145,8 @@ static_assert([] {
     using U = vk::ImageUsageFlagBits;
 
     switch (usage) {
-        case ResourceUsage::ColorAttachment:   return U::eColorAttachment;
-
-        case ResourceUsage::DepthAttachment:
-        case ResourceUsage::DepthReadOnly:     return U::eDepthStencilAttachment;
+        case ResourceUsage::TransferSrc:       return U::eTransferSrc;
+        case ResourceUsage::TransferDst:       return U::eTransferDst;
 
         case ResourceUsage::SampledRead:       return U::eSampled;
 
@@ -156,11 +154,13 @@ static_assert([] {
         case ResourceUsage::StorageWrite:
         case ResourceUsage::StorageReadWrite:  return U::eStorage;
 
-        case ResourceUsage::TransferSrc:       return U::eTransferSrc;
-        case ResourceUsage::TransferDst:       return U::eTransferDst;
+        case ResourceUsage::ColorAttachment:   return U::eColorAttachment;
 
-        case ResourceUsage::Present:
-        case ResourceUsage::Undefined:         break;
+        case ResourceUsage::DepthAttachment:
+        case ResourceUsage::DepthReadOnly:     return U::eDepthStencilAttachment;
+
+        default:
+            break;
     }
 
     return {};
@@ -177,6 +177,24 @@ static_assert([] {
     using Access = vk::AccessFlagBits2;
 
     switch (usage) {
+
+        case Usage::TransferSrc:
+            return {Layout::eTransferSrcOptimal, Stage::eAllTransfer, Access::eTransferRead};
+
+        case Usage::TransferDst:
+            return {Layout::eTransferDstOptimal, Stage::eAllTransfer, Access::eTransferWrite};
+
+        case Usage::SampledRead:
+            return {Layout::eShaderReadOnlyOptimal, shaderStages, Access::eShaderSampledRead};
+
+        case Usage::StorageRead:
+            return {Layout::eGeneral, shaderStages, Access::eShaderStorageRead};
+
+        case Usage::StorageWrite:
+            return {Layout::eGeneral, shaderStages, Access::eShaderStorageWrite};
+
+        case Usage::StorageReadWrite:
+            return {Layout::eGeneral, shaderStages, Access::eShaderStorageRead | Access::eShaderStorageWrite};
 
         case Usage::ColorAttachment:
             return {
@@ -199,28 +217,34 @@ static_assert([] {
                 Access::eDepthStencilAttachmentRead
             };
 
-        case Usage::SampledRead:
-            return {Layout::eShaderReadOnlyOptimal, shaderStages, Access::eShaderSampledRead};
-
-        case Usage::StorageRead:
-            return {Layout::eGeneral, shaderStages, Access::eShaderStorageRead};
-
-        case Usage::StorageWrite:
-            return {Layout::eGeneral, shaderStages, Access::eShaderStorageWrite};
-
-        case Usage::StorageReadWrite:
-            return {Layout::eGeneral, shaderStages, Access::eShaderStorageRead | Access::eShaderStorageWrite};
-
-        case Usage::TransferSrc:
-            return {Layout::eTransferSrcOptimal, Stage::eAllTransfer, Access::eTransferRead};
-
-        case Usage::TransferDst:
-            return {Layout::eTransferDstOptimal, Stage::eAllTransfer, Access::eTransferWrite};
-
         case Usage::Present:
             return {Layout::ePresentSrcKHR, Stage::eAllCommands, {}};
 
-        case ResourceUsage::Undefined:
+        default:
+            break;
+    }
+
+    return {};
+}
+
+// Buffer stage flags
+
+[[nodiscard]] constexpr vk::BufferUsageFlags toVkBufferUsageFlags(const ResourceUsage usage) noexcept {
+    using U = vk::BufferUsageFlagBits;
+
+    switch (usage) {
+        case ResourceUsage::TransferSrc:       return U::eTransferSrc;
+        case ResourceUsage::TransferDst:       return U::eTransferDst;
+
+        case ResourceUsage::UniformRead:       return U::eUniformBuffer;
+
+        case ResourceUsage::StorageRead:
+        case ResourceUsage::StorageWrite:
+        case ResourceUsage::StorageReadWrite:  return U::eStorageBuffer;
+
+        case ResourceUsage::IndirectRead:      return U::eIndirectBuffer;
+
+        default:
             break;
     }
 
