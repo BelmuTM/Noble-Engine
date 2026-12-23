@@ -15,7 +15,7 @@ ModelManager::ResourceHandlePointer ModelManager::load(const std::string& path) 
 
         if (path.empty()) return Expected(ResourcePointer{});
 
-        Logger::info("Loading model \"" + path + "\"...");
+        Logger::info("Loading model \"{}\"", path);
 
         // Load model
         auto model = std::make_unique<Model>();
@@ -31,7 +31,7 @@ ModelManager::ResourceHandlePointer ModelManager::load(const std::string& path) 
         } else if (extension == ".gltf" || extension == ".glb") {
             NB_TRY(load_glTF(*model, fullPath, extension));
         } else {
-            return NB_FAIL("ModelManager", "Unsupported model format: \"" + fullPath + "\"");
+            return NB_FAIL("ModelManager", "Unsupported model format: \"{}\".", fullPath);
         }
 
         // Add each mesh's textures to the model's texture paths (albedo, normal map, metallic)
@@ -52,7 +52,7 @@ Expected<const Model*> ModelManager::loadBlocking(const std::string& path) {
     const ResourceHandlePointer handle = load(path);
 
     if (!handle) {
-        return NB_FAIL("ModelManager", "Failed to initiate load for model \"" + path + "\"");
+        return NB_FAIL("ModelManager", "Failed to initiate load for model \"{}\".", path);
     }
 
     // WARNING: Spin-wait, only acceptable at startup, do not use in engine loop

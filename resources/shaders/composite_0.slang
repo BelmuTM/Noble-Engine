@@ -1,55 +1,34 @@
 #include "include/common.slang"
-
-struct Composite0Push { uint depth; uint albedo; uint normal; uint samplerIndex; }
-[[vk::push_constant]] ConstantBuffer<Composite0Push> push;
-
-struct VSInput {
-    uint id : SV_VertexID;
-};
-
-struct VSOutput {
-    float4 position : SV_Position;
-    float2 uv       : TEXCOORD0;
-};
-
-[shader("vertex")]
-VSOutput vertMain(VSInput input) {
-    float2 uv = float2((input.id & 1) * 2.0, (input.id >> 1) * 2.0);
-
-    VSOutput output;
-    output.uv       = uv;
-    output.position = float4(uv * 2.0 - 1.0, 0.0, 1.0);
-
-    // if (frame.frameCounter < 4) printf("Mrrrpp meowwwww");
-
-    return output;
-}
-
-layout (location = 0) out float4 compositeBuffer0;
-
 #include "include/ambient_occlusion.slang"
 
-[shader("fragment")]
-void fragMain(VSOutput vertIn) : SV_TARGET {
+struct Composite0Push { uint depth; uint albedo; uint normal; uint composite; uint samplerIndex; }
+[[vk::push_constant]] ConstantBuffer<Composite0Push> push;
 
-    float2 resolution = float2(frame.viewWidth, frame.viewHeight);
+[shader("compute")]
+[numthreads(32, 32, 1)]
+void compMain(uint3 dispatchThreadID : SV_DispatchThreadID) {
 
-    float2 coords = vertIn.uv * resolution;
+    uint2 coords = dispatchThreadID.xy;
 
-    float3 albedo = sampleTexture(push.albedo, push.samplerIndex, vertIn.uv).rgb;
-    float3 normal = sampleTexture(push.normal, push.samplerIndex, vertIn.uv).rgb * 2.0 - 1.0;
-    float  depth  = sampleTexture(push.depth,  push.samplerIndex, vertIn.uv).r;
+    if (any(coords >= frame.extent))
+        return;
+
+    float2 uv = float2(coords) / float2(frame.extent);
+
+    float3 albedo = sampleTexture(push.albedo, push.samplerIndex, uv, 0).rgb;
+    float3 normal = sampleTexture(push.normal, push.samplerIndex, uv, 0).rgb * 2.0 - 1.0;
+    float  depth  = sampleTexture(push.depth,  push.samplerIndex, uv, 0).r;
 
     if (depth < 0.000001) {
-        compositeBuffer0 = float4(0.0);
+        storeImage(push.composite, coords, float4(0.0, 0.0, 0.0, 1.0));
         return;
     }
 
-    float3 screenPosition = float3(vertIn.uv, depth);
+    float3 screenPosition = float3(uv, depth);
     float3 viewPosition   = screenToView(screenPosition, camera.projectionInverse);
     float3 worldPosition  = viewToWorld(viewPosition, camera.viewInverse) + camera.cameraPosition;
 
-    //float ao = SSAO(coords, viewPosition, worldToView(normal, camera.view));
+    //float ao = SSAO(float(coords), viewPosition, worldToView(normal, camera.view));
 
     float3 lightPosition0 = float3(-0.5, 0.7, 6.0);
     float3 lightPosition1 = float3(4.5, -1.0, 1.0);
@@ -77,7 +56,7 @@ void fragMain(VSOutput vertIn) : SV_TARGET {
     rainbow.b = sin(frame.frameTimeCounter * TAU / 6.0 + 4.0) * 0.5 + 0.5;
 
     const float3 lightColor0 = float3(0.969, 0.549, 0.125);
-          float3 lightColor1 = rainbow;
+    float3 lightColor1 = rainbow;
 
     const float3 ambientLight = float3(5e-4);
 
@@ -87,5 +66,5 @@ void fragMain(VSOutput vertIn) : SV_TARGET {
 
     //float meow;
 
-    compositeBuffer0 = float4(lighting, 1.0);
+    storeImage(push.composite, coords, float4(lighting, 1.0));
 }

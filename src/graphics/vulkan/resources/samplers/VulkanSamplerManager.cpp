@@ -28,7 +28,7 @@ Expected<VulkanSamplerId> VulkanSamplerManager::getOrCreate(const VulkanSamplerI
     }
 
     if (_entries.size() + 1 >= _maxSamplerCount) {
-        return VK_FAIL("Failed to create sampler: reached max allocations count (" + std::to_string(_maxSamplerCount) + ").");
+        return VK_FAIL("Failed to create sampler: reached max allocations count ({}).", _maxSamplerCount);
     }
 
     vk::Sampler sampler{};

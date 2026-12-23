@@ -1,8 +1,7 @@
 struct FrameUBO {
     float frameTimeCounter;
-    float frameCounter;
-    float viewWidth;
-    float viewHeight;
+    uint  frameCounter;
+    uint2 extent;
     int   debugMode;
 };
 [[vk::binding(0, 0)]] ConstantBuffer<FrameUBO> frame;

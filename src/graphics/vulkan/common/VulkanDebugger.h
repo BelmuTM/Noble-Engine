@@ -1,7 +1,6 @@
 #pragma once
 
 #include "core/debug/ErrorHandling.h"
-#include "core/debug/Logger.h"
 
 #include <glm/vec3.hpp>
 #include <vulkan/vulkan.hpp>
@@ -9,12 +8,17 @@
 #include <string>
 
 #ifdef NB_FAIL
-#define VK_FAIL(msg) \
-    NB_FAIL("Vulkan", msg)
+#define VK_FAIL(fmt, ...) \
+    NB_FAIL("Vulkan", fmt __VA_OPT__(,) __VA_ARGS__)
 #endif
 
 namespace Noble::VulkanDebugger {
+
+    // vk::Result error handling helper functions
+
     std::string formatVulkanErrorMessage(const std::string& expression, vk::Result result);
+
+    void logVulkanError(const std::string& message);
 
     // From C-style to HPP-style
     inline vk::Result extractVkResult(const vk::Result result) {
@@ -30,59 +34,49 @@ namespace Noble::VulkanDebugger {
         return resultValue.result;
     }
 
-    inline Unexpected makeVkFailure(const char* exprStr, const vk::Result result) {
-        return VK_FAIL(formatVulkanErrorMessage(exprStr, result));
+    inline Unexpected makeVkFailure(const char* exprStr, const vk::Result result, const ErrorFrame& errorFrame) {
+        return Unexpected(Failure::makeFailure(
+            "Vulkan",
+            errorFrame,
+            formatVulkanErrorMessage(exprStr, result)
+        ));
     }
 
     template<typename ResultType>
-    Expected<void> VK_CHECK(const char* exprStr, const ResultType& result) {
+    Expected<void> VK_CHECK(const char* exprStr, const ResultType& result, const ErrorFrame& errorFrame) {
+
         const vk::Result res = extractVkResult(result);
+
         if (res != vk::Result::eSuccess) {
-            return makeVkFailure(exprStr, res);
+            return makeVkFailure(exprStr, res, errorFrame);
         }
+
         return {};
     }
 
     template<typename ResultType>
-    vk::Result VK_CHECK_RESULT(const char* exprStr, const ResultType& result, Failure* outFailure = nullptr) {
-        const vk::Result res = extractVkResult(result);
-        if (res != vk::Result::eSuccess) {
-            if (outFailure) {
-                *outFailure = makeVkFailure(exprStr, res).failure;
-            }
-        }
-        return res;
-    }
-
-    template<typename ReturnValue>
-    vk::ResultValueType<ReturnValue> VK_CHECK_RESULT(
-        const char* exprStr, const vk::ResultValueType<ReturnValue>& resultValue, Failure* outFailure = nullptr
-    ) {
-        const vk::Result res = extractVkResult(resultValue.result);
-        if (res != vk::Result::eSuccess) {
-            if (outFailure) {
-                *outFailure = makeVkFailure(exprStr, res).failure;
-            }
-        }
-        return resultValue;
-    }
-
-    template<typename ResultType>
     void VK_CHECK_LOG(const char* exprStr, const ResultType& result) {
+
         const vk::Result res = extractVkResult(result);
+
         if (res != vk::Result::eSuccess) {
-            Logger::error(formatVulkanErrorMessage(exprStr, res));
+            logVulkanError(formatVulkanErrorMessage(exprStr, res));
         }
     }
 
     template<typename T>
-    Expected<T> VK_FROM_RESULT(const char* exprStr, const vk::ResultValue<T>& resultValue) {
+    Expected<T> VK_FROM_RESULT(const char* exprStr, const vk::ResultValue<T>& resultValue, const ErrorFrame& errorFrame) {
+
         const vk::Result res = extractVkResult(resultValue.result);
+
         if (res != vk::Result::eSuccess) {
-            return makeVkFailure(exprStr, res);
+            return makeVkFailure(exprStr, res, errorFrame);
         }
+
         return Expected<T>(std::move(resultValue.value));
     }
+
+    // Debug labels helper functions
 
 #ifdef VULKAN_DEBUG_UTILS
 
@@ -109,34 +103,39 @@ namespace Noble::VulkanDebugger {
 #endif
 }
 
+// vk::Result error handling helper macros
+
 #define VK_EXPECT(expr) \
-    VulkanDebugger::VK_FROM_RESULT(#expr, (expr))
+    ::Noble::VulkanDebugger::VK_FROM_RESULT(#expr, (expr), NB_MAKE_ERROR_FRAME())
 
 #define VK_FIRE_AND_FORGET(expr) \
-    VulkanDebugger::VK_CHECK_LOG(#expr, (expr))
+    ::Noble::VulkanDebugger::VK_CHECK_LOG(#expr, (expr))
 
-#define VK_RESULT(expr, failurePtr)                                        \
-    ([&]() {                                                               \
-        auto _r = (expr);                                                  \
-        if (VulkanDebugger::extractVkResult(_r) != vk::Result::eSuccess) { \
-            if (failurePtr)                                                \
-                *failurePtr = VulkanDebugger::makeVkFailure(#expr,         \
-                    VulkanDebugger::extractVkResult(_r)).failure;          \
-        }                                                                  \
-        return _r;                                                         \
-    }())
+#define VK_RESULT(expr, failurePtr)                                                 \
+    ([&](const ::Noble::ErrorFrame& _frame_) {                                      \
+        auto _r = (expr);                                                           \
+        if (::Noble::VulkanDebugger::extractVkResult(_r) != vk::Result::eSuccess) { \
+            if (failurePtr)                                                         \
+                *failurePtr = ::Noble::VulkanDebugger::makeVkFailure(               \
+                    #expr,                                                          \
+                    ::Noble::VulkanDebugger::extractVkResult(_r),                   \
+                    _frame_                                                         \
+                ).failure;                                                          \
+        }                                                                           \
+        return _r;                                                                  \
+    }(NB_MAKE_ERROR_FRAME()))
 
-#define VK_TRY(expr)                                                \
-    do {                                                            \
-        auto _resultTry_ = VulkanDebugger::VK_CHECK(#expr, (expr)); \
-        if (_resultTry_.failed())                                   \
-            return Unexpected{std::move(_resultTry_.failure())};    \
+#define VK_TRY(expr)                                                                                \
+    do {                                                                                            \
+        auto _resultTry_ = ::Noble::VulkanDebugger::VK_CHECK(#expr, (expr), NB_MAKE_ERROR_FRAME()); \
+        if (_resultTry_.failed())                                                                   \
+            return ::Noble::Unexpected{std::move(_resultTry_.failure())};                           \
     } while (0)
 
-#define VK_CREATE(varOut, expr)                                     \
-    do {                                                            \
-        auto _resultCreate_ = VK_EXPECT(expr);                      \
-        if (!_resultCreate_)                                        \
-            return Unexpected{std::move(_resultCreate_.failure())}; \
-        varOut = std::move(_resultCreate_.value());                 \
+#define VK_CREATE(varOut, expr)                                              \
+    do {                                                                     \
+        auto _resultCreate_ = VK_EXPECT(expr);                               \
+        if (!_resultCreate_)                                                 \
+            return ::Noble::Unexpected{std::move(_resultCreate_.failure())}; \
+        varOut = std::move(_resultCreate_.value());                          \
     } while (0)

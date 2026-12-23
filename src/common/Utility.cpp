@@ -17,13 +17,13 @@ namespace Noble::Utility {
         std::ifstream file(path, std::ios::binary | std::ios::ate);
 
         if (!file) {
-            return NB_FAIL("", "Failed to open file: " + path);
+            return NB_FAIL("", "Failed to open file \"{}\".", path);
         }
 
         const std::streamsize size = file.tellg();
 
         if (size < 0) {
-            return NB_FAIL("", "Failed to determine file size: " + path);
+            return NB_FAIL("", "Failed to determine file size \"{}\".", path);
         }
 
         std::string content(static_cast<std::size_t>(size), '\0');
@@ -31,7 +31,7 @@ namespace Noble::Utility {
         file.seekg(0, std::ios::beg);
 
         if (!file.read(content.data(), size)) {
-            return NB_FAIL("", "Failed to read file: " + path);
+            return NB_FAIL("", "Failed to read file \"{}\".", path);
         }
 
         return Expected(content);

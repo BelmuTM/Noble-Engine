@@ -45,8 +45,7 @@ Expected<void> VulkanPipelineManager::loadShaderPrograms(VulkanShaderProgramMana
 
         if (shaderProgram.failed()) {
             return VK_FAIL(
-                "Failed to load program \"" + path + "\" for pipeline \"" + name
-                + "\": " + shaderProgram.failure().error.message
+                "Failed to load program \"{}\" for pipeline \"{}\": ", path, name, shaderProgram.failure().error.message
             );
         }
 
@@ -71,7 +70,7 @@ Expected<void> VulkanPipelineManager::createPipelines(std::span<const vk::Descri
             // Graphics pipeline
 
             VulkanGraphicsPipelineInfo graphicsInfo{};
-            graphicsInfo.shaderStages                = program.getStages();
+            graphicsInfo.shaderStageInfos            = program.getShaderStages();
             graphicsInfo.state                       = graphicsDefinition->state;
             graphicsInfo.layout.descriptorLayouts    = {setLayouts.begin(), setLayouts.end()};
             graphicsInfo.layout.pushConstantRanges   = program.getPushConstants();
@@ -86,12 +85,12 @@ Expected<void> VulkanPipelineManager::createPipelines(std::span<const vk::Descri
 
             // Compute pipeline
 
-            if (program.getStages().size() > 1) {
+            if (program.getShaderStages().size() > 1) {
                 return VK_FAIL("Failed to create compute pipeline: shader program has more than one stage.");
             }
 
             VulkanComputePipelineInfo computeInfo{};
-            computeInfo.shaderStage               = program.getStages()[0];
+            computeInfo.shaderStageInfo           = program.getShaderStages()[0];
             computeInfo.layout.descriptorLayouts  = {setLayouts.begin(), setLayouts.end()};
             computeInfo.layout.pushConstantRanges = program.getPushConstants();
 

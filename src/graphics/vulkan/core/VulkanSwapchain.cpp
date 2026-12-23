@@ -1,8 +1,8 @@
 #include "VulkanSwapchain.h"
 
-#include "graphics/vulkan/common/VulkanDebugger.h"
-
 #include "core/debug/Logger.h"
+
+#include "graphics/vulkan/common/VulkanDebugger.h"
 
 #include <algorithm>
 #include <limits>

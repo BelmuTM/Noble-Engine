@@ -11,6 +11,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include "core/render/types/Extent.h"
+
 namespace Noble {
 
 class VulkanShaderProgram {
@@ -28,7 +30,7 @@ public:
 
     void destroy() noexcept;
 
-    [[nodiscard]] const std::vector<vk::PipelineShaderStageCreateInfo>& getStages() const noexcept {
+    [[nodiscard]] const std::vector<vk::PipelineShaderStageCreateInfo>& getShaderStages() const noexcept {
         return _shaderStages;
     }
 
@@ -42,7 +44,9 @@ private:
     [[nodiscard]] Expected<vk::ShaderModule> createShaderModule(const std::vector<std::uint32_t>& bytecode) const;
 
     [[nodiscard]] Expected<void> reflectShaderResources(
-        const std::vector<std::uint32_t>& bytecode, vk::ShaderStageFlags stage
+        std::string_view                  entryPointName,
+        vk::ShaderStageFlags              stageFlags,
+        const std::vector<std::uint32_t>& bytecode
     );
 
     ShaderBinary _binary{};
@@ -53,6 +57,8 @@ private:
     std::vector<vk::PipelineShaderStageCreateInfo> _shaderStages{};
 
     VulkanPushConstantRangesMap _pushConstants{};
+
+    Extent3D _localSize{};
 };
 
 }

@@ -13,7 +13,13 @@ Expected<void> VulkanGraphicsPipeline::create(
     _device = device;
 
     NB_TRY(createPipelineLayout(device, info.layout));
-    NB_TRY(createGraphicsPipeline(device, info));
+
+    Expected<void> graphicsPipelineResult = createGraphicsPipeline(device, info);
+
+    if (graphicsPipelineResult.failed()) {
+        destroy();
+        return graphicsPipelineResult;
+    }
 
     return {};
 }
@@ -75,6 +81,25 @@ vk::PipelineDynamicStateCreateInfo makeDynamicState() noexcept {
 Expected<void> VulkanGraphicsPipeline::createGraphicsPipeline(
     const vk::Device& device, const VulkanGraphicsPipelineInfo& info
 ) {
+    constexpr vk::ShaderStageFlags graphicsStageFlags =
+          vk::ShaderStageFlagBits::eVertex
+        | vk::ShaderStageFlagBits::eTessellationControl
+        | vk::ShaderStageFlagBits::eTessellationEvaluation
+        | vk::ShaderStageFlagBits::eGeometry
+        | vk::ShaderStageFlagBits::eFragment
+        | vk::ShaderStageFlagBits::eTaskEXT
+        | vk::ShaderStageFlagBits::eMeshEXT;
+
+    vk::ShaderStageFlags shaderStageFlags{};
+
+    for (const auto& shaderStageInfo : info.shaderStageInfos) {
+        shaderStageFlags |= shaderStageInfo.stage;
+    }
+
+    if (shaderStageFlags & ~graphicsStageFlags) {
+        return VK_FAIL("Failed to create graphics pipeline: invalid shader stage flags for graphics.");
+    }
+
     // Color attachment state
 
     const auto colorBlendAttachmentState = makeColorBlendAttachmentState();
@@ -167,7 +192,7 @@ Expected<void> VulkanGraphicsPipeline::createGraphicsPipeline(
     vk::GraphicsPipelineCreateInfo pipelineInfo{};
     pipelineInfo
         .setPNext(&renderingInfo)
-        .setStages(info.shaderStages)
+        .setStages(info.shaderStageInfos)
         .setPVertexInputState(&vertexInputState)
         .setPInputAssemblyState(&inputAssemblyState)
         .setPViewportState(&viewportState)

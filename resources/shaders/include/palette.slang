@@ -18,7 +18,7 @@
 /*                                                                              */
 /********************************************************************************/
 
-#define PALETTE 9
+#define PALETTE 2
 
 #if PALETTE == 1
     static const int paletteSize = 7;

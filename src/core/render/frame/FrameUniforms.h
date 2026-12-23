@@ -1,17 +1,17 @@
 #pragma once
 
 #include "core/engine/DebugState.h"
+#include "core/render/types/Extent.h"
 
 #include <chrono>
 
 namespace Noble {
 
 struct alignas(16) FrameUniforms {
-    float frameTimeCounter;
-    float frameCounter;
+    float         frameTimeCounter = 0.0f;
+    std::uint32_t frameCounter     = 0;
 
-    float viewWidth;
-    float viewHeight;
+    Extent2D extent{};
 
     int debugMode = 0;
 
@@ -24,8 +24,10 @@ struct alignas(16) FrameUniforms {
 
         ++frameCounter;
 
-        viewWidth  = static_cast<float>(width);
-        viewHeight = static_cast<float>(height);
+        extent = Extent2D(
+            static_cast<std::uint32_t>(std::round(width)),
+            static_cast<std::uint32_t>(std::round(height))
+        );
 
         debugMode = debugState.debugMode;
     }

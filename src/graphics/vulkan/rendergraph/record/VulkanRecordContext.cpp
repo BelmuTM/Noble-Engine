@@ -1,10 +1,12 @@
 #include "VulkanRecordContext.h"
 
-#include <ranges>
+#include "core/debug/Logger.h"
 
 #include "graphics/vulkan/pipeline/VulkanPipelineManager.h"
 
 #include "graphics/vulkan/rendergraph/draw/VulkanDrawBatchBuilder.h"
+
+#include <ranges>
 
 namespace Noble {
 
@@ -92,12 +94,12 @@ void VulkanRecordContext::pushConstantRaw(
 
         std::string known;
         for (const auto& blockName : ranges | std::views::keys) {
-            known += "\"" + blockName + "\"";
+            known += "\"" + blockName + "\" ";
         }
 
         Logger::error(
-            "Push constant \"" + name + "\" not found in the bound pipeline. Reflected blocks: " +
-            (known.empty() ? "none" : known)
+            "Push constant \"{}\" not found in the bound pipeline. Reflected blocks: {}",
+            name, known.empty() ? "none" : known
         );
         assert(false);
         return;
@@ -108,8 +110,8 @@ void VulkanRecordContext::pushConstantRaw(
     // Size mismatch
     if (size != typeSize) {
         Logger::error(
-            "Push constant \"" + name + "\" could not be updated: size mismatch " +
-            "(CPU-side size: " + std::to_string(typeSize) + " bytes, GPU-side size: " + std::to_string(size) + "bytes)."
+            "Push constant \"{}\" could not be updated: size mismatch (CPU-side size: {} bytes, GPU-side size: {} bytes).",
+            name, typeSize, size
         );
         assert(false);
         return;

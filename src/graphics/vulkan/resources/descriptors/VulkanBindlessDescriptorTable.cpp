@@ -27,8 +27,8 @@ Expected<VulkanBindlessDescriptorIndex> VulkanBindlessDescriptorTable::allocate(
 
     if (_nextIndex[slot] >= cfg.count) {
         return VK_FAIL(
-            "Failed to allocate " + vk::to_string(cfg.type)
-            + " descriptor index: reached maximum descriptor capacity (" + std::to_string(cfg.count) + ")."
+            "Failed to allocate {} descriptor index: reached maximum descriptor capacity ({}).",
+            vk::to_string(cfg.type), cfg.count
         );
     }
 

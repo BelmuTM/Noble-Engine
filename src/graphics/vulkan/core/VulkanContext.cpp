@@ -1,8 +1,11 @@
 #include "VulkanContext.h"
 
+#include "core/debug/ScopeGuard.h"
+
 namespace Noble {
 
 Expected<void> VulkanContext::create(const Window& window) {
+
     ScopeGuard guard{[this] { destroy(); }};
 
     NB_TRY(createVulkanEntity(&capabilities));

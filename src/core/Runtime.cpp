@@ -82,7 +82,7 @@ void Runtime::run() {
         if (_inputManager.isPressed(InputAction::ToggleDebugView)) {
             _debugState.incrementMode();
 
-            Logger::debug("Set debug mode to " + std::to_string(_debugState.debugMode));
+            Logger::debug("Set debug mode to {}", _debugState.debugMode);
         }
 
         _inputManager.update();
@@ -90,10 +90,10 @@ void Runtime::run() {
         int windowWidth, windowHeight;
         _window.getFramebufferSize(windowWidth, windowHeight);
 
-        _window.setTitle(
-            "Noble Engine | " + std::to_string(_framerate.load(std::memory_order_relaxed)) + " FPS | " +
-            std::to_string(_renderer.primitiveCount) + " Triangles"
-        );
+        _window.setTitle(std::format(
+            "Noble Engine | {} FPS | {} Triangles",
+            _framerate.load(std::memory_order_relaxed), _renderer.primitiveCount
+        ));
 
         _cameraBehavior->update(deltaTime);
 

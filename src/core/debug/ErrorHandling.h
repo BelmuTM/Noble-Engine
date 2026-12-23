@@ -3,42 +3,14 @@
 #include <array>
 #include <cassert>
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <string>
+#include <type_traits>
+#include <utility>
 #include <variant>
 
 namespace Noble {
-
-template<typename Function>
-struct ScopeGuard {
-    explicit ScopeGuard(Function func) : _func(std::move(func)) {}
-
-    ScopeGuard(const ScopeGuard&)            = delete;
-    ScopeGuard& operator=(const ScopeGuard&) = delete;
-
-    ScopeGuard(ScopeGuard&& other) noexcept
-        : _func(std::move(other._func)), _active(other._active)
-    {
-        other._active = false;
-    }
-
-    ScopeGuard& operator=(ScopeGuard&&) = delete;
-
-    ~ScopeGuard() noexcept {
-        if (_active) {
-            _func();
-        }
-    }
-
-    void release() noexcept {
-        _active = false;
-    }
-
-private:
-    std::decay_t<Function> _func;
-
-    bool _active = true;
-};
 
 struct Error {
     std::string domain;
@@ -51,20 +23,17 @@ struct ErrorFrame {
     std::uint32_t line;
 };
 
-#define NB_MAKE_ERROR_FRAME() \
-    ErrorFrame{__FUNCTION__, __FILE__, __LINE__}
-
 struct [[nodiscard]] Failure {
-    static constexpr std::size_t MAX_FRAMES = 16;
+    static constexpr std::uint8_t MAX_FRAMES = 24;
 
     Error error;
 
     std::array<ErrorFrame, MAX_FRAMES> frames{};
-    uint8_t count = 0;
+    std::uint8_t count = 0;
 
     Failure() = default;
 
-    Failure(Error err, const ErrorFrame& frame) : error(std::move(err)) {
+    Failure(Error _error, const ErrorFrame& frame) : error(std::move(_error)) {
         frames[count++] = frame;
     }
 
@@ -80,12 +49,47 @@ struct [[nodiscard]] Failure {
 
         } else {
             // Shift all frames one unit to the left
-            for (std::size_t i = 1; i < MAX_FRAMES; ++i)
+            for (std::uint8_t i = 1; i < MAX_FRAMES; ++i)
                 frames[i - 1] = frames[i];
 
             frames[MAX_FRAMES - 1] = frame;
         }
+
         return std::move(*this);
+    }
+
+    // std::string overload
+
+    static Failure makeFailure(
+        const char*       domain,
+        const ErrorFrame& frame,
+        std::string       message
+    ) {
+        return Failure(
+            Error{
+                .domain  = domain,
+                .message = std::move(message)
+            },
+            frame
+        );
+    }
+
+    // std::format overload
+
+    template<typename... Args>
+    static Failure makeFailure(
+        const char*                 domain,
+        const ErrorFrame&           frame,
+        std::format_string<Args...> fmt,
+        Args&&...                   args
+    ) {
+        return Failure(
+            Error{
+                .domain  = domain,
+                .message = std::format(fmt, std::forward<Args>(args)...)
+            },
+            frame
+        );
     }
 };
 
@@ -94,9 +98,6 @@ struct [[nodiscard]] Unexpected {
 
     explicit Unexpected(Failure fail) : failure(std::move(fail)) {}
 };
-
-#define NB_FAIL(domain, msg) \
-    Unexpected(Failure(Error{domain, msg}, NB_MAKE_ERROR_FRAME()))
 
 template<typename T>
 class [[nodiscard]] Expected {
@@ -172,11 +173,23 @@ private:
 
 }
 
+// Error handling helper macros
+
+#define NB_MAKE_ERROR_FRAME() \
+    ::Noble::ErrorFrame{__FUNCTION__, __FILE__, __LINE__}
+
+#define NB_FAIL(domain, fmt, ...)                      \
+    ::Noble::Unexpected(::Noble::Failure::makeFailure( \
+        domain,                                        \
+        NB_MAKE_ERROR_FRAME(),                         \
+        fmt __VA_OPT__(,) __VA_ARGS__                  \
+    ))
+
 #define NB_TRY(expr)                                   \
     do {                                               \
         auto _resultTry_ = (expr);                     \
         if (!_resultTry_) {                            \
-            return Unexpected{                         \
+            return ::Noble::Unexpected{                \
                 std::move(_resultTry_.failure()).push( \
                     NB_MAKE_ERROR_FRAME()              \
                 )                                      \
@@ -190,7 +203,7 @@ private:
         if (!_resultTry_) {                            \
             (exprCatch);                               \
                                                        \
-            return Unexpected{                         \
+            return ::Noble::Unexpected{                \
                 std::move(_resultTry_.failure()).push( \
                     NB_MAKE_ERROR_FRAME()              \
                 )                                      \
@@ -202,7 +215,7 @@ private:
     do {                                                  \
         auto _resultUnwrap_ = (expr);                     \
         if (!_resultUnwrap_)                              \
-            return Unexpected{                            \
+            return ::Noble::Unexpected{                   \
                 std::move(_resultUnwrap_.failure()).push( \
                     NB_MAKE_ERROR_FRAME()                 \
                 )                                         \

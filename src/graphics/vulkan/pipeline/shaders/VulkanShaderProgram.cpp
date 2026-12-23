@@ -1,5 +1,8 @@
 #include "VulkanShaderProgram.h"
 
+#include "core/debug/Logger.h"
+#include "core/debug/ScopeGuard.h"
+
 #include "graphics/vulkan/common/VulkanDebugger.h"
 #include "graphics/vulkan/common/VulkanTranslate.h"
 
@@ -41,7 +44,7 @@ Expected<vk::ShaderModule> VulkanShaderProgram::createShaderModule(const std::ve
     vk::ShaderModule shaderModule;
     VK_CREATE(shaderModule, _device.createShaderModule(shaderModuleInfo));
 
-    return Expected(vk::ShaderModule(shaderModule));
+    return Expected(shaderModule);
 }
 
 Expected<void> VulkanShaderProgram::load(const ShaderBinary& binary, const vk::Device& device) {
@@ -56,7 +59,7 @@ Expected<void> VulkanShaderProgram::load(const ShaderBinary& binary, const vk::D
 
     for (const auto& entryPoint : _binary) {
 
-        const vk::ShaderStageFlagBits stage = VulkanTranslate::toVkShaderStageFlagBits(entryPoint.stage);
+        const vk::ShaderStageFlagBits stageFlags = VulkanTranslate::toVkShaderStageFlagBits(entryPoint.stage);
 
         vk::ShaderModule module;
         NB_TRY_ASSIGN(module, createShaderModule(entryPoint.bytecode));
@@ -65,13 +68,13 @@ Expected<void> VulkanShaderProgram::load(const ShaderBinary& binary, const vk::D
 
         vk::PipelineShaderStageCreateInfo stageInfo{};
         stageInfo
-            .setStage(stage)
+            .setStage(stageFlags)
             .setModule(module)
             .setPName(entryPoint.name.c_str());
 
         _shaderStages.push_back(stageInfo);
 
-        NB_TRY(reflectShaderResources(entryPoint.bytecode, stage));
+        NB_TRY(reflectShaderResources(entryPoint.name, stageFlags, entryPoint.bytecode));
     }
 
     guard.release();
@@ -80,7 +83,9 @@ Expected<void> VulkanShaderProgram::load(const ShaderBinary& binary, const vk::D
 }
 
 Expected<void> VulkanShaderProgram::reflectShaderResources(
-    const std::vector<std::uint32_t>& bytecode, const vk::ShaderStageFlags stage
+    const std::string_view            entryPointName,
+    const vk::ShaderStageFlags        stageFlags,
+    const std::vector<std::uint32_t>& bytecode
 ) {
 
     const void*       bytecodeData = bytecode.data();
@@ -92,6 +97,8 @@ Expected<void> VulkanShaderProgram::reflectShaderResources(
     if (result != SPV_REFLECT_RESULT_SUCCESS) {
         return VK_FAIL("Failed to reflect SPIR-V shaders: invalid shader bytecode.");
     }
+
+    ScopeGuard guard{[&module] { spvReflectDestroyShaderModule(&module); }};
 
     // Push constants
 
@@ -109,18 +116,32 @@ Expected<void> VulkanShaderProgram::reflectShaderResources(
 
         auto [it, inserted] = _pushConstants.try_emplace(name,
             VulkanPushConstantRange{
-                .stageFlags = stage,
+                .stageFlags = stageFlags,
                 .offset     = pushConstant->offset,
                 .size       = pushConstant->size
             }
         );
 
         if (!inserted) {
-            it->second.stageFlags |= stage;
+            it->second.stageFlags |= stageFlags;
         }
     }
 
+    // Local size (compute)
+
+    const SpvReflectEntryPoint* entryPoint = spvReflectGetEntryPoint(&module, entryPointName.data());
+
+    const auto [x, y, z]  = entryPoint->local_size;
+
+    _localSize = Extent3D(x, y, z);
+
+    Logger::info("local_size = {}, {}, {}", x, y, z);
+
+    // Cleanup
+
     spvReflectDestroyShaderModule(&module);
+
+    guard.release();
 
     return {};
 }

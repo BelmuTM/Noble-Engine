@@ -1,8 +1,8 @@
 #include "VulkanDevice.h"
 
-#include "graphics/vulkan/common/VulkanDebugger.h"
-
 #include "core/debug/Logger.h"
+
+#include "graphics/vulkan/common/VulkanDebugger.h"
 
 #include <algorithm>
 #include <ranges>
@@ -124,7 +124,7 @@ Expected<void> VulkanDevice::pickPhysicalDevice() {
         return VK_FAIL("Failed to find suitable graphics devices.");
     }
 
-    Logger::info("Using graphics device \"" + std::string(_physicalDevice.getProperties().deviceName.data()) + "\"");
+    Logger::info("Using graphics device \"{}\"", _physicalDevice.getProperties().deviceName.data());
 
     return {};
 }

@@ -53,11 +53,11 @@ Expected<void> VulkanRenderGraphBuilder::resolveResourceUsages(
         VulkanGraphImage* resource = _context.graphResources.getResource(resourceId);
 
         if (!resource) {
-            return VK_FAIL("Pass \"" + passInfo.name + "\" uses an unregistered resource with ID \"" + std::to_string(resourceId) + "\".");
+            return VK_FAIL("Pass \"{}\" uses an unregistered resource with ID {}.", passInfo.name, resourceId);
         }
 
         if (!usedInPass.insert(resourceId).second) {
-            return VK_FAIL("Pass \"" + passInfo.name + "\" uses resource \"" + resource->info.name + "\" more than once.");
+            return VK_FAIL("Pass \"{}\" uses resource \"{}\" more than once.", passInfo.name, resource->info.name);
         }
 
         // A read-only attachment can't be cleared
@@ -65,7 +65,7 @@ Expected<void> VulkanRenderGraphBuilder::resolveResourceUsages(
             usage == ResourceUsage::DepthReadOnly &&
             attachment.value_or(AttachmentOps{}).loadOp == AttachmentLoadOp::Clear
         ) {
-            return VK_FAIL("Read-only depth attachment \"" + resource->info.name + "\" must declare loadOp = Load.");
+            return VK_FAIL("Read-only depth attachment \"{}\" must declare loadOp = Load.", resource->info.name);
         }
 
         // Image usage flags combination

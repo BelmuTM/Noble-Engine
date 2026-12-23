@@ -13,9 +13,9 @@ float bayer2(float2 a) {
 #define bayer512(a) (bayer256(0.5 * (a))  *  0.25 + bayer2(a))
 
 uint initSeedRNG(float2 coords) {
-    return uint(frame.viewWidth * frame.viewHeight)
+    return uint(frame.extent.x * frame.extent.y)
         * uint(frame.frameCounter)
-        + (uint(coords.x) + uint(coords.y * frame.viewWidth));
+        + (uint(coords.x) + uint(coords.y * frame.extent.x));
 }
 
 void pcg(inout uint seed) {

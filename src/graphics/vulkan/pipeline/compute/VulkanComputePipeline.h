@@ -19,7 +19,7 @@ struct VulkanComputePipelineDefinition {
 };
 
 struct VulkanComputePipelineInfo {
-    vk::PipelineShaderStageCreateInfo shaderStage;
+    vk::PipelineShaderStageCreateInfo shaderStageInfo;
     VulkanPipelineLayoutInfo          layout{};
 };
 

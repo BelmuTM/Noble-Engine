@@ -10,7 +10,13 @@ Expected<void> VulkanComputePipeline::create(
     _device = device;
 
     NB_TRY(createPipelineLayout(device, info.layout));
-    NB_TRY(createComputePipeline(device, info));
+
+    Expected<void> computePipelineResult = createComputePipeline(device, info);
+
+    if (computePipelineResult.failed()) {
+        destroy();
+        return computePipelineResult;
+    }
 
     return {};
 }
@@ -18,9 +24,14 @@ Expected<void> VulkanComputePipeline::create(
 Expected<void> VulkanComputePipeline::createComputePipeline(
     const vk::Device& device, const VulkanComputePipelineInfo& info
 ) {
+
+    if (info.shaderStageInfo.stage != vk::ShaderStageFlagBits::eCompute) {
+        return VK_FAIL("Failed to create compute pipeline: missing compute shader stage flag.");
+    }
+
     vk::ComputePipelineCreateInfo pipelineInfo{};
     pipelineInfo
-        .setStage(info.shaderStage)
+        .setStage(info.shaderStageInfo)
         .setLayout(_pipelineLayout);
 
     VK_CREATE(_pipeline, device.createComputePipeline(nullptr, pipelineInfo));

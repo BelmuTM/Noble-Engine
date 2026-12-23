@@ -86,9 +86,10 @@ public:
 private:
     static constexpr std::size_t BINDING_COUNT = static_cast<std::size_t>(VulkanBindlessDescriptorBinding::Count);
 
-    static constexpr auto DESCRIPTOR_BINDING_FLAGS = vk::DescriptorBindingFlagBits::ePartiallyBound
-                                                   | vk::DescriptorBindingFlagBits::eUpdateAfterBind
-                                                   | vk::DescriptorBindingFlagBits::eUpdateUnusedWhilePending;
+    static constexpr auto DESCRIPTOR_BINDING_FLAGS =
+          vk::DescriptorBindingFlagBits::ePartiallyBound
+        | vk::DescriptorBindingFlagBits::eUpdateAfterBind
+        | vk::DescriptorBindingFlagBits::eUpdateUnusedWhilePending;
 
     static constexpr std::array<VulkanDescriptorBindingInfo, BINDING_COUNT> DESCRIPTOR_SCHEME{{
         {.binding = BINDING_SAMPLERS      , .type = vk::DescriptorType::eSampler     , .stageFlags = vk::ShaderStageFlagBits::eAll, .count = MAX_SAMPLERS      , .bindingFlags = DESCRIPTOR_BINDING_FLAGS},

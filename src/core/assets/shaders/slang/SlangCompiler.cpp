@@ -89,7 +89,7 @@ Expected<ShaderBinary> SlangCompiler::compile(const std::string& path) const {
     }
 
     if (!module) {
-        return NB_FAIL("SlangCompiler", "Failed to compile Slang shader: failed to load module \"" + path + "\".");
+        return NB_FAIL("SlangCompiler", "Failed to compile Slang shader: failed to load module \"{}\".", path);
     }
 
     const SlangInt entryPointCount = module->getDefinedEntryPointCount();
@@ -103,7 +103,7 @@ Expected<ShaderBinary> SlangCompiler::compile(const std::string& path) const {
         const SlangResult entryPointResult = module->getDefinedEntryPoint(i, entryPoint.writeRef());
 
         if (SLANG_FAILED(entryPointResult)) {
-            return NB_FAIL("SlangCompiler", "Failed to compile Slang shader: failed to find entry point for module \"" + path + "\".");
+            return NB_FAIL("SlangCompiler", "Failed to compile Slang shader: failed to find entry point for module \"{}\".", path);
         }
 
         // Create program from composite component
@@ -122,7 +122,7 @@ Expected<ShaderBinary> SlangCompiler::compile(const std::string& path) const {
         }
 
         if (SLANG_FAILED(componentResult)) {
-            return NB_FAIL("SlangCompiler", "Failed to compile Slang shader: failed to create program for module \"" + path + "\".");
+            return NB_FAIL("SlangCompiler", "Failed to compile Slang shader: failed to create program for module \"{}\".", path);
         }
 
         // Link program
@@ -137,7 +137,7 @@ Expected<ShaderBinary> SlangCompiler::compile(const std::string& path) const {
         }
 
         if (SLANG_FAILED(linkProgramResult)) {
-            return NB_FAIL("SlangCompiler", "Failed to compile Slang shader: failed to link program for module \"" + path + "\".");
+            return NB_FAIL("SlangCompiler", "Failed to compile Slang shader: failed to link program for module \"{}\".", path);
         }
 
         // Fetch bytecode
@@ -154,7 +154,7 @@ Expected<ShaderBinary> SlangCompiler::compile(const std::string& path) const {
         }
 
         if (SLANG_FAILED(entryPointCodeResult)) {
-            return NB_FAIL("SlangCompiler", "Failed to compile Slang shader: failed to get bytecode for module \"" + path + "\".");
+            return NB_FAIL("SlangCompiler", "Failed to compile Slang shader: failed to get bytecode for module \"{}\".", path);
         }
 
         // TODO: Save .spv bytecode file for optimization

@@ -1,5 +1,7 @@
 #include "VulkanRenderer.h"
 
+#include "core/debug/Logger.h"
+#include "core/debug/ScopeGuard.h"
 #include "core/debug/ScopedTimer.h"
 #include "core/render/types/AttachmentOps.h"
 #include "core/render/types/ResourceUsage.h"
@@ -25,7 +27,7 @@ Expected<void> VulkanRenderer::init(
     ScopeGuard guard{[this] { shutdown(); }};
 
     ScopedTimer initTimer([](const std::string& name, auto duration) {
-        Logger::info(name + " took " + std::to_string(duration.count()) + " ms");
+        Logger::info("{} took {} ms", name, duration.count());
     });
 
     initTimer.start("Vulkan init");
@@ -77,7 +79,7 @@ Expected<void> VulkanRenderer::init(
     VulkanRenderGraphBuilder renderGraphBuilder(VulkanRenderGraphBuilderContext(renderGraph, graphResources));
 
     ScopedTimer renderGraphTimer("Building render graph", [](const std::string& name, auto duration) {
-        Logger::info(name + " took " + std::to_string(duration.count()) + " ms");
+        Logger::info("{} took {} ms", name, duration.count());
     });
 
     renderGraphTimer.start();
@@ -94,8 +96,7 @@ Expected<void> VulkanRenderer::init(
     GraphResourceId albedoBuffer = graphResources.registerImage({.name = "albedoBuffer", .format = colorFormat});
     GraphResourceId normalBuffer = graphResources.registerImage({.name = "normalBuffer", .format = colorFormat});
     GraphResourceId debugBuffer = graphResources.registerImage({.name = "debugBuffer", .format = colorFormat});
-    GraphResourceId compositeBuffer0 = graphResources.registerImage({.name = "compositeBuffer0", .format = compositeFormat});
-    GraphResourceId compositeBuffer1 = graphResources.registerImage({.name = "compositeBuffer1", .format = compositeFormat});
+    GraphResourceId compositeBuffer = graphResources.registerImage({.name = "compositeBuffer", .format = compositeFormat});
 
     GraphResourceId swapchainOutput = graphResources.registerImage(
         {.name = "swapchainOutput", .format = swapchainFormat, .type = GraphResourceType::Presentation},
@@ -112,13 +113,11 @@ Expected<void> VulkanRenderer::init(
     NB_TRY_ASSIGN(normalBufferId, graphResources.getDescriptorIndex(normalBuffer, VulkanBindlessDescriptorBinding::SampledImage));
     DescriptorId debugBufferId;
     NB_TRY_ASSIGN(debugBufferId, graphResources.getDescriptorIndex(debugBuffer, VulkanBindlessDescriptorBinding::SampledImage));
-    DescriptorId compositeBuffer0Id;
-    NB_TRY_ASSIGN(compositeBuffer0Id, graphResources.getDescriptorIndex(compositeBuffer0, VulkanBindlessDescriptorBinding::SampledImage));
-    DescriptorId compositeBuffer1Id;
-    NB_TRY_ASSIGN(compositeBuffer1Id, graphResources.getDescriptorIndex(compositeBuffer1, VulkanBindlessDescriptorBinding::SampledImage));
 
-    DescriptorId compositeBuffer1StorageId;
-    NB_TRY_ASSIGN(compositeBuffer1StorageId, graphResources.getDescriptorIndex(compositeBuffer1, VulkanBindlessDescriptorBinding::StorageImage));
+    DescriptorId compositeBufferId;
+    NB_TRY_ASSIGN(compositeBufferId, graphResources.getDescriptorIndex(compositeBuffer, VulkanBindlessDescriptorBinding::SampledImage));
+    DescriptorId compositeBufferStorageId;
+    NB_TRY_ASSIGN(compositeBufferStorageId, graphResources.getDescriptorIndex(compositeBuffer, VulkanBindlessDescriptorBinding::StorageImage));
 
     VulkanPipelineId gbufferPipeline = pipelineManager.registerPipeline(
         VulkanGraphicsPipelineDefinition{
@@ -139,20 +138,16 @@ Expected<void> VulkanRenderer::init(
     );
 
     VulkanPipelineId composite0Pipeline = pipelineManager.registerPipeline(
-        VulkanGraphicsPipelineDefinition{
+        VulkanComputePipelineDefinition{
             .name = "composite_0",
-            .programPath = "composite_0.slang",
-            .state = {.cullMode = vk::CullModeFlagBits::eNone, .meshVertexInput = false},
-            .target = {.colorAttachmentFormats = {compositeFormat}}
+            .programPath = "composite_0.slang"
         }
     );
 
     VulkanPipelineId composite1Pipeline = pipelineManager.registerPipeline(
-        VulkanGraphicsPipelineDefinition{
+        VulkanComputePipelineDefinition{
             .name = "composite_1",
-            .programPath = "composite_1.slang",
-            .state = {.cullMode = vk::CullModeFlagBits::eNone, .meshVertexInput = false},
-            .target = {.colorAttachmentFormats = {compositeFormat}}
+            .programPath = "composite_1.slang"
         }
     );
 
@@ -204,52 +199,47 @@ Expected<void> VulkanRenderer::init(
         return {};
     };
 
-    struct Composite0Data { std::uint32_t depth, albedo, normal, sampler; };
-    const Composite0Data composite0Data(depthBufferId, albedoBufferId, normalBufferId, passSamplerId);
+    struct Composite0Data { std::uint32_t depth, albedo, normal, composite, sampler; };
+    const Composite0Data composite0Data(depthBufferId, albedoBufferId, normalBufferId, compositeBufferStorageId, passSamplerId);
 
     const auto recordComposite0 = [composite0Pipeline, composite0Data](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.bindPipeline(composite0Pipeline);
         ctx.bindGlobalDescriptors();
 
         ctx.pushConstant("push", composite0Data);
+        ctx.dispatch(80, 45, 1);
 
-        ctx.setViewport(); ctx.setScissor();
-        ctx.bindGeometryBuffers();
-        ctx.draw(3);
         return {};
     };
 
-    struct Composite1Data { std::uint32_t depth, albedo, normal, debug, composite, sampler; };
-    const Composite1Data composite1Data(depthBufferId, albedoBufferId, normalBufferId, debugBufferId, compositeBuffer0Id, passSamplerId);
+    struct Composite1Data { std::uint32_t depth, normal, composite, sampler; };
+    const Composite1Data composite1Data(depthBufferId, normalBufferId, compositeBufferStorageId, passSamplerId);
 
     const auto recordComposite1 = [composite1Pipeline, composite1Data](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.bindPipeline(composite1Pipeline);
         ctx.bindGlobalDescriptors();
 
         ctx.pushConstant("push", composite1Data);
+        ctx.dispatch(80, 45, 1);
 
-        ctx.setViewport(); ctx.setScissor();
-        ctx.bindGeometryBuffers();
-        ctx.draw(3);
         return {};
     };
 
     struct PostProcessData { std::uint32_t depth, albedo, normal, debug, composite, sampler; };
-    const PostProcessData postProcessData(depthBufferId, albedoBufferId, normalBufferId, debugBufferId, compositeBuffer1StorageId, passSamplerId);
+    const PostProcessData postProcessData(depthBufferId, albedoBufferId, normalBufferId, debugBufferId, compositeBufferStorageId, passSamplerId);
 
     const auto recordPostProcess = [postProcessPipeline, postProcessData](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.bindPipeline(postProcessPipeline);
         ctx.bindGlobalDescriptors();
 
         ctx.pushConstant("push", postProcessData);
-
         ctx.dispatch(80, 45, 1);
 
         return {};
     };
 
     struct FinalData { std::uint32_t composite, sampler; };
-    const FinalData finalData(compositeBuffer1Id, passSamplerId);
+    const FinalData finalData(compositeBufferId, passSamplerId);
 
     const auto recordFinal = [finalPipeline, finalData](VulkanRecordContext& ctx) -> Expected<void> {
         ctx.bindPipeline(finalPipeline);
@@ -281,21 +271,18 @@ Expected<void> VulkanRenderer::init(
                 .execute(recordDebug)
         )
         .addPass(
-            VulkanPassInfo::Graphics("Composite0_Pass")
+            VulkanPassInfo::Compute("Composite0_Pass")
                 .sampledRead(depthBuffer)
                 .sampledRead(albedoBuffer)
                 .sampledRead(normalBuffer)
-                .colorAttachment(compositeBuffer0)
+                .storageReadWrite(compositeBuffer)
                 .execute(recordComposite0)
         )
         .addPass(
-            VulkanPassInfo::Graphics("Composite1_Pass")
+            VulkanPassInfo::Compute("Composite1_Pass")
                 .sampledRead(depthBuffer)
-                .sampledRead(albedoBuffer)
                 .sampledRead(normalBuffer)
-                .sampledRead(debugBuffer)
-                .sampledRead(compositeBuffer0)
-                .colorAttachment(compositeBuffer1)
+                .storageReadWrite(compositeBuffer)
                 .execute(recordComposite1)
         )
         .addPass(
@@ -304,12 +291,12 @@ Expected<void> VulkanRenderer::init(
                 .sampledRead(albedoBuffer)
                 .sampledRead(normalBuffer)
                 .sampledRead(debugBuffer)
-                .storageReadWrite(compositeBuffer1)
+                .storageReadWrite(compositeBuffer)
                 .execute(recordPostProcess)
         )
         .addPass(
             VulkanPassInfo::Graphics("Final_Pass")
-                .sampledRead(compositeBuffer1)
+                .sampledRead(compositeBuffer)
                 .colorAttachment(swapchainOutput)
                 .execute(recordFinal)
         );

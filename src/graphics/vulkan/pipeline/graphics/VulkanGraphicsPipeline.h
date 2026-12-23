@@ -33,7 +33,7 @@ struct VulkanGraphicsPipelineDefinition {
 };
 
 struct VulkanGraphicsPipelineInfo {
-    std::vector<vk::PipelineShaderStageCreateInfo> shaderStages{};
+    std::vector<vk::PipelineShaderStageCreateInfo> shaderStageInfos{};
 
     VulkanGraphicsPipelineState state{};
     VulkanPipelineLayoutInfo    layout{};

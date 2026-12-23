@@ -14,7 +14,7 @@ Expected<void> VulkanRenderObjectManager::create(const VulkanRenderObjectCreateC
     // Load textures
 
     ScopedTimer renderObjectTimer([](const std::string& name, auto duration) {
-        Logger::info(name + " took " + std::to_string(duration.count()) + " ms");
+        Logger::info("{} took {} ms", name, duration.count());
     });
 
     renderObjectTimer.start("Uploading GPU textures");
@@ -42,8 +42,8 @@ Expected<void> VulkanRenderObjectManager::createRenderObjects(const ObjectManage
 
         if (i >= MAX_RENDER_OBJECTS) {
             Logger::warning(
-                "Failed to create render object: reached object buffer capacity (" + std::to_string(MAX_RENDER_OBJECTS) +
-                "), skipping \"" + objects[i]->getModel().name + "\" and all following objects."
+                "Failed to create render object: reached object buffer capacity ({}), skipping \"{}\" and all following objects.",
+                MAX_RENDER_OBJECTS, objects[i]->getModel().name
             );
             break;
         }

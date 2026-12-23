@@ -1,11 +1,18 @@
 #include "VulkanDebugger.h"
 
+#include "core/debug/Logger.h"
+
 #include <string>
 
 namespace Noble::VulkanDebugger {
+
     std::string formatVulkanErrorMessage(const std::string& expression, const vk::Result result) {
-        const auto errorCode = static_cast<int32_t>(result);
-        return expression + " failed: " + vk::to_string(result) + " (error code: " + std::to_string(errorCode) + ").";
+        const auto errorCode = static_cast<std::int32_t>(result);
+        return std::format("{} failed: {} (error code: {}).", expression, vk::to_string(result), errorCode);
+    }
+
+    void logVulkanError(const std::string& message) {
+        Logger::error(message);
     }
 
 #ifdef VULKAN_DEBUG_UTILS

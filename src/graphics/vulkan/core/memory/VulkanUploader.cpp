@@ -1,5 +1,7 @@
 #include "VulkanUploader.h"
 
+#include "core/debug/ScopeGuard.h"
+
 namespace Noble {
 
 Expected<void> VulkanUploader::create(

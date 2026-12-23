@@ -41,7 +41,7 @@ void ObjectManager::createObjects() {
     }
 
     ScopedTimer assetTimer([](const std::string& name, auto duration) {
-        Logger::info(name + " took " + std::to_string(duration.count()) + " ms");
+        Logger::info("{} took {} ms", name, duration.count());
     });
 
     assetTimer.start("Loading models");
@@ -76,7 +76,7 @@ void ObjectManager::createObjects() {
         const Model* model = _assetManager.getModelManager().get(modelPath);
 
         if (!model) {
-            Logger::error("Failed to create object: model not ready: " + modelPath);
+            Logger::error("Failed to create object: model not ready \"{}\".", modelPath);
             continue;
         }
 

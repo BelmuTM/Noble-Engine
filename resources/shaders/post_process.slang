@@ -26,10 +26,10 @@ void debugOutput(inout float3 color, float2 coords) {
 [numthreads(32, 32, 1)]
 void compMain(uint3 dispatchThreadID : SV_DispatchThreadID) {
 
-    if (any(dispatchThreadID.xy >= uint2(uint(frame.viewWidth), uint(frame.viewHeight))))
-        return;
-
     uint2 coords = dispatchThreadID.xy;
+
+    if (any(coords >= frame.extent))
+        return;
 
     float3 color = loadImage(push.composite, coords).rgb;
 
@@ -43,7 +43,7 @@ void compMain(uint3 dispatchThreadID : SV_DispatchThreadID) {
 
     applyColorPalette(color, bayer8(float2(coords)));
 
-    debugOutput(color, float2(coords) / float2(frame.viewWidth, frame.viewHeight));
+    debugOutput(color, float2(coords) / float2(frame.extent));
 
     storeImage(push.composite, coords, float4(color, 1.0));
 }

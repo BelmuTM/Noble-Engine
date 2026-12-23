@@ -106,11 +106,11 @@ Expected<void> VulkanRenderGraph::executePass(
             const VulkanGraphImage* resource = graphResources.getResource(use.resourceId);
 
             if (!resource) {
-                return VK_FAIL("Attachment resource ID \"" + std::to_string(use.resourceId) + "\" does not exist.");
+                return VK_FAIL("Attachment resource ID {} does not exist.", use.resourceId);
             }
 
             if (!resource->resolveImage()) {
-                return VK_FAIL("Attachment resource \"" + resource->info.name + "\" has no image.");
+                return VK_FAIL("Attachment resource \"{}\" has no image.", resource->info.name);
             }
 
             const vk::RenderingAttachmentInfo attachmentInfo = makeAttachmentInfo(*resource, use);

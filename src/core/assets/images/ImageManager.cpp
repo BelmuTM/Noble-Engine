@@ -11,7 +11,7 @@ ImageManager::ResourceHandlePointer ImageManager::load(const std::string& path, 
 
     return loadAsync(path, [path, hasMipmaps]() -> Expected<ResourcePointer> {
 
-        Logger::info("Loading texture \"" + path + "\"...");
+        Logger::info("Loading texture \"{}\"", path);
 
         const std::string fullPath = AssetPaths::TEXTURES + path;
 
@@ -20,7 +20,7 @@ ImageManager::ResourceHandlePointer ImageManager::load(const std::string& path, 
         stbi_uc* pixels = stbi_load(fullPath.c_str(), &width, &height, &channels, STBI_rgb_alpha);
 
         if (!pixels) {
-            return NB_FAIL("ImageManager", "Failed to load texture \"" + fullPath + "\": " + stbi_failure_reason());
+            return NB_FAIL("ImageManager", "Failed to load texture \"{}\": {}", fullPath, stbi_failure_reason());
         }
 
         const std::size_t byteSize = width * height * STBI_rgb_alpha;
@@ -46,7 +46,7 @@ Expected<const Image*> ImageManager::loadBlocking(const std::string& path, const
     const ResourceHandlePointer handle = load(path, hasMipmaps);
 
     if (!handle) {
-        return NB_FAIL("ImageManager", "Failed to initiate load for texture \"" + path + "\"");
+        return NB_FAIL("ImageManager", "Failed to initiate load for texture \"{}\".", path);
     }
 
     // WARNING: Spin-wait, only acceptable at startup, do not use in engine loop

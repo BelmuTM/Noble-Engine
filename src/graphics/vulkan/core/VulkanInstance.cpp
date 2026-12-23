@@ -1,8 +1,9 @@
 #include "VulkanInstance.h"
 
-#include "graphics/vulkan/common/VulkanDebugger.h"
-
+#include "core/debug/Logger.h"
 #include "core/platform/Platform.h"
+
+#include "graphics/vulkan/common/VulkanDebugger.h"
 
 #include <unordered_set>
 #include <vector>
@@ -105,7 +106,7 @@ Expected<void> VulkanInstance::createInstance() {
 
     for (const char* requiredExtension : extensions) {
         if (!availableExtensionNames.contains(requiredExtension)) {
-            return VK_FAIL("Required extension not supported: " + std::string(requiredExtension));
+            return VK_FAIL("Required extension not supported: {}", requiredExtension);
         }
     }
 
@@ -128,7 +129,7 @@ Expected<void> VulkanInstance::createInstance() {
 
     for (const char* requiredLayer : layers) {
         if (!availableLayerNames.contains(requiredLayer)) {
-            return VK_FAIL("Required layer not supported: " + std::string(requiredLayer));
+            return VK_FAIL("Required layer not supported: {}", requiredLayer);
         }
     }
 

@@ -1,5 +1,7 @@
 #include "VulkanDrawBatchBuilder.h"
 
+#include "core/debug/Logger.h"
+
 #include "graphics/vulkan/resources/materials/VulkanMaterial.h"
 #include "graphics/vulkan/resources/meshes/VulkanMesh.h"
 
@@ -113,9 +115,7 @@ Expected<void> VulkanDrawBatchBuilder::build(
         const auto base = static_cast<std::uint32_t>(_indirections.size());
 
         if (base + _entries.size() > MAX_INSTANCES) {
-            return VK_FAIL(
-                "Failed to build draw command batches: reached maximum instances (" + std::to_string(MAX_INSTANCES) + ")."
-            );
+            return VK_FAIL("Failed to build draw command batches: reached maximum instances ({}).", MAX_INSTANCES);
         }
 
         // Run-length encoding
@@ -146,8 +146,7 @@ Expected<void> VulkanDrawBatchBuilder::build(
 
         if (_commands.size() > MAX_COMMANDS) {
             Logger::warning(
-                "Reached draw commands buffer capacity (" + std::to_string(MAX_COMMANDS) +
-                "), skipping all following draw commands."
+                "Reached draw commands buffer capacity ({}), skipping all following draw commands.", MAX_COMMANDS
             );
         } else {
             _commandsBuffer.updateArrayMemory(frameIndex, _commands);
