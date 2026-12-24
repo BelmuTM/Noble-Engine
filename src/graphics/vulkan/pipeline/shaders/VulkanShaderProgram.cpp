@@ -143,4 +143,4 @@ Expected<void> VulkanShaderProgram::reflectShaderResources(
     return {};
 }
 
-}
+} // namespace Noble

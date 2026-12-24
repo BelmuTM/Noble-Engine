@@ -29,4 +29,4 @@ struct VulkanBufferState {
     }
 };
 
-}
+} // namespace Noble

@@ -26,4 +26,4 @@ struct AttachmentOps {
     ClearValue clearValue{};
 };
 
-}
+} // namespace Noble

@@ -24,4 +24,4 @@ struct VulkanRenderObjectCreateContext {
     std::uint32_t framesInFlight = 0;
 };
 
-}
+} // namespace Noble

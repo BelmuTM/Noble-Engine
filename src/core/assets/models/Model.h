@@ -25,4 +25,4 @@ struct Model {
     }
 };
 
-}
+} // namespace Noble

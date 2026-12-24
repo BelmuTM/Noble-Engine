@@ -12,4 +12,4 @@ struct DebugState {
     }
 };
 
-}
+} // namespace Noble

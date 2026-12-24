@@ -16,4 +16,4 @@ struct VulkanRenderMesh {
     DrawFlags drawFlags = DrawFlags::Bit::Opaque;
 };
 
-}
+} // namespace Noble

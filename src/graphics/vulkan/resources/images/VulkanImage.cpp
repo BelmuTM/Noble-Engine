@@ -341,4 +341,4 @@ Expected<void> VulkanImage::createFromBuffer(
     return {};
 }
 
-}
+} // namespace Noble

@@ -33,4 +33,4 @@ private:
     vk::SurfaceKHR _surface{};
 };
 
-}
+} // namespace Noble

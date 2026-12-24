@@ -223,4 +223,4 @@ Expected<void> VulkanInstance::setupDebugMessenger() {
 
 #endif
 
-}
+} // namespace Noble

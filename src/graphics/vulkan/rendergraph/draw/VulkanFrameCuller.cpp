@@ -40,4 +40,4 @@ void VulkanFrameCuller::cull(const VulkanRenderObjectManager& renderObjectManage
     }
 }
 
-}
+} // namespace Noble

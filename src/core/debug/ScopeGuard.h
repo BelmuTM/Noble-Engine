@@ -36,4 +36,4 @@ private:
     bool _active = true;
 };
 
-}
+} // namespace Noble

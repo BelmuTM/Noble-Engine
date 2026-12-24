@@ -318,4 +318,4 @@ static_assert([] {
     .setDepthStencil(toVkClearDepthStencilValue(clearValue.depthStencil));
 }
 
-}
+} // namespace Noble::VulkanTranslate

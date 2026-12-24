@@ -13,7 +13,7 @@ void framebufferSizeCallback(GLFWwindow* window, int width, int height) {
     if (context->window) context->window->setFramebufferResized(true);
 }
 
-}
+} // namespace
 
 namespace Noble {
 
@@ -70,4 +70,4 @@ void Window::setTitle(const std::string& title) const {
     if (_window) glfwSetWindowTitle(_window, title.c_str());
 }
 
-}
+} // namespace Noble

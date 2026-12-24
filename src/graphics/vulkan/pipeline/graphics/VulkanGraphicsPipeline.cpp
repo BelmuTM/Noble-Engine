@@ -28,55 +28,55 @@ Expected<void> VulkanGraphicsPipeline::create(
 /*        Pipeline State Structs         */
 /*---------------------------------------*/
 
-namespace {
+    namespace {
 
-vk::PipelineViewportStateCreateInfo makeViewportState() noexcept {
-    vk::PipelineViewportStateCreateInfo info{};
-    info
-        .setViewportCount(1)
-        .setScissorCount(1)
-        .setPViewports(nullptr)
-        .setPScissors(nullptr);
-    return info;
-}
+        vk::PipelineViewportStateCreateInfo makeViewportState() noexcept {
+            vk::PipelineViewportStateCreateInfo info{};
+            info
+                .setViewportCount(1)
+                .setScissorCount(1)
+                .setPViewports(nullptr)
+                .setPScissors(nullptr);
+            return info;
+        }
 
-vk::PipelineMultisampleStateCreateInfo makeMultisampleState() noexcept {
-    vk::PipelineMultisampleStateCreateInfo info{};
-    info
-        .setRasterizationSamples(vk::SampleCountFlagBits::e1)
-        .setSampleShadingEnable(vk::False);
-    return info;
-}
+        vk::PipelineMultisampleStateCreateInfo makeMultisampleState() noexcept {
+            vk::PipelineMultisampleStateCreateInfo info{};
+            info
+                .setRasterizationSamples(vk::SampleCountFlagBits::e1)
+                .setSampleShadingEnable(vk::False);
+            return info;
+        }
 
-vk::PipelineColorBlendAttachmentState makeColorBlendAttachmentState() noexcept {
-    vk::PipelineColorBlendAttachmentState info{};
-    info
-        .setColorWriteMask(
-            vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG |
-            vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA
-        )
-        .setBlendEnable(vk::False)
-        .setSrcColorBlendFactor(vk::BlendFactor::eSrcAlpha)
-        .setDstColorBlendFactor(vk::BlendFactor::eOneMinusSrcAlpha)
-        .setColorBlendOp(vk::BlendOp::eAdd)
-        .setSrcAlphaBlendFactor(vk::BlendFactor::eOne)
-        .setDstAlphaBlendFactor(vk::BlendFactor::eZero)
-        .setAlphaBlendOp(vk::BlendOp::eAdd);
-    return info;
-}
+        vk::PipelineColorBlendAttachmentState makeColorBlendAttachmentState() noexcept {
+            vk::PipelineColorBlendAttachmentState info{};
+            info
+                .setColorWriteMask(
+                    vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG |
+                    vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA
+                )
+                .setBlendEnable(vk::False)
+                .setSrcColorBlendFactor(vk::BlendFactor::eSrcAlpha)
+                .setDstColorBlendFactor(vk::BlendFactor::eOneMinusSrcAlpha)
+                .setColorBlendOp(vk::BlendOp::eAdd)
+                .setSrcAlphaBlendFactor(vk::BlendFactor::eOne)
+                .setDstAlphaBlendFactor(vk::BlendFactor::eZero)
+                .setAlphaBlendOp(vk::BlendOp::eAdd);
+            return info;
+        }
 
-vk::PipelineDynamicStateCreateInfo makeDynamicState() noexcept {
-    static constexpr std::array dynamicStates = {
-        vk::DynamicState::eViewport,
-        vk::DynamicState::eScissor
-    };
+        vk::PipelineDynamicStateCreateInfo makeDynamicState() noexcept {
+            static constexpr std::array dynamicStates = {
+                vk::DynamicState::eViewport,
+                vk::DynamicState::eScissor
+            };
 
-    vk::PipelineDynamicStateCreateInfo info{};
-    info.setDynamicStates(dynamicStates);
-    return info;
-}
+            vk::PipelineDynamicStateCreateInfo info{};
+            info.setDynamicStates(dynamicStates);
+            return info;
+        }
 
-}
+    } // namespace
 
 Expected<void> VulkanGraphicsPipeline::createGraphicsPipeline(
     const vk::Device& device, const VulkanGraphicsPipelineInfo& info
@@ -209,4 +209,4 @@ Expected<void> VulkanGraphicsPipeline::createGraphicsPipeline(
     return {};
 }
 
-}
+} // namespace Noble

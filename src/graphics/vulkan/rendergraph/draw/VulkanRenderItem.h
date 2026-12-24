@@ -11,4 +11,4 @@ struct VulkanRenderItem {
     VulkanInstanceHandle instanceHandle{};
 };
 
-}
+} // namespace Noble

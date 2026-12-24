@@ -192,4 +192,4 @@ Expected<void> VulkanSwapchainManager::waitForImageFence(
     return {};
 }
 
-}
+} // namespace Noble

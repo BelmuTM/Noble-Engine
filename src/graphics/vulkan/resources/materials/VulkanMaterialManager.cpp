@@ -107,4 +107,4 @@ Expected<VulkanBindlessDescriptorIndex> VulkanMaterialManager::getSampledDescrip
     return Expected(descriptorIndex);
 }
 
-}
+} // namespace Noble

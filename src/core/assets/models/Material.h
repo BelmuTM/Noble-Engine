@@ -90,4 +90,4 @@ namespace TextureHelper {
     };
 }
 
-}
+} // namespace Noble

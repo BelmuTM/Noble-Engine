@@ -11,41 +11,41 @@
 
 namespace SignalHandlers {
 
-namespace {
+    namespace {
 
-std::atomic<bool>* runningPtr = nullptr;
+        std::atomic<bool>* runningPtr = nullptr;
 
-void signalHandler(int signal) {
-    if (runningPtr) {
-        runningPtr->store(false, std::memory_order_relaxed);
-    }
-}
+        void signalHandler(int signal) {
+            if (runningPtr) {
+                runningPtr->store(false, std::memory_order_relaxed);
+            }
+        }
 
-#ifdef _WIN32
+        #ifdef _WIN32
 
-BOOL WINAPI ConsoleHandler(const DWORD ctrlType) {
-    switch (ctrlType) {
-        case CTRL_C_EVENT:
-        case CTRL_BREAK_EVENT:
-        case CTRL_CLOSE_EVENT:
-        case CTRL_LOGOFF_EVENT:
-        case CTRL_SHUTDOWN_EVENT:
-            runningPtr->store(false, std::memory_order_relaxed);
-            return TRUE;
-        default:
-            return FALSE;
-    }
-}
+        BOOL WINAPI ConsoleHandler(const DWORD ctrlType) {
+            switch (ctrlType) {
+                case CTRL_C_EVENT:
+                case CTRL_BREAK_EVENT:
+                case CTRL_CLOSE_EVENT:
+                case CTRL_LOGOFF_EVENT:
+                case CTRL_SHUTDOWN_EVENT:
+                    runningPtr->store(false, std::memory_order_relaxed);
+                    return TRUE;
+                default:
+                    return FALSE;
+            }
+        }
 
-void setupConsoleHandler() {
-    if (!SetConsoleCtrlHandler(ConsoleHandler, TRUE)) {
-        Logger::error("Failed to set Windows console CTRL handler");
-    }
-}
+        void setupConsoleHandler() {
+            if (!SetConsoleCtrlHandler(ConsoleHandler, TRUE)) {
+                Logger::error("Failed to set Windows console CTRL handler");
+            }
+        }
 
-#endif
+        #endif
 
-}
+    } // namespace
 
 void setupHandlers(std::atomic<bool>& runningFlag) {
     runningPtr = &runningFlag;
@@ -58,4 +58,4 @@ void setupHandlers(std::atomic<bool>& runningFlag) {
 #endif
 }
 
-}
+} // namespace SignalHandlers

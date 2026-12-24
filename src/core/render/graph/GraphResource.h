@@ -12,4 +12,4 @@ enum class GraphResourceType : std::uint8_t {
     Presentation
 };
 
-}
+} // namespace Noble

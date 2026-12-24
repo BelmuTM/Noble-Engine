@@ -118,4 +118,4 @@ private:
     vk::detail::DispatchLoaderDynamic _dispatchLoader{};
 };
 
-}
+} // namespace Noble

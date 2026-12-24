@@ -335,4 +335,4 @@ Expected<void> VulkanDevice::createQueryPool() {
     return {};
 }
 
-}
+} // namespace Noble

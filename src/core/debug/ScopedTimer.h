@@ -63,4 +63,4 @@ private:
     Callback _callback{};
 };
 
-}
+} // namespace Noble

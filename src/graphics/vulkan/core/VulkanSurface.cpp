@@ -36,4 +36,4 @@ Expected<void> VulkanSurface::createSurface() {
     return {};
 }
 
-}
+} // namespace Noble

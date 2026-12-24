@@ -10,4 +10,4 @@ struct WindowContext {
     InputManager* inputManager = nullptr;
 };
 
-}
+} // namespace Noble

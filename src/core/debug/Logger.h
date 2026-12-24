@@ -7,6 +7,7 @@
 #include <string>
 
 namespace Noble::Logger {
+
     enum class Level : std::uint8_t { DEBUG, VERBOSE, INFO, WARNING, ERROR, FATAL, COUNT };
 
     void init();
@@ -70,4 +71,5 @@ namespace Noble::Logger {
         Manager();
         ~Manager();
     };
-}
+
+} // namespace Noble::Logger

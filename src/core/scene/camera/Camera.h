@@ -169,4 +169,4 @@ private:
     mutable bool _projectionInverseValid = false;
 };
 
-}
+} // namespace Noble

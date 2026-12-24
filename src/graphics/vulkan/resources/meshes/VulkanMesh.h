@@ -37,4 +37,4 @@ private:
     Math::OBB     _obb{};
 };
 
-}
+} // namespace Noble

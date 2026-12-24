@@ -26,54 +26,59 @@ Expected<void> VulkanRenderGraph::execute(
     return {};
 }
 
-namespace {
+    namespace {
 
-void recordTransitions(
-    const vk::CommandBuffer commandBuffer, const VulkanPass::TransitionsVector& transitions
-) {
-    if (transitions.empty()) return;
+        void recordTransitions(
+            const vk::CommandBuffer commandBuffer, const VulkanPass::TransitionsVector& transitions
+        ) {
+            if (transitions.empty()) return;
 
-    std::vector<vk::ImageMemoryBarrier2> barriers{};
-    barriers.reserve(transitions.size());
+            std::vector<vk::ImageMemoryBarrier2> barriers{};
+            barriers.reserve(transitions.size());
 
-    for (const auto& [resource, srcState, dstState] : transitions) {
+            for (const auto& [resource, srcState, dstState] : transitions) {
 
-        const VulkanImage* resourceImage = resource->resolveImage();
-        if (!resourceImage) continue;
+                const VulkanImage* resourceImage = resource->resolveImage();
+                if (!resourceImage) continue;
 
-        // Specify which region of the image to transition
-        vk::ImageSubresourceRange subresourceRange{};
-        subresourceRange
-            .setAspectMask(resourceImage->getAspectFlags())
-            .setBaseMipLevel(0)
-            .setLevelCount(vk::RemainingMipLevels)
-            .setBaseArrayLayer(0)
-            .setLayerCount(vk::RemainingArrayLayers);
+                // Specify which region of the image to transition
+                vk::ImageSubresourceRange subresourceRange{};
+                subresourceRange
+                    .setAspectMask(resourceImage->getAspectFlags())
+                    .setBaseMipLevel(0)
+                    .setLevelCount(vk::RemainingMipLevels)
+                    .setBaseArrayLayer(0)
+                    .setLayerCount(vk::RemainingArrayLayers);
 
-        barriers.push_back(
-            VulkanImageBarrier::makeImageBarrier(resourceImage->handle(), subresourceRange, srcState, dstState)
-        );
-    }
+                barriers.push_back(
+                    VulkanImageBarrier::makeImageBarrier(
+                        resourceImage->handle(),
+                        subresourceRange,
+                        srcState,
+                        dstState
+                    )
+                );
+            }
 
-    if (barriers.empty()) return;
+            if (barriers.empty()) return;
 
-    VulkanImageBarrier::executeImageBarriers(commandBuffer, barriers);
-}
+            VulkanImageBarrier::executeImageBarriers(commandBuffer, barriers);
+        }
 
-[[nodiscard]] vk::RenderingAttachmentInfo makeAttachmentInfo(
-    const VulkanGraphImage& resource, const PassResourceUse& use
-) {
-    const auto [loadOp, storeOp, clearValue] = use.attachment.value_or(AttachmentOps{});
+        [[nodiscard]] vk::RenderingAttachmentInfo makeAttachmentInfo(
+            const VulkanGraphImage& resource, const PassResourceUse& use
+        ) {
+            const auto [loadOp, storeOp, clearValue] = use.attachment.value_or(AttachmentOps{});
 
-    return vk::RenderingAttachmentInfo{}
-        .setImageView(resource.resolveImage()->getImageView())
-        .setImageLayout(VulkanTranslate::stateForUsage(use.usage, {}).layout)
-        .setLoadOp(VulkanTranslate::toVkAttachmentLoadOp(loadOp))
-        .setStoreOp(VulkanTranslate::toVkAttachmentStoreOp(storeOp))
-        .setClearValue(VulkanTranslate::toVkClearValue(clearValue));
-}
+            return vk::RenderingAttachmentInfo{}
+                .setImageView(resource.resolveImage()->getImageView())
+                .setImageLayout(VulkanTranslate::stateForUsage(use.usage, {}).layout)
+                .setLoadOp(VulkanTranslate::toVkAttachmentLoadOp(loadOp))
+                .setStoreOp(VulkanTranslate::toVkAttachmentStoreOp(storeOp))
+                .setClearValue(VulkanTranslate::toVkClearValue(clearValue));
+        }
 
-}
+    } // namespace
 
 Expected<void> VulkanRenderGraph::executePass(
     const vk::CommandBuffer           commandBuffer,
@@ -156,4 +161,4 @@ Expected<void> VulkanRenderGraph::executePass(
     return {};
 }
 
-}
+} // namespace Noble

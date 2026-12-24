@@ -25,4 +25,4 @@ Expected<void> VulkanQueueSubmitter::submit(
     return {};
 }
 
-}
+} // namespace Noble

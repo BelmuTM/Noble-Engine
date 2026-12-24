@@ -155,4 +155,4 @@ Expected<void> VulkanUploader::flush() {
     return {};
 }
 
-}
+} // namespace Noble

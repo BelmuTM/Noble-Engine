@@ -42,4 +42,4 @@ namespace Usage {
     }
 }
 
-}
+} // namespace Noble

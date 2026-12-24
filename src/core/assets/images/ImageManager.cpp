@@ -7,6 +7,8 @@
 
 namespace Noble {
 
+// TODO: Implement asset tracking (metadata: timestamp, path, etc...)
+
 ImageManager::ResourceHandlePointer ImageManager::load(const std::string& path, const bool hasMipmaps) {
 
     return loadAsync(path, [path, hasMipmaps]() -> Expected<ResourcePointer> {
@@ -58,4 +60,4 @@ Expected<const Image*> ImageManager::loadBlocking(const std::string& path, const
     return Expected<const Image*>(handle->resource.get());
 }
 
-}
+} // namespace Noble

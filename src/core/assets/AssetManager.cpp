@@ -58,4 +58,4 @@ void AssetManager::loadTexturesAsync(ThreadPool& threadPool, const std::vector<s
     }
 }
 
-}
+} // namespace Noble

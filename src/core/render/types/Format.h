@@ -43,4 +43,4 @@ enum class Format : std::uint8_t {
     Count
 };
 
-}
+} // namespace Noble

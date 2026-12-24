@@ -24,4 +24,4 @@ void VulkanCapabilities::destroy() noexcept {
     }
 }
 
-}
+} // namespace Noble

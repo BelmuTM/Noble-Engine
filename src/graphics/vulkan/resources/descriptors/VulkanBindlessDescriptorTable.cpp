@@ -97,4 +97,4 @@ Expected<void> VulkanBindlessDescriptorTable::syncSamplerDescriptors(const Vulka
     return {};
 }
 
-}
+} // namespace Noble

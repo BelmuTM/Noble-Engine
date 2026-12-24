@@ -63,4 +63,4 @@ struct Image {
     }
 };
 
-}
+} // namespace Noble

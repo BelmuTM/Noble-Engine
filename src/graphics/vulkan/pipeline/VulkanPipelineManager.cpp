@@ -106,4 +106,4 @@ Expected<void> VulkanPipelineManager::createPipelines(std::span<const vk::Descri
     return {};
 }
 
-}
+} // namespace Noble

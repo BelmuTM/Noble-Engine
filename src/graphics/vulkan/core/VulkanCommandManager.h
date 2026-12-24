@@ -50,4 +50,4 @@ private:
     std::vector<vk::CommandBuffer> _commandBuffers{};
 };
 
-}
+} // namespace Noble

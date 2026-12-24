@@ -32,4 +32,4 @@ struct VulkanGraphImage {
     }
 };
 
-}
+} // namespace Noble

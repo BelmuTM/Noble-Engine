@@ -51,4 +51,4 @@ protected:
     VulkanPushConstantRangesMap _pushConstantRanges{};
 };
 
-}
+} // namespace Noble

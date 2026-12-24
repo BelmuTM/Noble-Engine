@@ -93,4 +93,4 @@ void ObjectManager::createObjects() {
     }
 }
 
-}
+} // namespace Noble

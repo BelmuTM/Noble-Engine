@@ -46,4 +46,4 @@ private:
     VulkanSwapchain    swapchain{};
 };
 
-}
+} // namespace Noble

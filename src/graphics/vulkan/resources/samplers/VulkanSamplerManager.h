@@ -60,4 +60,4 @@ private:
     std::vector<SamplerEntry> _entries{};
 };
 
-}
+} // namespace Noble

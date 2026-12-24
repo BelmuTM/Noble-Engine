@@ -58,4 +58,4 @@ private:
     TransitionsVector _exitTransitions{};
 };
 
-}
+} // namespace Noble

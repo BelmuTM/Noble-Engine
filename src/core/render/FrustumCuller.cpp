@@ -58,4 +58,4 @@ bool FrustumCuller::testVisibility(const Math::OBB& obb, const std::array<Math::
     return true;
 }
 
-}
+} // namespace Noble

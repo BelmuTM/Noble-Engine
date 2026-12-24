@@ -41,4 +41,4 @@ Expected<void> VulkanComputePipeline::createComputePipeline(
     return {};
 }
 
-}
+} // namespace Noble

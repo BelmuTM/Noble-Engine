@@ -112,4 +112,4 @@ private:
     void* _mappedPointer = nullptr;
 };
 
-}
+} // namespace Noble

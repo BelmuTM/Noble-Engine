@@ -37,4 +37,4 @@ struct alignas(16) CameraUniforms {
     }
 };
 
-}
+} // namespace Noble

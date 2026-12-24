@@ -155,4 +155,4 @@ Expected<void> VulkanImageManager::loadImages(const std::vector<Image*>& images)
     return _uploader.flush();
 }
 
-}
+} // namespace Noble

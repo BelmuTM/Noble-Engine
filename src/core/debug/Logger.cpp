@@ -129,9 +129,10 @@ void logWorker() {
     }
 }
 
-}
+} // namespace
 
 namespace Noble::Logger {
+
     static constexpr std::string LOGS_DIRECTORY_NAME = "logs";
 
     void init() {
@@ -240,4 +241,5 @@ namespace Noble::Logger {
     Manager::~Manager() {
         shutdown();
     }
-}
+
+} // namespace Noble::Logger

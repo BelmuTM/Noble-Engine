@@ -165,4 +165,4 @@ Extent3D VulkanRecordContext::imageExtent(const GraphResourceId id) const {
     return _frame.graphResourceManager->getImage(id)->info.size.resolve(VulkanTranslate::fromVkExtent2D(_frame.extent));
 }
 
-}
+} // namespace Noble

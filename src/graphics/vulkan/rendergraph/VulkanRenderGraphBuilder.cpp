@@ -94,4 +94,4 @@ Expected<void> VulkanRenderGraphBuilder::resolveResourceUsages(
     return {};
 }
 
-}
+} // namespace Noble

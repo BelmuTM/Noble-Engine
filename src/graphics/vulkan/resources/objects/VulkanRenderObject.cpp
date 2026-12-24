@@ -59,4 +59,4 @@ bool VulkanRenderObject::sync() {
     return true;
 }
 
-}
+} // namespace Noble

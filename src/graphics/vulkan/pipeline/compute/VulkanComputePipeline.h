@@ -53,4 +53,4 @@ private:
     Extent3D _localSize{};
 };
 
-}
+} // namespace Noble

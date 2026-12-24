@@ -48,4 +48,4 @@ private:
     std::vector<std::string> _texturePaths{};
 };
 
-}
+} // namespace Noble

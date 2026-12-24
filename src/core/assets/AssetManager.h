@@ -49,4 +49,4 @@ private:
     TexturesMap _textures{};
 };
 
-}
+} // namespace Noble

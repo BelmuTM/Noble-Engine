@@ -42,4 +42,4 @@ private:
     std::mutex _mutex{};
 };
 
-}
+} // namespace Noble

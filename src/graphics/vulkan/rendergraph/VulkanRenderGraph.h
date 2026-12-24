@@ -48,4 +48,4 @@ private:
     std::vector<std::unique_ptr<VulkanPass>> _passes{};
 };
 
-}
+} // namespace Noble

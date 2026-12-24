@@ -24,7 +24,7 @@ void scrollCallback(GLFWwindow* _window, const double _xoffset, const double _yo
     if (self) self->inputManager->onMouseScroll(_xoffset, _yoffset);
 }
 
-}
+} // namespace
 
 namespace Noble {
 
@@ -91,4 +91,4 @@ void InputManager::onMouseScroll(const double offsetX, const double offsetY) {
     }
 }
 
-}
+} // namespace Noble

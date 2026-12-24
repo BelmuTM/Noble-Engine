@@ -37,4 +37,4 @@ Expected<void> VulkanMaterial::loadTextures(VulkanImageManager* imageManager) {
     return {};
 }
 
-}
+} // namespace Noble

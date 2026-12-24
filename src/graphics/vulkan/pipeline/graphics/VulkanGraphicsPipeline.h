@@ -64,4 +64,4 @@ private:
     );
 };
 
-}
+} // namespace Noble

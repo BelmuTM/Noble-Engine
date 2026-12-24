@@ -43,4 +43,4 @@ Expected<void> VulkanPipeline::createPipelineLayout(
     return {};
 }
 
-}
+} // namespace Noble

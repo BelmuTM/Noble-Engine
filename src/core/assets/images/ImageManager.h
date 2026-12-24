@@ -25,4 +25,4 @@ public:
     Expected<const Image*> loadBlocking(const std::string& path, bool hasMipmaps = false);
 };
 
-}
+} // namespace Noble

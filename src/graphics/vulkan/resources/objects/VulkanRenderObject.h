@@ -71,4 +71,4 @@ private:
     std::uint32_t _dirtyFrames   = 0;
 };
 
-}
+} // namespace Noble

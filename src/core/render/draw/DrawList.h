@@ -19,4 +19,4 @@ struct DrawListInfo {
 
 using DrawListId = std::uint32_t;
 
-}
+} // namespace Noble

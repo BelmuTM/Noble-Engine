@@ -15,4 +15,4 @@ struct VulkanGraphicsPipelineState {
     bool operator==(const VulkanGraphicsPipelineState&) const = default;
 };
 
-}
+} // namespace Noble

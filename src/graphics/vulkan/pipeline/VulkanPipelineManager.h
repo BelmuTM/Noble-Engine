@@ -68,4 +68,4 @@ private:
     std::vector<std::unique_ptr<VulkanPipeline>> _pipelines{};
 };
 
-}
+} // namespace Noble

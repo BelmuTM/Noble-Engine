@@ -49,4 +49,4 @@ private:
     std::vector<vk::DescriptorSet> _descriptorSets{};
 };
 
-}
+} // namespace Noble

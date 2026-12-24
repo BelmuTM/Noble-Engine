@@ -45,4 +45,4 @@ private:
     bool _framebufferResized = false;
 };
 
-}
+} // namespace Noble

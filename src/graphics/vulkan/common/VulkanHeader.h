@@ -17,10 +17,10 @@
 namespace Noble {
 
 static constexpr VpProfileProperties VULKAN_PROFILE = {
-    VP_KHR_ROADMAP_2024_NAME,
-    VP_KHR_ROADMAP_2024_SPEC_VERSION
+    .profileName = VP_KHR_ROADMAP_2024_NAME,
+    .specVersion = VP_KHR_ROADMAP_2024_SPEC_VERSION
 };
 
 constexpr std::uint32_t VULKAN_VERSION = VK_API_VERSION_1_4;
 
-}
+} // namespace Noble

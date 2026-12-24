@@ -123,4 +123,4 @@ Expected<void> VulkanMeshManager::uploadMeshData() {
     return _uploader.flush();
 }
 
-}
+} // namespace Noble

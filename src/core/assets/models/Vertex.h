@@ -16,7 +16,7 @@ struct alignas(16) Vertex {
     bool operator==(const Vertex& other) const = default;
 };
 
-}
+} // namespace Noble
 
 template<>
 struct std::hash<Noble::Vertex> {

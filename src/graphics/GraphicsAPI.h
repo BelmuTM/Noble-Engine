@@ -27,4 +27,4 @@ public:
     virtual Expected<void> drawFrame(const FramePacket& frame) = 0;
 };
 
-}
+} // namespace Noble

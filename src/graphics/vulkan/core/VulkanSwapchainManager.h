@@ -53,4 +53,4 @@ private:
     std::uint32_t _framesInFlight = 0;
 };
 
-}
+} // namespace Noble

@@ -156,4 +156,4 @@ void Runtime::renderLoop() {
     }
 }
 
-}
+} // namespace Noble

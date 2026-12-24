@@ -100,4 +100,4 @@ private:
     VulkanDescriptorSets*   _descriptorSets = nullptr;
 };
 
-}
+} // namespace Noble

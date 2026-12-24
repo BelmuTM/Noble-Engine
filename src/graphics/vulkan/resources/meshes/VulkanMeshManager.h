@@ -72,4 +72,4 @@ private:
     VulkanBuffer _indexBuffer{};
 };
 
-}
+} // namespace Noble

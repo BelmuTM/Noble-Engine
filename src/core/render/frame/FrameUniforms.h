@@ -33,4 +33,4 @@ struct alignas(16) FrameUniforms {
     }
 };
 
-}
+} // namespace Noble

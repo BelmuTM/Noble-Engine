@@ -1,6 +1,7 @@
 #include "Engine.h"
 
 namespace Noble::Engine {
+
     void requestExit() {
         running.store(false, std::memory_order_relaxed);
     }
@@ -18,4 +19,5 @@ namespace Noble::Engine {
 
         Logger::fatal(failure);
     }
-}
+
+} // namespace Noble::Engine

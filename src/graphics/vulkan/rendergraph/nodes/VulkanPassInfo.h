@@ -80,4 +80,4 @@ private:
         : name(std::move(_name)), type(_type) {}
 };
 
-}
+} // namespace Noble

@@ -32,4 +32,4 @@ struct VulkanGraphBuffer {
     }
 };
 
-}
+} // namespace Noble

@@ -82,4 +82,4 @@ private:
     VulkanRenderGraph renderGraph{};
 };
 
-}
+} // namespace Noble

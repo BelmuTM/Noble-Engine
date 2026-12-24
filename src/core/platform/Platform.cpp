@@ -3,8 +3,10 @@
 #include <GLFW/glfw3.h>
 
 #include <cstdint>
+#include <vector>
 
 namespace Noble::Platform {
+
     Expected<void> init() {
         if (!glfwInit()) {
             return NB_FAIL("GLFW", "Failed to init GLFW context.");
@@ -25,4 +27,5 @@ namespace Noble::Platform {
         if (!extensions || count == 0) return {};
         return {extensions, extensions + count};
     }
-}
+
+} // namespace Noble::Platform

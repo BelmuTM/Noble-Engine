@@ -4,6 +4,7 @@
 #include <fstream>
 
 namespace Noble::Utility {
+
     void localtime(std::tm& tm, const std::time_t* time) {
 #ifdef _WIN32
         localtime_s(&tm, time);
@@ -47,4 +48,5 @@ namespace Noble::Utility {
 
         return {r, g, b};
     }
-}
+
+} // namespace Noble::Utility

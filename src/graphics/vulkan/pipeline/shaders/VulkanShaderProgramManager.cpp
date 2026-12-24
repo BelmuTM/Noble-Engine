@@ -55,4 +55,4 @@ Expected<const VulkanShaderProgram*> VulkanShaderProgramManager::load(const std:
     return Expected(cachedProgramPtr);
 }
 
-}
+} // namespace Noble

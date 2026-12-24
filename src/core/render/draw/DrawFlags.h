@@ -45,4 +45,4 @@ private:
     std::uint32_t _bits = 0;
 };
 
-}
+} // namespace Noble

@@ -88,4 +88,4 @@ void VulkanSynchronization::cleanupOldSyncObjects() {
     _oldFences.clear();
 }
 
-}
+} // namespace Noble

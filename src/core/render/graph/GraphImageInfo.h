@@ -42,4 +42,4 @@ struct GraphImageInfo {
     }
 };
 
-}
+} // namespace Noble

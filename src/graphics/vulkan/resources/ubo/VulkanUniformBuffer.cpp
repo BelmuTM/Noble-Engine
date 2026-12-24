@@ -57,4 +57,4 @@ Expected<void> VulkanUniformBuffer::createUniformBuffers(const vk::BufferUsageFl
     return {};
 }
 
-}
+} // namespace Noble

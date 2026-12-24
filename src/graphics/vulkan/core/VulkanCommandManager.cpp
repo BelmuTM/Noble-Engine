@@ -105,4 +105,4 @@ Expected<void> VulkanCommandManager::record(
     return {};
 }
 
-}
+} // namespace Noble

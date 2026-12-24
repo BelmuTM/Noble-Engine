@@ -23,4 +23,4 @@ namespace Noble::VulkanBufferBarrier {
         .setSize(vk::WholeSize);
 }
 
-}
+} // namespace Noble::VulkanBufferBarrier

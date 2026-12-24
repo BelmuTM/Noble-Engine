@@ -16,4 +16,4 @@ struct ClearValue {
     ClearDepthStencil depthStencil{};
 };
 
-}
+} // namespace Noble

@@ -29,4 +29,4 @@ struct VulkanFrameContext {
     const VulkanDrawBatchBuilder*     drawBatchBuilder     = nullptr;
 };
 
-}
+} // namespace Noble

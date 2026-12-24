@@ -98,4 +98,4 @@ private:
     std::vector<std::unique_ptr<VulkanImage>> _images{};
 };
 
-}
+} // namespace Noble

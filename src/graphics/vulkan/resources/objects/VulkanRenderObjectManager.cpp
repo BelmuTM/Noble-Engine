@@ -95,4 +95,4 @@ void VulkanRenderObjectManager::updateObjects(const std::uint32_t frameIndex) co
     }
 }
 
-}
+} // namespace Noble

@@ -102,4 +102,4 @@ private:
     std::vector<BufferEntry> _bufferEntries{};
 };
 
-}
+} // namespace Noble

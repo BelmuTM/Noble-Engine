@@ -48,4 +48,4 @@ private:
     std::vector<VulkanPassInfo> _passDescriptors{};
 };
 
-}
+} // namespace Noble

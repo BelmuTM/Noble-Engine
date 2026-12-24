@@ -35,4 +35,4 @@ struct Extent3D {
     ) : Extent3D(extent.width, extent.height, depth) {}
 };
 
-}
+} // namespace Noble

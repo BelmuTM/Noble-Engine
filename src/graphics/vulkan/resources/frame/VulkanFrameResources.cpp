@@ -50,4 +50,4 @@ void VulkanFrameResources::update(
     _imageIndex = imageIndex;
 }
 
-}
+} // namespace Noble

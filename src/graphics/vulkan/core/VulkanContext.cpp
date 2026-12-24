@@ -23,4 +23,4 @@ void VulkanContext::destroy() {
     flushDeletionQueue();
 }
 
-}
+} // namespace Noble

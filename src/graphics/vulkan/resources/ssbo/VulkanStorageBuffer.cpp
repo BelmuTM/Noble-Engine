@@ -57,4 +57,4 @@ Expected<void> VulkanStorageBuffer::createStorageBuffers(const vk::BufferUsageFl
     return {};
 }
 
-}
+} // namespace Noble

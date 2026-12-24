@@ -420,4 +420,4 @@ Expected<void> VulkanRenderer::onFramebufferResize() {
     return {};
 }
 
-}
+} // namespace Noble

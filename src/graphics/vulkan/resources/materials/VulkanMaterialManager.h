@@ -69,4 +69,4 @@ private:
     std::unordered_map<const VulkanImage*, VulkanBindlessHandle> _descriptors{};
 };
 
-}
+} // namespace Noble

@@ -16,4 +16,4 @@ struct VulkanDescriptorBindingInfo {
 
 using VulkanDescriptorScheme = std::vector<VulkanDescriptorBindingInfo>;
 
-}
+} // namespace Noble

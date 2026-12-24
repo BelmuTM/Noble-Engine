@@ -87,4 +87,4 @@ protected:
     std::vector<VulkanBuffer> _uniformBuffers{};
 };
 
-}
+} // namespace Noble

@@ -22,4 +22,4 @@ namespace VulkanVertex {
     }
 }
 
-}
+} // namespace Noble

@@ -25,4 +25,4 @@ private:
     std::vector<ObjectDescriptor> _objects{};
 };
 
-}
+} // namespace Noble

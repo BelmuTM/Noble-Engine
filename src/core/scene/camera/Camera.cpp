@@ -97,4 +97,4 @@ void Camera::updateRotationBasis() {
     _viewMatrixDirty = true;
 }
 
-}
+} // namespace Noble

@@ -14,4 +14,4 @@ struct VulkanPushConstantRange {
 
 using VulkanPushConstantRangesMap = std::unordered_map<std::string, VulkanPushConstantRange>;
 
-}
+} // namespace Noble

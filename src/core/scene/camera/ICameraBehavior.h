@@ -16,4 +16,4 @@ protected:
     Camera& _camera;
 };
 
-}
+} // namespace Noble

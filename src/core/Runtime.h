@@ -62,4 +62,4 @@ private:
     std::thread _renderThread;
 };
 
-}
+} // namespace Noble

@@ -276,15 +276,17 @@ void ModelManager::loadMaterial_glTF(
 
 // ------ Model ------
 
-namespace {
-struct AttributeData {
-    const tinygltf::Accessor* accessor;
-    const unsigned char*      base;
-    std::size_t               stride = 0;
+    namespace {
 
-    [[nodiscard]] const unsigned char* getData(const std::size_t index) const { return base + index * stride; }
-};
-}
+        struct AttributeData {
+            const tinygltf::Accessor* accessor;
+            const unsigned char*      base;
+            std::size_t               stride = 0;
+
+            [[nodiscard]] const unsigned char* getData(const std::size_t index) const { return base + index * stride; }
+        };
+
+    } // namespace
 
 static AttributeData getAttributeData(const tinygltf::Model& glTFModel, const int accessorIndex) {
 
@@ -571,4 +573,4 @@ Expected<void> ModelManager::load_glTF(Model& model, const std::string& path, co
     return {};
 }
 
-}
+} // namespace Noble

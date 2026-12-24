@@ -27,4 +27,4 @@ private:
     VpCapabilities _capabilities = VK_NULL_HANDLE;
 };
 
-}
+} // namespace Noble

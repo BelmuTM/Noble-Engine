@@ -65,4 +65,4 @@ private:
     std::vector<vk::Semaphore> _oldRenderFinished{};
 };
 
-}
+} // namespace Noble

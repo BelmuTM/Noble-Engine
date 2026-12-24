@@ -67,4 +67,4 @@ struct VulkanDescriptorInfo {
 
 };
 
-}
+} // namespace Noble

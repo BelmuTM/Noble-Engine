@@ -16,4 +16,4 @@ public:
     [[nodiscard]] static bool testVisibility(const Math::OBB& obb, const std::array<Math::Plane, 6>& frustumPlanes);
 };
 
-}
+} // namespace Noble

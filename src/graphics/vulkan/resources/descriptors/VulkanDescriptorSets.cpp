@@ -54,4 +54,4 @@ void VulkanDescriptorSets::update(const std::uint32_t frameIndex, const VulkanDe
     _manager->updateSets(descriptorSetWrite);
 }
 
-}
+} // namespace Noble

@@ -132,4 +132,4 @@ Mesh Mesh::makeOBBLines(const Math::OBB& obb) {
     return mesh;
 }
 
-}
+} // namespace Noble

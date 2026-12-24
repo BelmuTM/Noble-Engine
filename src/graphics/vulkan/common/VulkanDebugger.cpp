@@ -47,4 +47,5 @@ namespace Noble::VulkanDebugger {
     void endLabel(vk::CommandBuffer commandBuffer, const vk::detail::DispatchLoaderDynamic& dispatchLoader);
 
 #endif
-}
+
+} // namespace Noble::VulkanDebugger

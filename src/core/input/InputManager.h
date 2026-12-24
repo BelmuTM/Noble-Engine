@@ -83,4 +83,4 @@ protected:
     InputManager& _inputManager;
 };
 
-}
+} // namespace Noble

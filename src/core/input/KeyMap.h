@@ -36,4 +36,4 @@ private:
     std::unordered_map<int, InputAction> _keyBindings{};
 };
 
-}
+} // namespace Noble

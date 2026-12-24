@@ -154,4 +154,4 @@ private:
     std::atomic<std::int32_t> pending{0};
 };
 
-}
+} // namespace Noble

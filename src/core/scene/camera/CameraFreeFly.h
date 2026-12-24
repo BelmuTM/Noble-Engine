@@ -29,4 +29,4 @@ private:
     bool _dragging = false;
 };
 
-}
+} // namespace Noble

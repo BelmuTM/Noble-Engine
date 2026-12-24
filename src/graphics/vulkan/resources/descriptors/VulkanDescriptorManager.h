@@ -72,4 +72,4 @@ private:
     std::vector<std::unique_ptr<VulkanDescriptorSets>> _descriptorSets{};
 };
 
-}
+} // namespace Noble

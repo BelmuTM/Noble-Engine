@@ -63,4 +63,4 @@ private:
     std::unordered_map<std::string, std::unique_ptr<VulkanImage>> _imageCache{};
 };
 
-}
+} // namespace Noble

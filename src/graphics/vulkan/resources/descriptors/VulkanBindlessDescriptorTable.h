@@ -113,4 +113,4 @@ private:
     std::vector<std::array<VulkanBindlessDescriptorIndex, BINDING_COUNT>> _slots{};
 };
 
-}
+} // namespace Noble

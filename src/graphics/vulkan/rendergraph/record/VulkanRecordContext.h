@@ -99,4 +99,4 @@ private:
     const VulkanPipeline* _boundPipeline = nullptr;
 };
 
-}
+} // namespace Noble

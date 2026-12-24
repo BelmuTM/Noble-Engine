@@ -9,6 +9,30 @@
 
 namespace Noble {
 
+    namespace {
+
+        std::uint64_t makeSortKey(const VulkanRenderMesh& renderMesh) noexcept {
+            return renderMesh.mesh->getFirstIndex();
+        }
+
+        vk::DrawIndexedIndirectCommand makeDrawCommand(
+            const VulkanRenderMesh& renderMesh,
+            const std::uint32_t     instanceCount,
+            const std::uint32_t     firstInstance
+        ) {
+            const VulkanMesh& mesh = *renderMesh.mesh;
+
+            return vk::DrawIndexedIndirectCommand{
+                mesh.getIndexCount(),
+                instanceCount,
+                mesh.getFirstIndex(),
+                mesh.getVertexOffset(),
+                firstInstance
+            };
+        }
+
+    } // namespace
+
 Expected<void> VulkanDrawBatchBuilder::create(
     const VulkanDevice&        device,
     const VulkanStorageBuffer& objectBuffer,
@@ -50,30 +74,6 @@ void VulkanDrawBatchBuilder::destroy() noexcept {
     _indirectionBuffer.destroy();
 
     _descriptorManager.destroy();
-}
-
-namespace {
-
-std::uint64_t makeSortKey(const VulkanRenderMesh& renderMesh) noexcept {
-    return renderMesh.mesh->getFirstIndex();
-}
-
-vk::DrawIndexedIndirectCommand makeDrawCommand(
-    const VulkanRenderMesh& renderMesh,
-    const std::uint32_t     instanceCount,
-    const std::uint32_t     firstInstance
-) {
-    const VulkanMesh& mesh = *renderMesh.mesh;
-
-    return vk::DrawIndexedIndirectCommand{
-        mesh.getIndexCount(),
-        instanceCount,
-        mesh.getFirstIndex(),
-        mesh.getVertexOffset(),
-        firstInstance
-    };
-}
-
 }
 
 Expected<void> VulkanDrawBatchBuilder::build(
@@ -160,4 +160,4 @@ Expected<void> VulkanDrawBatchBuilder::build(
     return {};
 }
 
-}
+} // namespace Noble

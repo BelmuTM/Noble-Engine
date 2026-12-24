@@ -36,4 +36,4 @@ namespace VulkanImageBarrier {
     }
 };
 
-}
+} // namespace Noble

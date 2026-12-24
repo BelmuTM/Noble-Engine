@@ -130,4 +130,4 @@ private:
     vk::ImageAspectFlags _aspectFlags = vk::ImageAspectFlagBits::eColor;
 };
 
-}
+} // namespace Noble

@@ -213,4 +213,4 @@ Expected<void> VulkanGraphResourceManager::writeDescriptors(const ImageEntry& im
     return {};
 }
 
-}
+} // namespace Noble

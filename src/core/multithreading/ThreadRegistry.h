@@ -25,4 +25,4 @@ struct ThreadScope {
     }
 };
 
-}
+} // namespace Noble::ThreadRegistry

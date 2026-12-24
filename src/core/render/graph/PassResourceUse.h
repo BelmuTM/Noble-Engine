@@ -17,4 +17,4 @@ struct PassResourceUse {
     std::optional<AttachmentOps> attachment;
 };
 
-}
+} // namespace Noble

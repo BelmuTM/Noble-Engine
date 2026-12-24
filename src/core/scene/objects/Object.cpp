@@ -46,4 +46,4 @@ void Object::updateMatrices() {
     ++_version;
 }
 
-}
+} // namespace Noble

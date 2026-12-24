@@ -52,4 +52,4 @@ private:
     VulkanStorageBuffer _objectBuffer{};
 };
 
-}
+} // namespace Noble

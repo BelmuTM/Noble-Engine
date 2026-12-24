@@ -66,4 +66,4 @@ private:
     vk::CommandBuffer _commandBuffer{};
 };
 
-}
+} // namespace Noble

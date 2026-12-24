@@ -147,4 +147,4 @@ private:
     std::unordered_map<std::string, ResourceHandlePointer> _cache;
 };
 
-}
+} // namespace Noble

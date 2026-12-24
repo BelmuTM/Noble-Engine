@@ -37,4 +37,4 @@ protected:
     std::vector<std::function<void()>> entityDeletionQueue;
 };
 
-}
+} // namespace Noble

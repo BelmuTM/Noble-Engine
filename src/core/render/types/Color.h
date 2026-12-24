@@ -9,4 +9,4 @@ struct Color {
     float a = 0.0f;
 };
 
-}
+} // namespace Noble

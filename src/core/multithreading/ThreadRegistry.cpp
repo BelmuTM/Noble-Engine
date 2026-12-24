@@ -5,15 +5,18 @@
 #include <unordered_map>
 
 namespace Noble::ThreadRegistry {
+
     static constexpr auto DEFAULT_THREAD_NAME = "Undefined_Thread";
 
     namespace {
+
         thread_local std::string threadNameLocal = DEFAULT_THREAD_NAME;
 
         std::shared_mutex mutex{};
 
         std::unordered_map<std::thread::id, std::string> threadRegistry{};
-    }
+
+    } // namespace
 
     void registerThread(const std::string& name) {
         threadNameLocal = name; // Thread-local, no lock needed
@@ -36,4 +39,5 @@ namespace Noble::ThreadRegistry {
         const auto registeredThread = threadRegistry.find(id);
         return registeredThread != threadRegistry.end() ? registeredThread->second : DEFAULT_THREAD_NAME;
     }
-}
+
+} // namespace Noble::ThreadRegistry

@@ -65,4 +65,4 @@ Expected<vk::Sampler> VulkanSamplerManager::createSampler(const VulkanSamplerInf
     return Expected(sampler);
 }
 
-}
+} // namespace Noble

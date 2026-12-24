@@ -6,6 +6,7 @@
 #include <string>
 
 namespace Noble::Engine {
+
     inline std::atomic running(true);
 
     inline int exitCode = EXIT_SUCCESS;
@@ -28,4 +29,5 @@ namespace Noble::Engine {
             fatalExit(result.failure());
         }
     }
-}
+
+} // namespace Noble::Engine

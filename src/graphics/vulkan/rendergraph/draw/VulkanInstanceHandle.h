@@ -9,4 +9,4 @@ struct VulkanInstanceHandle {
     std::uint32_t materialIndex;
 };
 
-}
+} // namespace Noble

@@ -97,4 +97,4 @@ void CameraFreeFly::onMouseScroll(const double, const double offsetY) {
     _camera.addFOV(static_cast<float>(offsetY));
 }
 
-}
+} // namespace Noble

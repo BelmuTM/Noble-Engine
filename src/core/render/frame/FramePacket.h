@@ -6,8 +6,8 @@
 namespace Noble {
 
 struct FramePacket {
-    FrameUniforms frameUniforms;
-    CameraUniforms cameraUniforms;
+    FrameUniforms frameUniforms{};
+    CameraUniforms cameraUniforms{};
 };
 
-}
+} // namespace Noble

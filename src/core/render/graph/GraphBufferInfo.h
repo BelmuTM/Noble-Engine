@@ -18,4 +18,4 @@ struct GraphBufferInfo {
     }
 };
 
-}
+} // namespace Noble

@@ -171,7 +171,7 @@ private:
     std::optional<Failure> _failure;
 };
 
-}
+} // namespace Noble
 
 // Error handling helper macros
 

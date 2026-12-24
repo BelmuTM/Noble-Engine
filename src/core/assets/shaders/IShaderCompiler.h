@@ -13,4 +13,4 @@ public:
     [[nodiscard]] virtual Expected<ShaderBinary> compile(const std::string& path) const = 0;
 };
 
-}
+} // namespace Noble
