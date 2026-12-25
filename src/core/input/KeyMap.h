@@ -1,7 +1,10 @@
 #pragma once
 
+#include "Key.h"
+
 #include <cstdint>
-#include <unordered_map>
+#include <array>
+#include <utility>
 
 namespace Noble {
 
@@ -17,7 +20,9 @@ enum class InputAction : std::uint8_t {
     RollClockwise,
     RollAntiClockwise,
     IncreaseSpeed,
-    ToggleDebugView
+    ToggleDebugView,
+
+    Count
 };
 
 class KeyMap {
@@ -25,15 +30,16 @@ public:
     KeyMap()  = default;
     ~KeyMap() = default;
 
-    void bind(const int key, const InputAction action) noexcept { _keyBindings[key] = action; }
+    void bind(const Key key, const InputAction action) noexcept {
+        _keyBindings[std::to_underlying(key)] = action;
+    }
 
-    InputAction getAction(const int key) const {
-        const auto boundAction = _keyBindings.find(key);
-        return boundAction != _keyBindings.end() ? boundAction->second : InputAction::None;
+    [[nodiscard]] InputAction getAction(const Key key) const {
+        return _keyBindings[std::to_underlying(key)];
     }
 
 private:
-    std::unordered_map<int, InputAction> _keyBindings{};
+    std::array<InputAction, std::to_underlying(Key::Count)> _keyBindings{};
 };
 
 } // namespace Noble

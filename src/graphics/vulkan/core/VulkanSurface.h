@@ -1,9 +1,10 @@
 #pragma once
 
-#include "core/debug/ErrorHandling.h"
-#include "core/platform/Window.h"
+#include "debug/ErrorHandling.h"
 
 #include "graphics/vulkan/common/VulkanHeader.h"
+
+#include "graphics/vulkan/platform/IVulkanSurfaceProvider.h"
 
 namespace Noble {
 
@@ -18,7 +19,9 @@ public:
     VulkanSurface(VulkanSurface&&)            = delete;
     VulkanSurface& operator=(VulkanSurface&&) = delete;
 
-    [[nodiscard]] Expected<void> create(const vk::Instance& instance, const Window& window) noexcept;
+    [[nodiscard]] Expected<void> create(
+        const vk::Instance& instance, const IVulkanSurfaceProvider& surfaceProvider
+    ) noexcept;
 
     void destroy() noexcept;
 
@@ -27,7 +30,7 @@ public:
 private:
     Expected<void> createSurface();
 
-    const Window* _window = nullptr;
+    const IVulkanSurfaceProvider* _surfaceProvider = nullptr;
 
     vk::Instance   _instance{};
     vk::SurfaceKHR _surface{};

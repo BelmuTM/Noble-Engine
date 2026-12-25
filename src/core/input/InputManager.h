@@ -1,11 +1,11 @@
 #pragma once
 
 #include "KeyMap.h"
+#include "MouseButton.h"
 
-#include <GLFW/glfw3.h>
 #include <glm/vec2.hpp>
 
-#include <unordered_set>
+#include <bitset>
 #include <vector>
 
 namespace Noble {
@@ -17,52 +17,55 @@ public:
     InputManager()  = default;
     ~InputManager() = default;
 
-    void init(GLFWwindow* window) const;
+    void resetState();
 
-    void update();
-
-    void onKeyEvent(int key, int action);
-    void onMouseClick(int button, int action);
-    void onMouseMove(double x, double y);
-    void onMouseScroll(double offsetX, double offsetY);
+    void onKeyEvent(Key key, bool pressed);
+    void onMouseButtonEvent(MouseButton button, bool pressed);
+    void onMouseMoveEvent(double x, double y, double offsetX, double offsetY);
+    void onMouseScrollEvent(double offsetX, double offsetY);
 
     void addListener(IInputListener* listener) { _listeners.push_back(listener); }
+    void removeListener(IInputListener* listener) { std::erase(_listeners, listener); }
 
     [[nodiscard]] const KeyMap& getKeyMap() const noexcept { return _keyMap; }
     void setKeyMap(const KeyMap& keyMap) noexcept { _keyMap = keyMap; }
 
-    [[nodiscard]] std::unordered_set<InputAction> getHeldInputs() const noexcept { return _heldInputs; }
-    [[nodiscard]] std::unordered_set<InputAction> getPressedInputs() const noexcept { return _pressedInputs; }
-    [[nodiscard]] std::unordered_set<InputAction> getReleasedInputs() const noexcept { return _releasedInputs; }
+    [[nodiscard]] bool isHeld(const InputAction action) const {
+        return _heldInputs.test(std::to_underlying(action));
+    }
 
-    [[nodiscard]] bool isHeld(const InputAction action) const { return _heldInputs.contains(action); }
-    [[nodiscard]] bool isPressed(const InputAction action) const { return _pressedInputs.contains(action); }
-    [[nodiscard]] bool isReleased(const InputAction action) const { return _releasedInputs.contains(action); }
+    [[nodiscard]] bool isPressed(const InputAction action) const {
+        return _pressedInputs.test(std::to_underlying(action));
+    }
 
-    [[nodiscard]] bool isMouseLeftButtonPressed() const noexcept { return _mouseLeftButtonPressed; }
-    [[nodiscard]] bool isMouseRightButtonPressed() const noexcept { return _mouseRightButtonPressed; }
+    [[nodiscard]] bool isReleased(const InputAction action) const {
+        return _releasedInputs.test(std::to_underlying(action));
+    }
+
+    [[nodiscard]] bool isMouseButtonHeld(const MouseButton button) const {
+        return _heldMouseButtons[std::to_underlying(button)];
+    }
 
     [[nodiscard]] glm::vec2 getMousePosition() const noexcept { return _mousePosition; }
-    [[nodiscard]] glm::vec2 getLastMousePosition() const noexcept { return _lastMousePosition; }
     [[nodiscard]] glm::vec2 getMouseDelta() const noexcept { return _mouseDelta; }
     [[nodiscard]] glm::vec2 getMouseScrollDelta() const noexcept { return _scrollDelta; }
 
 private:
+    using InputStates = std::bitset<std::to_underlying(InputAction::Count)>;
+
     KeyMap _keyMap{};
 
     std::vector<IInputListener*> _listeners{};
 
-    std::unordered_set<InputAction> _heldInputs{};
-    std::unordered_set<InputAction> _pressedInputs{};
-    std::unordered_set<InputAction> _releasedInputs{};
+    InputStates _heldInputs{};
+    InputStates _pressedInputs{};
+    InputStates _releasedInputs{};
+
+    std::array<bool, std::to_underlying(MouseButton::Count)> _heldMouseButtons{};
 
     glm::vec2 _mousePosition{0.0f};
-    glm::vec2 _lastMousePosition{0.0f};
     glm::vec2 _mouseDelta{0.0f};
     glm::vec2 _scrollDelta{0.0f};
-
-    bool _mouseLeftButtonPressed  = false;
-    bool _mouseRightButtonPressed = false;
 };
 
 // TODO: Queue listener events to support multithreading.
@@ -72,12 +75,14 @@ public:
         _inputManager.addListener(this);
     }
 
-    virtual ~IInputListener() = default;
+    virtual ~IInputListener() {
+        _inputManager.removeListener(this);
+    }
 
-    virtual void onKeyEvent(int key, int action) = 0;
-    virtual void onMouseClick(int button, int action) = 0;
-    virtual void onMouseMove(double x, double y) = 0;
-    virtual void onMouseScroll(double offsetX, double offsetY) = 0;
+    virtual void onKeyEvent(Key /*key*/, bool /*pressed*/) {}
+    virtual void onMouseButtonEvent(MouseButton /*button*/, bool /*pressed*/) {}
+    virtual void onMouseMoveEvent(double /*x*/, double /*y*/, double /*offsetX*/, double /*offsetY*/) {}
+    virtual void onMouseScrollEvent(double /*offsetX*/, double /*offsetY*/) {}
 
 protected:
     InputManager& _inputManager;

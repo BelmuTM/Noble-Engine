@@ -9,16 +9,14 @@
 namespace Noble {
 
 Expected<void> VulkanSwapchainManager::create(
-    Window&              window,
-    const VulkanSurface& surface,
     const VulkanDevice&  device,
     VulkanSwapchain&     swapchain,
+    const vk::SurfaceKHR surface,
     const std::uint32_t  framesInFlight
 ) noexcept {
-    _window         = &window;
-    _surface        = &surface;
     _device         = &device;
     _swapchain      = &swapchain;
+    _surface        = surface;
     _framesInFlight = framesInFlight;
 
     NB_TRY(_syncObjects.create(device.getLogicalDevice(), framesInFlight, swapchain.getImageCount()));
@@ -27,20 +25,20 @@ Expected<void> VulkanSwapchainManager::create(
 }
 
 void VulkanSwapchainManager::destroy() noexcept {
+
     _syncObjects.destroy();
 
-    _window    = nullptr;
-    _surface   = nullptr;
     _device    = nullptr;
     _swapchain = nullptr;
 }
 
-Expected<void> VulkanSwapchainManager::recreateSwapchain() {
+Expected<void> VulkanSwapchainManager::recreateSwapchain(const vk::Extent2D extent) {
+
     if (!_swapchain) {
         return VK_FAIL("Failed to recreate swapchain: swapchain is null.");
     }
 
-    NB_TRY(_swapchain->recreate(_surface->handle()));
+    NB_TRY(_swapchain->recreate(_surface, extent));
 
     _syncObjects.backup();
 
@@ -53,7 +51,9 @@ Expected<void> VulkanSwapchainManager::recreateSwapchain() {
 }
 
 Expected<VulkanSwapchain::SwapchainOp<uint32_t>> VulkanSwapchainManager::acquireNextImage(
-    const std::uint32_t frameIndex) {
+    const std::uint32_t frameIndex
+) {
+
     if (!_device) {
         return VK_FAIL("Failed to acquire swapchain image: device is null.");
     }
@@ -90,13 +90,15 @@ Expected<VulkanSwapchain::SwapchainOp<uint32_t>> VulkanSwapchainManager::acquire
     const uint32_t imageIndex = imageAcquire.value;
 
     switch (imageAcquire.result) {
+
         case vk::Result::eErrorOutOfDateKHR:
-            _window->setFramebufferResized(true);
             return Expected<VulkanSwapchain::SwapchainOp<uint32_t>>({VulkanSwapchain::Status::OutOfDate, std::nullopt});
 
         case vk::Result::eSuboptimalKHR:
-            _window->setFramebufferResized(true);
-            return Expected<VulkanSwapchain::SwapchainOp<uint32_t>>({VulkanSwapchain::Status::Suboptimal, std::nullopt});
+            return Expected<VulkanSwapchain::SwapchainOp<uint32_t>>({
+                .status = VulkanSwapchain::Status::Suboptimal,
+                .value  = std::nullopt
+            });
 
         case vk::Result::eSuccess:
             break;
@@ -109,7 +111,10 @@ Expected<VulkanSwapchain::SwapchainOp<uint32_t>> VulkanSwapchainManager::acquire
 
     NB_TRY(waitForImageFence(frameIndex, imageIndex));
 
-    return Expected<VulkanSwapchain::SwapchainOp<uint32_t>>({VulkanSwapchain::Status::Success, imageIndex});
+    return Expected<VulkanSwapchain::SwapchainOp<uint32_t>>({
+        .status = VulkanSwapchain::Status::Success,
+        .value  = imageIndex
+    });
 }
 
 Expected<VulkanSwapchain::SwapchainOpVoid> VulkanSwapchainManager::submitCommandBuffer(
@@ -117,6 +122,7 @@ Expected<VulkanSwapchain::SwapchainOpVoid> VulkanSwapchainManager::submitCommand
     const std::uint32_t     frameIndex,
     const std::uint32_t     imageIndex
 ) const {
+
     if (!_device) {
         return VK_FAIL("Failed to submit command buffer: device is null.");
     }
@@ -153,8 +159,8 @@ Expected<VulkanSwapchain::SwapchainOpVoid> VulkanSwapchainManager::submitCommand
     const auto queuePresent = VK_RESULT(_device->getPresentQueue().presentKHR(presentInfo), &presentFailure);
 
     switch (queuePresent) {
+
         case vk::Result::eErrorOutOfDateKHR: {
-            _window->setFramebufferResized(true);
             return Expected<VulkanSwapchain::SwapchainOpVoid>({VulkanSwapchain::Status::OutOfDate});
         }
 
@@ -174,6 +180,7 @@ Expected<VulkanSwapchain::SwapchainOpVoid> VulkanSwapchainManager::submitCommand
 Expected<void> VulkanSwapchainManager::waitForImageFence(
     const std::uint32_t frameIndex, const std::uint32_t imageIndex
 ) {
+
     if (!_device) {
         return VK_FAIL("Failed to wait for image fence: device is null.");
     }

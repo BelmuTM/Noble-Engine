@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/debug/ErrorHandling.h"
+#include "debug/ErrorHandling.h"
 
 #include "core/assets/models/Material.h"
 
@@ -18,7 +18,7 @@ struct alignas(16) VulkanMaterialDataGPU {
 
 class VulkanMaterial {
 public:
-    using Textures = std::array<VulkanImage*, static_cast<std::size_t>(TextureType::Count)>;
+    using Textures = std::array<VulkanImage*, std::to_underlying(TextureType::Count)>;
 
     VulkanMaterial()  = default;
     ~VulkanMaterial() = default;
@@ -30,11 +30,11 @@ public:
     [[nodiscard]] const Textures& getTextures() const noexcept { return _textures; }
 
     [[nodiscard]] VulkanImage* getTexture(const TextureType type) const {
-        return _textures[static_cast<std::size_t>(type)];
+        return _textures[std::to_underlying(type)];
     }
 
     void setTexture(const TextureType type, VulkanImage* image) {
-        _textures[static_cast<std::size_t>(type)] = image;
+        _textures[std::to_underlying(type)] = image;
     }
 
 private:

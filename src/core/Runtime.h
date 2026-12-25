@@ -2,8 +2,8 @@
 
 #include "core/engine/Engine.h"
 
+#include "core/platform/IPlatform.h"
 #include "core/platform/Window.h"
-#include "core/platform/WindowContext.h"
 
 #include "core/input/InputManager.h"
 
@@ -15,9 +15,12 @@
 
 #include "core/render/frame/FramePacket.h"
 
-#include "graphics/vulkan/VulkanRenderer.h"
+#include "graphics/vulkan/platform/IVulkanSurfaceProvider.h"
+
+#include "graphics/IRenderer.h"
 
 #include <atomic>
+#include <memory>
 
 namespace Noble {
 
@@ -29,7 +32,7 @@ public:
 
     [[nodiscard]] Expected<void> init();
 
-    void shutdown();
+    void shutdown() const;
 
     void run();
 
@@ -38,14 +41,24 @@ private:
 
     std::atomic<bool>& _running;
 
-    DebugState _debugState{};
+    std::unique_ptr<IPlatform> _platform{};
+    Window*                    _window{};
 
-    Window        _window;
-    InputManager  _inputManager{};
-    WindowContext _windowContext{};
+    InputManager _inputManager{};
 
     Camera                           _camera{};
     std::unique_ptr<ICameraBehavior> _cameraBehavior{};
+
+    std::unique_ptr<IVulkanSurfaceProvider> _surfaceProvider{};
+
+    std::unique_ptr<IRenderer> _renderer{};
+
+    AssetManager  _assetManager{};
+    ObjectManager _objectManager{_assetManager};
+
+    DebugState _debugState{};
+
+    std::thread _renderThread;
 
     std::array<FramePacket, Engine::FRAMES_IN_FLIGHT> _framePackets{};
 
@@ -53,13 +66,6 @@ private:
     std::atomic<std::uint32_t> _consumedFrame{0};
 
     std::atomic<std::uint32_t> _framerate;
-
-    VulkanRenderer _renderer{};
-
-    AssetManager  _assetManager{};
-    ObjectManager _objectManager{_assetManager};
-
-    std::thread _renderThread;
 };
 
 } // namespace Noble

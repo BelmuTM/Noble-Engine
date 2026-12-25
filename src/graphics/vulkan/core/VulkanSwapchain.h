@@ -1,7 +1,6 @@
 #pragma once
 
-#include "core/debug/ErrorHandling.h"
-#include "core/platform/Window.h"
+#include "debug/ErrorHandling.h"
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
@@ -41,12 +40,12 @@ public:
     VulkanSwapchain& operator=(VulkanSwapchain&&) = delete;
 
     [[nodiscard]] Expected<void> create(
-        const Window& window, const VulkanDevice& device, vk::SurfaceKHR surface
+        const VulkanDevice& device, vk::SurfaceKHR surface, vk::Extent2D extent
     ) noexcept;
 
     void destroy() noexcept;
 
-    [[nodiscard]] Expected<void> recreate(vk::SurfaceKHR surface);
+    [[nodiscard]] Expected<void> recreate(vk::SurfaceKHR surface, vk::Extent2D extent);
 
     void createImages();
 
@@ -58,10 +57,6 @@ public:
 
     [[nodiscard]] vk::Format getFormat() const noexcept { return _format; }
     [[nodiscard]] vk::Extent2D getExtent() const noexcept { return _extent; }
-
-    [[nodiscard]] float getAspectRatio() const noexcept {
-        return static_cast<float>(_extent.width) / static_cast<float>(_extent.height);
-    }
 
 private:
     struct SwapchainSupportInfo {
@@ -85,7 +80,6 @@ private:
 
     [[nodiscard]] vk::Extent2D chooseExtent(const vk::SurfaceCapabilitiesKHR& capabilities) const;
 
-    const Window*       _window = nullptr;
     const VulkanDevice* _device = nullptr;
 
     vk::SwapchainKHR           _swapchain{};

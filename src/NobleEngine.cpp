@@ -1,9 +1,9 @@
 #include "core/Runtime.h"
-#include "core/debug/Logger.h"
+#include "debug/Logger.h"
 #include "core/engine/Engine.h"
 #include "core/multithreading/ThreadRegistry.h"
 
-#include "core/platform/Platform.h"
+#include "core/platform/IPlatform.h"
 #include "core/platform/SignalHandlers.h"
 
 int main() {
@@ -12,8 +12,6 @@ int main() {
     Noble::ThreadScope mainScope("MainThread");
 
     Noble::Logger::Manager loggerManager;
-
-    Noble::Engine::fatalOnFail(Noble::Platform::init());
 
     const Noble::Scene sponza = Noble::Scene()
         .addObject("lucy.obj", {-1.0f, 1.0f, 1.47f}, {0.0f, 0.0f, -30.0f}, glm::vec3{0.0025f})
@@ -66,15 +64,13 @@ int main() {
         );
     }
 
-    Noble::Runtime runtime(sponzaIntel, Noble::Engine::running);
+    Noble::Runtime runtime(sponza, Noble::Engine::running);
 
     Noble::Engine::fatalOnFail(runtime.init());
 
     runtime.run();
 
     runtime.shutdown();
-
-    Noble::Platform::shutdown();
 
     return Noble::Engine::exitCode;
 }

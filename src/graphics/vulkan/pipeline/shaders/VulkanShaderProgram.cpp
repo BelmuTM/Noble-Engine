@@ -1,6 +1,6 @@
 #include "VulkanShaderProgram.h"
 
-#include "core/debug/ScopeGuard.h"
+#include "debug/ScopeGuard.h"
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 #include "graphics/vulkan/common/VulkanTranslate.h"

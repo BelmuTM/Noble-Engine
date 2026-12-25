@@ -15,7 +15,7 @@ struct alignas(16) FrameUniforms {
 
     int debugMode = 0;
 
-    void update(const std::uint32_t width, const std::uint32_t height, const DebugState& debugState) {
+    void update(const Extent2D framebufferExtent, const DebugState& debugState) {
 
         static auto startTime   = std::chrono::high_resolution_clock::now();
         const  auto currentTime = std::chrono::high_resolution_clock::now();
@@ -24,10 +24,7 @@ struct alignas(16) FrameUniforms {
 
         ++frameCounter;
 
-        extent = Extent2D(
-            static_cast<std::uint32_t>(std::round(width)),
-            static_cast<std::uint32_t>(std::round(height))
-        );
+        extent = framebufferExtent;
 
         debugMode = debugState.debugMode;
     }

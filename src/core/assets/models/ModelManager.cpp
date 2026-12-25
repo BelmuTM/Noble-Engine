@@ -1,13 +1,15 @@
 #include "ModelManager.h"
 
 #include "common/Utility.h"
-
-#include "core/debug/Logger.h"
-#include "core/assets/AssetPaths.h"
+#include "debug/Logger.h"
 
 #include <glm/gtc/type_ptr.hpp>
 
 namespace Noble {
+
+namespace {
+    constexpr Logger::Channel logger{"ModelManager"};
+}
 
 ModelManager::ResourceHandlePointer ModelManager::load(const std::string& path) {
 
@@ -15,7 +17,7 @@ ModelManager::ResourceHandlePointer ModelManager::load(const std::string& path) 
 
         if (path.empty()) return Expected(ResourcePointer{});
 
-        Logger::info("Loading model \"{}\"", path);
+        logger.info("Loading model \"{}\"", path);
 
         // Load model
         auto model = std::make_unique<Model>();
@@ -24,18 +26,17 @@ ModelManager::ResourceHandlePointer ModelManager::load(const std::string& path) 
         model->retrieveName(path);
 
         const std::string& extension = Utility::getFileExtension(path);
-        const std::string  fullPath  = AssetPaths::MODELS + path;
 
         if (extension == ".obj") {
 
-            NB_TRY(load_OBJ(*model, fullPath));
+            NB_TRY(load_OBJ(*model, path));
 
         } else if (extension == ".gltf" || extension == ".glb") {
 
-            NB_TRY(load_glTF(*model, fullPath, extension));
+            NB_TRY(load_glTF(*model, path, extension));
 
         } else {
-            return NB_FAIL("ModelManager", "Unsupported model format: \"{}\".", fullPath);
+            return NB_FAIL("ModelManager", "Unsupported model format: \"{}\".", path);
         }
 
         // Add each mesh's textures to the model's texture paths (albedo, normal map, metallic)
@@ -84,11 +85,11 @@ void ModelManager::loadMaterial_OBJ(Mesh& mesh, const std::string& modelName, co
     meshMaterial.specular = glm::make_vec3(material.specular);
     meshMaterial.emission = glm::make_vec3(material.emission);
 
-    meshMaterial.albedoPath    = TextureHelper::sanitizeTexturePath(material.diffuse_texname, modelName);
-    meshMaterial.normalPath    = TextureHelper::sanitizeTexturePath(material.normal_texname, modelName);
-    meshMaterial.specularPath  = TextureHelper::sanitizeTexturePath(material.specular_texname, modelName);
-    meshMaterial.roughnessPath = TextureHelper::sanitizeTexturePath(material.roughness_texname, modelName);
-    meshMaterial.metallicPath  = TextureHelper::sanitizeTexturePath(material.metallic_texname, modelName);
+    meshMaterial.albedoPath    = TextureHelper::resolveTexturePath(material.diffuse_texname, modelName);
+    meshMaterial.normalPath    = TextureHelper::resolveTexturePath(material.normal_texname, modelName);
+    meshMaterial.specularPath  = TextureHelper::resolveTexturePath(material.specular_texname, modelName);
+    meshMaterial.roughnessPath = TextureHelper::resolveTexturePath(material.roughness_texname, modelName);
+    meshMaterial.metallicPath  = TextureHelper::resolveTexturePath(material.metallic_texname, modelName);
 
     meshMaterial.ior       = material.ior;
     meshMaterial.metallic  = material.metallic;
@@ -199,7 +200,7 @@ Expected<void> ModelManager::load_OBJ(Model& model, const std::string& path) {
     std::string errorMessage;
 
     if (!tinyobj::LoadObj(
-        &attributes, &shapes, &materials, &errorMessage, path.c_str(), AssetPaths::MODELS
+        &attributes, &shapes, &materials, &errorMessage, path.c_str(), std::filesystem::path(path).parent_path().c_str()
     )) {
         return NB_FAIL("ModelManager", errorMessage);
     }
@@ -251,21 +252,21 @@ void ModelManager::loadMaterial_glTF(
         const tinygltf::Texture& texture = textures[material.pbrMetallicRoughness.baseColorTexture.index];
         const tinygltf::Image&   image   = images[texture.source];
 
-        meshMaterial.albedoPath = TextureHelper::sanitizeTexturePath(image.uri, modelName);
+        meshMaterial.albedoPath = TextureHelper::resolveTexturePath(image.uri, modelName);
     }
 
     if (material.normalTexture.index >= 0) {
         const tinygltf::Texture& texture = textures[material.normalTexture.index];
         const tinygltf::Image&   image   = images[texture.source];
 
-        meshMaterial.normalPath = TextureHelper::sanitizeTexturePath(image.uri, modelName);
+        meshMaterial.normalPath = TextureHelper::resolveTexturePath(image.uri, modelName);
     }
 
     if (material.pbrMetallicRoughness.metallicRoughnessTexture.index >= 0) {
         const tinygltf::Texture& texture = textures[material.pbrMetallicRoughness.metallicRoughnessTexture.index];
         const tinygltf::Image&   image   = images[texture.source];
 
-        meshMaterial.specularPath = TextureHelper::sanitizeTexturePath(image.uri, modelName);
+        meshMaterial.specularPath = TextureHelper::resolveTexturePath(image.uri, modelName);
     }
 
     meshMaterial.metallic  = material.pbrMetallicRoughness.metallicFactor;
@@ -276,17 +277,17 @@ void ModelManager::loadMaterial_glTF(
 
 // ------ Model ------
 
-    namespace {
+namespace {
 
-        struct AttributeData {
-            const tinygltf::Accessor* accessor;
-            const unsigned char*      base;
-            std::size_t               stride = 0;
+    struct AttributeData {
+        const tinygltf::Accessor* accessor;
+        const unsigned char*      base;
+        std::size_t               stride = 0;
 
-            [[nodiscard]] const unsigned char* getData(const std::size_t index) const { return base + index * stride; }
-        };
+        [[nodiscard]] const unsigned char* getData(const std::size_t index) const { return base + index * stride; }
+    };
 
-    } // namespace
+} // namespace
 
 static AttributeData getAttributeData(const tinygltf::Model& glTFModel, const int accessorIndex) {
 
@@ -528,7 +529,7 @@ Expected<void> ModelManager::load_glTF(Model& model, const std::string& path, co
     }
 
     if (!warningMessage.empty()) {
-        Logger::warning(warningMessage);
+        logger.warning(warningMessage);
     }
 
     if (!modelLoaded) {

@@ -16,6 +16,7 @@ Expected<void> VulkanCommandManager::create(
 }
 
 void VulkanCommandManager::destroy() noexcept {
+
     if (!_device) return;
 
     if (_commandPool) {
@@ -43,6 +44,7 @@ Expected<void> VulkanCommandManager::createCommandPool() {
 Expected<void> VulkanCommandManager::createCommandBuffers(
     std::vector<vk::CommandBuffer>& commandBuffers, const std::uint32_t commandBufferCount
 ) const {
+
     vk::CommandBufferAllocateInfo allocateInfo{};
     allocateInfo
         .setCommandPool(_commandPool)
@@ -57,6 +59,7 @@ Expected<void> VulkanCommandManager::createCommandBuffers(
 }
 
 Expected<void> VulkanCommandManager::createCommandBuffer(vk::CommandBuffer& commandBuffer) const {
+
     std::vector<vk::CommandBuffer> commandBuffers;
 
     NB_TRY(createCommandBuffers(commandBuffers, 1));
@@ -66,6 +69,7 @@ Expected<void> VulkanCommandManager::createCommandBuffer(vk::CommandBuffer& comm
 }
 
 Expected<void> VulkanCommandManager::beginSingleTimeCommands(vk::CommandBuffer& commandBuffer) const {
+
     NB_TRY(createCommandBuffer(commandBuffer));
 
     constexpr vk::CommandBufferBeginInfo beginInfo{vk::CommandBufferUsageFlagBits::eOneTimeSubmit};
@@ -75,6 +79,7 @@ Expected<void> VulkanCommandManager::beginSingleTimeCommands(vk::CommandBuffer& 
 }
 
 Expected<void> VulkanCommandManager::endSingleTimeCommands(vk::CommandBuffer& commandBuffer) const {
+
     VK_TRY(commandBuffer.end());
 
     vk::SubmitInfo submitInfo{};
@@ -95,6 +100,7 @@ Expected<void> VulkanCommandManager::record(
     const vk::CommandBuffer                                 commandBuffer,
     const std::function<Expected<void>(vk::CommandBuffer)>& func
 ) {
+
     VK_TRY(commandBuffer.reset());
     VK_TRY(commandBuffer.begin(vk::CommandBufferBeginInfo{}));
 

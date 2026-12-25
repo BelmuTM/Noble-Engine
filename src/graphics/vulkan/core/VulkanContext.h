@@ -1,9 +1,10 @@
 #pragma once
 
-#include "core/debug/ErrorHandling.h"
-#include "core/platform/Window.h"
+#include "debug/ErrorHandling.h"
 
 #include "graphics/vulkan/common/VulkanEntityOwner.h"
+
+#include "graphics/vulkan/platform/IVulkanSurfaceProvider.h"
 
 #include "graphics/vulkan/core/VulkanCapabilities.h"
 #include "graphics/vulkan/core/VulkanInstance.h"
@@ -24,7 +25,7 @@ public:
     VulkanContext(VulkanContext&&)            = delete;
     VulkanContext& operator=(VulkanContext&&) = delete;
 
-    Expected<void> create(const Window& window);
+    Expected<void> create(const IVulkanSurfaceProvider& surfaceProvider, vk::Extent2D extent);
 
     void destroy();
 

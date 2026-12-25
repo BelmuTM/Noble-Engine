@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 project(NobleEngine LANGUAGES CXX C)
 
 # ---- C++ standard ----------------------------------------------------------------------------------------------------
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -81,12 +81,20 @@ if (_ipo_supported)
 endif()
 
 ##########################################################
-#                         VULKAN                         #
+#             THIRD-PARTY UTILITY LIBRARIES              #
 ##########################################################
 
-include("cmake/vulkan.cmake")
+include("cmake/thirdparty.cmake")
 
-setup_vulkan(NobleEngine)
+setup_thirdparty(NobleEngine)
+
+##########################################################
+#                          SDL                           #
+##########################################################
+
+include("cmake/sdl.cmake")
+
+setup_sdl(NobleEngine)
 
 ##########################################################
 #                         SLANG                          #
@@ -97,9 +105,9 @@ include("cmake/slang.cmake")
 setup_slang(NobleEngine)
 
 ##########################################################
-#             THIRD-PARTY UTILITY LIBRARIES              #
+#                         VULKAN                         #
 ##########################################################
 
-include("cmake/thirdparty.cmake")
+include("cmake/vulkan.cmake")
 
-setup_thirdparty(NobleEngine)
+setup_vulkan(NobleEngine)

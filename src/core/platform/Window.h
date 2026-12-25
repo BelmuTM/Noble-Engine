@@ -1,7 +1,9 @@
 #pragma once
 
-#define GLFW_INCLUDE_VULKAN
-#include <GLFW/glfw3.h>
+#include "debug/ErrorHandling.h"
+
+#include "core/render/types/Extent.h"
+#include "core/assets/images/Image.h"
 
 #include <string>
 
@@ -9,40 +11,43 @@ namespace Noble {
 
 class Window {
 public:
-    Window(int width, int height, const std::string& title);
-    ~Window();
+    virtual ~Window() = default;
 
-    void close() const;
+    virtual void close() = 0;
 
-    void pollEvents() const;
+    [[nodiscard]] virtual Expected<void> show() const = 0;
+    [[nodiscard]] virtual Expected<void> hide() const = 0;
 
-    void show() const;
-    void hide() const;
+    [[nodiscard]] Extent2D getExtent() const noexcept { return _extent; }
+    [[nodiscard]] Extent2D getFramebufferExtent() const noexcept { return _framebufferExtent; }
 
-    [[nodiscard]] GLFWwindow* handle() const noexcept { return _window; }
+    [[nodiscard]] const std::string& getTitle() const noexcept { return _title; }
 
-    [[nodiscard]] int getWidth () const noexcept { return _width ; }
-    [[nodiscard]] int getHeight() const noexcept { return _height; }
+    [[nodiscard]] bool shouldClose() const noexcept { return _shouldClose; }
 
-    [[nodiscard]] bool shouldClose() const;
+    [[nodiscard]] virtual Expected<void> resize(int width, int height) = 0;
 
-    void getFramebufferSize(int& width, int& height) const;
+    [[nodiscard]] Expected<void> resize(const Extent2D extent) {
+        return resize(static_cast<int>(extent.width), static_cast<int>(extent.height));
+    }
 
-    [[nodiscard]] bool isFramebufferResized() const noexcept { return _framebufferResized; }
+    [[nodiscard]] virtual Expected<void> setTitle(std::string title) = 0;
 
-    void setContext(void* windowContext) const;
+    [[nodiscard]] virtual Expected<void> setIcon(const Image& image) = 0;
 
-    void setFramebufferResized(const bool resized) noexcept { _framebufferResized = resized; }
+    [[nodiscard]] virtual Expected<void> setCursorCaptured(bool captured) = 0;
 
-    void setTitle(const std::string& title) const;
+protected:
+    void setShouldClose(const bool shouldClose) noexcept {
+        _shouldClose = shouldClose;
+    }
 
-private:
-    GLFWwindow* _window = nullptr;
+    Extent2D _extent{};
+    Extent2D _framebufferExtent{};
 
-    int _width  = 0;
-    int _height = 0;
+    std::string _title = "Undefined_Window";
 
-    bool _framebufferResized = false;
+    bool _shouldClose = false;
 };
 
 } // namespace Noble

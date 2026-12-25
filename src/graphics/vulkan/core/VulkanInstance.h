@@ -3,6 +3,7 @@
 #include "graphics/vulkan/common/VulkanHeader.h"
 
 #include "graphics/vulkan/core/VulkanCapabilities.h"
+#include "graphics/vulkan/platform/IVulkanSurfaceProvider.h"
 
 #include <vector>
 
@@ -11,7 +12,9 @@ namespace Noble {
 class VulkanInstance {
 public:
     const std::vector<const char*> INSTANCE_EXTENSIONS = {
-
+#ifdef VULKAN_VALIDATION_LAYERS_ENABLED
+        VK_EXT_DEBUG_UTILS_EXTENSION_NAME,
+#endif
     };
 
     VulkanInstance()  = default;
@@ -23,7 +26,9 @@ public:
     VulkanInstance(VulkanInstance&&)            = delete;
     VulkanInstance& operator=(VulkanInstance&&) = delete;
 
-    [[nodiscard]] Expected<void> create(const VulkanCapabilities& capabilities) noexcept;
+    [[nodiscard]] Expected<void> create(
+        const VulkanCapabilities& capabilities, const IVulkanSurfaceProvider& surfaceProvider
+    ) noexcept;
 
     void destroy() noexcept;
 
@@ -47,7 +52,8 @@ private:
 
 #endif
 
-    const VulkanCapabilities* _capabilities = nullptr;
+    const VulkanCapabilities*     _capabilities    = nullptr;
+    const IVulkanSurfaceProvider* _surfaceProvider = nullptr;
 
     vk::Instance               _instance{};
     vk::DebugUtilsMessengerEXT _debugMessenger{};

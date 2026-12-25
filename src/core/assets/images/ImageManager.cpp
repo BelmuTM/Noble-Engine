@@ -1,11 +1,14 @@
 #include "ImageManager.h"
 
-#include "core/debug/Logger.h"
-#include "core/assets/AssetPaths.h"
+#include "debug/Logger.h"
 
 #include "libraries/stbUsage.h"
 
 namespace Noble {
+
+namespace {
+    constexpr Logger::Channel logger{"ImageManager"};
+}
 
 // TODO: Implement asset tracking (metadata: timestamp, path, etc...)
 
@@ -13,16 +16,14 @@ ImageManager::ResourceHandlePointer ImageManager::load(const std::string& path, 
 
     return loadAsync(path, [path, hasMipmaps]() -> Expected<ResourcePointer> {
 
-        Logger::info("Loading texture \"{}\"", path);
-
-        const std::string fullPath = AssetPaths::TEXTURES + path;
+        logger.info("Loading image \"{}\"", path);
 
         // Load image bytes
         int width, height, channels;
-        stbi_uc* pixels = stbi_load(fullPath.c_str(), &width, &height, &channels, STBI_rgb_alpha);
+        stbi_uc* pixels = stbi_load(path.c_str(), &width, &height, &channels, STBI_rgb_alpha);
 
         if (!pixels) {
-            return NB_FAIL("ImageManager", "Failed to load texture \"{}\": {}", fullPath, stbi_failure_reason());
+            return NB_FAIL("ImageManager", "Failed to load image \"{}\": {}", path, stbi_failure_reason());
         }
 
         const std::size_t byteSize = width * height * STBI_rgb_alpha;
@@ -37,7 +38,6 @@ ImageManager::ResourceHandlePointer ImageManager::load(const std::string& path, 
         image->byteSize   = byteSize;
         image->hasMipmaps = hasMipmaps;
 
-
         return Expected(std::move(image));
     });
 }
@@ -47,7 +47,7 @@ Expected<const Image*> ImageManager::loadBlocking(const std::string& path, const
     const ResourceHandlePointer handle = load(path, hasMipmaps);
 
     if (!handle) {
-        return NB_FAIL("ImageManager", "Failed to initiate load for texture \"{}\".", path);
+        return NB_FAIL("ImageManager", "Failed to initiate load for image \"{}\".", path);
     }
 
     // WARNING: Spin-wait, only acceptable at startup, do not use in engine loop

@@ -1,6 +1,6 @@
 #include "VulkanUploader.h"
 
-#include "core/debug/ScopeGuard.h"
+#include "debug/ScopeGuard.h"
 
 namespace Noble {
 

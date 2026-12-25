@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/debug/ErrorHandling.h"
+#include "debug/ErrorHandling.h"
 
 #include <glm/vec3.hpp>
 #include <vulkan/vulkan.hpp>

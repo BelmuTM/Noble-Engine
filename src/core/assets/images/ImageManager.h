@@ -2,7 +2,7 @@
 
 #include "Image.h"
 
-#include "core/debug/ErrorHandling.h"
+#include "debug/ErrorHandling.h"
 #include "core/assets/AsyncResourceManager.h"
 
 #include <string>

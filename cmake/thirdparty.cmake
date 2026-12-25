@@ -3,10 +3,6 @@
 
     Ordered alphabetically
 
-    glfw
-        * Upstream: https://github.com/glfw/glfw
-        * License: Zlib
-
     glm
         * Upstream: https://github.com/g-truc/glm
         * License: MIT
@@ -45,9 +41,6 @@
 
 function (setup_thirdparty TARGET)
 
-    # glfw
-    add_subdirectory(external/glfw)
-
     # glm
     add_subdirectory(external/glm)
 
@@ -84,7 +77,6 @@ function (setup_thirdparty TARGET)
     target_link_libraries(
         ${TARGET}
         PRIVATE
-        glfw
         glm
         spirv-reflect
     )

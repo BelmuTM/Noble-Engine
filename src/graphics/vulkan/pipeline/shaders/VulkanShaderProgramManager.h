@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/debug/ErrorHandling.h"
+#include "debug/ErrorHandling.h"
 
 #include "core/assets/shaders/slang/SlangCompiler.h"
 

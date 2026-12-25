@@ -12,6 +12,8 @@ public:
 
     virtual void update(float dt) = 0;
 
+    [[nodiscard]] virtual bool requestCursorCapture() const noexcept { return false; }
+
 protected:
     Camera& _camera;
 };

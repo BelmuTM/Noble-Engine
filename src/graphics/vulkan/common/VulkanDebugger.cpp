@@ -1,6 +1,6 @@
 #include "VulkanDebugger.h"
 
-#include "core/debug/Logger.h"
+#include "debug/Logger.h"
 
 #include <string>
 
@@ -12,7 +12,7 @@ namespace Noble::VulkanDebugger {
     }
 
     void logVulkanError(const std::string& message) {
-        Logger::error(message);
+        Logger::error("Vulkan", message);
     }
 
 #ifdef VULKAN_DEBUG_UTILS

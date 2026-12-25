@@ -1,8 +1,12 @@
 #include "Runtime.h"
 
-#include "core/scene/camera/CameraFreeFly.h"
-
 #include "core/multithreading/ThreadRegistry.h"
+
+#include "core/platform/SDL/SDLPlatform.h"
+#include "core/platform/SDL/SDLWindow.h"
+#include "core/platform/SDL/vulkan/SDLVulkanSurfaceProvider.h"
+
+#include "core/scene/camera/CameraFreeFly.h"
 
 #include "graphics/vulkan/VulkanRenderer.h"
 
@@ -12,52 +16,62 @@
 namespace Noble {
 
 Runtime::Runtime(const Scene& scene, std::atomic<bool>& runningFlag)
-    : _running(runningFlag),
-      _window(1280, 720, "Noble Engine"),
-      _renderer(Engine::FRAMES_IN_FLIGHT)
+    : _running(runningFlag)
 {
     _objectManager.addScene(scene);
 }
 
 Expected<void> Runtime::init() {
-    _window.show();
 
-    _inputManager.init(_window.handle());
+    _platform = std::make_unique<SDLPlatform>();
+
+    NB_TRY(_platform->init());
+
+    NB_TRY_ASSIGN(_window, _platform->createWindow({1280, 720, "Noble Engine", GraphicsAPI::Vulkan}));
+
+    const Image* windowIcon;
+    NB_TRY_ASSIGN(windowIcon, _assetManager.getImageManager().loadBlocking(std::string(RESOURCES_DIR) + "icon.png"));
+
+    NB_TRY(_window->setIcon(*windowIcon));
 
     // Keybinds
     KeyMap keyMap{};
-    keyMap.bind(GLFW_KEY_W, InputAction::MoveForward);
-    keyMap.bind(GLFW_KEY_A, InputAction::MoveLeft);
-    keyMap.bind(GLFW_KEY_S, InputAction::MoveBackward);
-    keyMap.bind(GLFW_KEY_D, InputAction::MoveRight);
-    keyMap.bind(GLFW_KEY_SPACE, InputAction::MoveUp);
-    keyMap.bind(GLFW_KEY_LEFT_CONTROL, InputAction::MoveDown);
-    keyMap.bind(GLFW_KEY_E, InputAction::RollClockwise);
-    keyMap.bind(GLFW_KEY_Q, InputAction::RollAntiClockwise);
-    keyMap.bind(GLFW_KEY_LEFT_SHIFT, InputAction::IncreaseSpeed);
-    keyMap.bind(GLFW_KEY_TAB, InputAction::ToggleDebugView);
+    keyMap.bind(Key::W, InputAction::MoveForward);
+    keyMap.bind(Key::A, InputAction::MoveLeft);
+    keyMap.bind(Key::S, InputAction::MoveBackward);
+    keyMap.bind(Key::D, InputAction::MoveRight);
+    keyMap.bind(Key::Space, InputAction::MoveUp);
+    keyMap.bind(Key::LeftControl, InputAction::MoveDown);
+    keyMap.bind(Key::E, InputAction::RollClockwise);
+    keyMap.bind(Key::Q, InputAction::RollAntiClockwise);
+    keyMap.bind(Key::LeftShift, InputAction::IncreaseSpeed);
+    keyMap.bind(Key::Tab, InputAction::ToggleDebugView);
 
     _inputManager.setKeyMap(keyMap);
 
-    _windowContext = WindowContext{&_window, &_inputManager};
-    _window.setContext(&_windowContext);
-
     _objectManager.createObjects();
 
-    _cameraBehavior = std::make_unique<CameraFreeFly>(_camera, _inputManager, _window.handle());
+    _cameraBehavior = std::make_unique<CameraFreeFly>(_camera, _inputManager);
 
-    NB_TRY(_renderer.init(_window, _assetManager, _objectManager));
+    _surfaceProvider = std::make_unique<SDLVulkanSurfaceProvider>(dynamic_cast<SDLWindow&>(*_window));
+
+    _renderer = std::make_unique<VulkanRenderer>(*_surfaceProvider, Engine::FRAMES_IN_FLIGHT);
+
+    NB_TRY(_renderer->init(_window->getFramebufferExtent(), _assetManager, _objectManager));
 
     return {};
 }
 
-void Runtime::shutdown() {
+void Runtime::shutdown() const {
+
     _running.store(false, std::memory_order_relaxed);
 
-    _renderer.shutdown();
+    _renderer->shutdown();
+    _platform->shutdown();
 }
 
 void Runtime::run() {
+
     _renderThread = std::thread(&Runtime::renderLoop, this);
 
     using highResolutionClock = std::chrono::high_resolution_clock;
@@ -66,8 +80,11 @@ void Runtime::run() {
 
     std::uint32_t frameIndex = 0;
 
-    while (_running && !_window.shouldClose()) {
-        _window.pollEvents();
+    while (_running && !_window->shouldClose()) {
+
+        _inputManager.resetState();
+
+        _platform->pollEvents(_inputManager);
 
         while (_producedFrame - _consumedFrame.load(std::memory_order_acquire) >= Engine::FRAMES_IN_FLIGHT) {
             std::this_thread::yield();
@@ -85,23 +102,24 @@ void Runtime::run() {
             Logger::debug("Set debug mode to {}", _debugState.debugMode);
         }
 
-        _inputManager.update();
+        const Extent2D& extent = _window->getFramebufferExtent();
 
-        int windowWidth, windowHeight;
-        _window.getFramebufferSize(windowWidth, windowHeight);
-
-        _window.setTitle(std::format(
+        const auto titleResult = _window->setTitle(std::format(
             "Noble Engine | {} FPS | {} Triangles",
-            _framerate.load(std::memory_order_relaxed), _renderer.primitiveCount
+            _framerate.load(std::memory_order_relaxed), 0
         ));
+        if (titleResult.failed()) Logger::error(titleResult.failure());
 
         _cameraBehavior->update(deltaTime);
 
-        _camera.setAspectRatio(static_cast<float>(windowWidth) / static_cast<float>(windowHeight));
+        const auto cursorResult = _window->setCursorCaptured(_cameraBehavior->requestCursorCapture());
+        if (cursorResult.failed()) Logger::error(cursorResult.failure());
+
+        _camera.setAspectRatio(static_cast<float>(extent.width) / static_cast<float>(extent.height));
 
         auto& [frameUniforms, cameraUniforms] = _framePackets[frameIndex % Engine::FRAMES_IN_FLIGHT];
 
-        frameUniforms.update(windowWidth, windowHeight, _debugState);
+        frameUniforms.update(extent, _debugState);
 
         cameraUniforms.update(_camera);
 
@@ -124,7 +142,7 @@ void Runtime::renderLoop() {
 
     auto lastFpsUpdate = highResolutionClock::now();
 
-    int frameCount = 0;
+    int      frameCount = 0;
     uint32_t frameIndex = 0;
 
     while (_running) {
@@ -136,7 +154,7 @@ void Runtime::renderLoop() {
 
         const auto& framePacket = _framePackets[frameIndex % Engine::FRAMES_IN_FLIGHT];
 
-        auto frameDraw = _renderer.drawFrame(framePacket);
+        auto frameDraw = _renderer->drawFrame(framePacket);
         if (frameDraw.failed()) Logger::error(frameDraw.failure());
 
         _consumedFrame.fetch_add(1, std::memory_order_release);

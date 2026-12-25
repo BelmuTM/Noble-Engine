@@ -1,6 +1,6 @@
 #include "AssetManager.h"
 
-#include "core/debug/Logger.h"
+#include "debug/Logger.h"
 
 namespace Noble {
 
@@ -25,7 +25,7 @@ void AssetManager::loadModelsAsync(ThreadPool& threadPool, const std::vector<std
         while (handle->isPending()) { std::this_thread::yield(); }
 
         if (handle->isFailed())
-            Logger::error(handle->failure.error.message);
+            Logger::error(handle->failure);
         else
             _models.emplace(handle->resource->path, std::move(handle));
     }
@@ -37,6 +37,7 @@ void AssetManager::loadTexturesAsync(ThreadPool& threadPool, const std::vector<s
     futures.reserve(texturePaths.size());
 
     for (const auto& path : texturePaths) {
+
         if (path.empty() || _textures.contains(path)) continue;
 
         futures.push_back(threadPool.enqueue([this, path] {
@@ -45,6 +46,7 @@ void AssetManager::loadTexturesAsync(ThreadPool& threadPool, const std::vector<s
     }
 
     for (auto& future : futures) {
+
         ImageManager::ResourceHandlePointer handle = future.get();
         if (!handle) continue;
 
@@ -52,7 +54,7 @@ void AssetManager::loadTexturesAsync(ThreadPool& threadPool, const std::vector<s
         while (handle->isPending()) { std::this_thread::yield(); }
 
         if (handle->isFailed())
-            Logger::error(handle->failure.error.message);
+            Logger::error(handle->failure);
         else
             _textures.emplace(handle->resource->path, std::move(handle));
     }

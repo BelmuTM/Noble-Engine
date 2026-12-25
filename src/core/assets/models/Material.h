@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/HashUtils.h"
+#include "debug/Logger.h"
 
 #include "core/assets/AssetPaths.h"
 
@@ -64,30 +65,30 @@ struct MaterialHash {
 };
 
 namespace TextureHelper {
-    inline auto sanitizeTexturePath = [](const std::string& texturePath, const std::string& modelName) -> std::string {
+
+    [[nodiscard]] inline std::string resolveTexturePath(const std::string& texturePath, const std::string& modelName) {
+
         if (texturePath.empty()) return "";
 
-        // Fetch texture in textures/texturePath
-        std::filesystem::path initialPath = AssetPaths::TEXTURES;
-        initialPath /= texturePath;
-        // Found texture
-        if (std::filesystem::exists(initialPath)) {
-            return texturePath;
+        const std::filesystem::path root = AssetPaths::TEXTURES;
+
+        // textures/texturePath
+        if (const auto path = root / texturePath; std::filesystem::exists(path)) {
+            return path.string();
         }
 
-        // Fetch texture in textures/modelName/texturePath
-        const std::filesystem::path textureName = std::filesystem::path(texturePath).filename();
+        // textures/modelName/fileName
+        const auto fileName = std::filesystem::path(texturePath).filename();
 
-        std::filesystem::path candidatePath = AssetPaths::TEXTURES;
-        candidatePath /= modelName;
-        candidatePath /= textureName;
-        // Found texture
-        if (std::filesystem::exists(candidatePath)) {
-            return modelName + '/' + textureName.string();
+        if (const auto path = root / modelName / fileName; std::filesystem::exists(path)) {
+            return path.string();
         }
+
+        Logger::warning("Texture \"{}\" not found for model \"{}\"", texturePath, modelName);
 
         return "";
-    };
+    }
+
 }
 
 } // namespace Noble

@@ -1,7 +1,5 @@
 #include "VulkanDevice.h"
 
-#include "core/debug/Logger.h"
-
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
 #include <algorithm>
@@ -97,6 +95,7 @@ Expected<void> VulkanDevice::pickPhysicalDevice() {
     std::vector<vk::PhysicalDevice> integratedCandidates;
 
     for (const auto& device : availableDevices.value()) {
+
         vk::Bool32 profileSupported = vk::False;
 
         VK_TRY(vpGetPhysicalDeviceProfileSupport(
@@ -111,6 +110,7 @@ Expected<void> VulkanDevice::pickPhysicalDevice() {
 
         if (deviceProperties.properties.deviceType == vk::PhysicalDeviceType::eDiscreteGpu) {
             discreteCandidates.push_back(device);
+
         } else if (deviceProperties.properties.deviceType == vk::PhysicalDeviceType::eIntegratedGpu) {
             integratedCandidates.push_back(device);
         }
@@ -118,13 +118,13 @@ Expected<void> VulkanDevice::pickPhysicalDevice() {
 
     if (!discreteCandidates.empty()) {
         _physicalDevice = discreteCandidates.front();
+
     } else if (!integratedCandidates.empty()) {
         _physicalDevice = integratedCandidates.front();
+
     } else {
         return VK_FAIL("Failed to find suitable graphics devices.");
     }
-
-    Logger::info("Using graphics device \"{}\"", _physicalDevice.getProperties().deviceName.data());
 
     return {};
 }

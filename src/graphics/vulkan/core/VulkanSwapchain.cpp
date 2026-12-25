@@ -1,6 +1,6 @@
 #include "VulkanSwapchain.h"
 
-#include "core/debug/Logger.h"
+#include "debug/Logger.h"
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
@@ -9,11 +9,15 @@
 
 namespace Noble {
 
+namespace {
+    constexpr Logger::Channel logger{"VulkanSwapchain"};
+}
+
 Expected<void> VulkanSwapchain::create(
-    const Window& window, const VulkanDevice& device, const vk::SurfaceKHR surface
+    const VulkanDevice& device, const vk::SurfaceKHR surface, const vk::Extent2D extent
 ) noexcept {
-    _window = &window;
     _device = &device;
+    _extent = extent;
 
     NB_TRY(createSwapchain(surface));
     NB_TRY(createImageViews());
@@ -24,6 +28,7 @@ Expected<void> VulkanSwapchain::create(
 }
 
 void VulkanSwapchain::destroy() noexcept {
+
     if (!_device) return;
 
     _imageHandles.clear();
@@ -41,9 +46,12 @@ void VulkanSwapchain::destroy() noexcept {
         _device->getLogicalDevice().destroySwapchainKHR(_swapchain);
         _swapchain = VK_NULL_HANDLE;
     }
+
+    _extent = vk::Extent2D{};
 }
 
-Expected<void> VulkanSwapchain::recreate(const vk::SurfaceKHR surface) {
+Expected<void> VulkanSwapchain::recreate(const vk::SurfaceKHR surface, const vk::Extent2D extent) {
+
     if (!_device) {
         return VK_FAIL("Failed to recreate swapchain: device is null.");
     }
@@ -52,15 +60,17 @@ Expected<void> VulkanSwapchain::recreate(const vk::SurfaceKHR surface) {
 
     destroy();
 
-    NB_TRY(create(*_window, *_device, surface));
+    NB_TRY(create(*_device, surface, extent));
 
     return {};
 }
 
 void VulkanSwapchain::createImages() {
+
     _images.resize(_imageHandles.size());
 
     for (std::size_t i = 0; i < _imageHandles.size(); i++) {
+
         if (!_images[i]) {
             _images[i] = std::make_unique<VulkanImage>();
         }
@@ -89,21 +99,25 @@ Expected<VulkanSwapchain::SwapchainSupportInfo> VulkanSwapchain::querySwapchainS
 }
 
 vk::SurfaceFormatKHR VulkanSwapchain::chooseSurfaceFormat(const std::vector<vk::SurfaceFormatKHR>& availableFormats) {
+
     for (const auto& availableFormat : availableFormats) {
-        if (availableFormat.format     == vk::Format::eB8G8R8A8Srgb &&
-            availableFormat.colorSpace == vk::ColorSpaceKHR::eSrgbNonlinear) {
+        if (
+            availableFormat.format     == vk::Format::eB8G8R8A8Srgb &&
+            availableFormat.colorSpace == vk::ColorSpaceKHR::eSrgbNonlinear
+        ) {
             return availableFormat;
         }
     }
 
-    Logger::warning("Failed to find a supported RGBA8 sRGB surface format: falling back to the first available format.");
+    logger.warning("Failed to find a supported RGBA8 sRGB swapchain surface format: falling back to the first available format.");
 
     return availableFormats.front();
 }
 
 vk::PresentModeKHR VulkanSwapchain::choosePresentMode(const std::vector<vk::PresentModeKHR>& availablePresentModes) {
+
     if (availablePresentModes.empty()) {
-        Logger::error("Failed to find available present modes.");
+        logger.error("Failed to find available swapchain present modes.");
     }
 
     for (const auto& availableMode : availablePresentModes) {
@@ -121,24 +135,16 @@ vk::Extent2D VulkanSwapchain::chooseExtent(const vk::SurfaceCapabilitiesKHR& cap
         return capabilities.currentExtent;
     }
 
-    int width, height;
-    _window->getFramebufferSize(width, height);
-
-    return {
-        std::clamp<std::uint32_t>(width , capabilities.minImageExtent.width , capabilities.maxImageExtent.width),
-        std::clamp<std::uint32_t>(height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height)
+    return vk::Extent2D{
+        std::clamp<std::uint32_t>(_extent.width, capabilities.minImageExtent.width , capabilities.maxImageExtent.width),
+        std::clamp<std::uint32_t>(_extent.height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height)
     };
 }
 
 Expected<void> VulkanSwapchain::createSwapchain(const vk::SurfaceKHR surface) {
-    if (!_window) {
-        return VK_FAIL("Failed to create swapchain: window is null.");
-    }
 
-    int width, height;
-    _window->getFramebufferSize(width, height);
-    if (width == 0 || height == 0) {
-        return VK_FAIL("Failed to create swapchain: window size is null.");
+    if (!_device) {
+        return VK_FAIL("Failed to create swapchain: device is null.");
     }
 
     SwapchainSupportInfo supportInfo;
@@ -198,6 +204,7 @@ Expected<void> VulkanSwapchain::createSwapchain(const vk::SurfaceKHR surface) {
 }
 
 Expected<void> VulkanSwapchain::createImageViews() {
+
     const vk::Device& logicalDevice = _device->getLogicalDevice();
 
     _imageViews.clear();

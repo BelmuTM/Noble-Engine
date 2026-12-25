@@ -5,9 +5,9 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
+#include <format>
 #include <memory>
 #include <string>
-#include <vector>
 
 namespace Noble {
 
@@ -25,27 +25,24 @@ struct Image {
 
     std::size_t byteSize = 0;
 
-    bool hasMipmaps = false;
+    bool hasMipmaps = false; // TODO: Move this to a Texture class
+
+    [[nodiscard]] bool isValid() const noexcept {
+        return pixels != nullptr
+            && width > 0
+            && height > 0
+            && channels > 0
+            && byteSize > 0;
+    }
 
     static std::uint8_t toByte(const float value) {
         return static_cast<std::uint8_t>(std::clamp(value, 0.0f, 1.0f) * 255.0f);
     }
 
-    static std::vector<std::uint8_t> rgbColorToBytes(const glm::vec3& color) {
-        std::vector<std::uint8_t> bytes(4);
-
-        bytes[0] = toByte(color.r); // Red
-        bytes[1] = toByte(color.g); // Green
-        bytes[2] = toByte(color.b); // Blue
-        bytes[3] = 0xFF;            // Alpha
-
-        return bytes;
-    }
-
     static Image createSinglePixelImage(const glm::vec3& color) {
         Image image{};
 
-        image.path = std::to_string(color.r) + '_' + std::to_string(color.g) + '_' + std::to_string(color.b) + "_image";
+        image.path = std::format("{}_{}_{}_image", color.r, color.g, color.b);
 
         image.pixels.reset(static_cast<std::uint8_t*>(std::malloc(4)));
         image.pixels[0] = toByte(color.r);

@@ -1,12 +1,13 @@
 #include "VulkanRenderer.h"
 
-#include "core/debug/Logger.h"
-#include "core/debug/ScopeGuard.h"
-#include "core/debug/ScopedTimer.h"
+#include "debug/Logger.h"
+#include "debug/ScopeGuard.h"
+#include "debug/ScopedTimer.h"
 #include "core/render/types/AttachmentOps.h"
 #include "core/render/types/ResourceUsage.h"
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
+#include "graphics/vulkan/common/VulkanTranslate.h"
 
 #include "graphics/vulkan/rendergraph/VulkanRenderGraphBuilder.h"
 
@@ -15,25 +16,33 @@
 
 namespace Noble {
 
-VulkanRenderer::VulkanRenderer(const std::uint32_t framesInFlight) : _framesInFlight(framesInFlight) {}
+namespace {
+    constexpr Logger::Channel logger{"VulkanRenderer"};
+}
+
+VulkanRenderer::VulkanRenderer(const IVulkanSurfaceProvider& surfaceProvider, const std::uint32_t framesInFlight)
+    : _surfaceProvider(surfaceProvider), _framesInFlight(framesInFlight) {}
 
 Expected<void> VulkanRenderer::init(
-    Window&              window,
+    Extent2D             extent,
     const AssetManager&  assetManager,
     const ObjectManager& objectManager
 ) {
-    _window = &window;
 
     ScopeGuard guard{[this] { shutdown(); }};
 
     ScopedTimer initTimer([](const std::string& name, auto duration) {
-        Logger::info("{} took {} ms", name, duration.count());
+        logger.info("{} took {} ms", name, duration.count());
     });
 
     initTimer.start("Vulkan init");
 
     // Device layer context (instance, device, surface, swapchain)
-    NB_TRY(createVulkanEntity(&context, window));
+    const vk::Extent2D vkExtent = VulkanTranslate::toVkExtent2D(extent);
+
+    NB_TRY(createVulkanEntity(&context, _surfaceProvider, vkExtent));
+
+    requestedExtent = vkExtent;
 
     const VulkanSurface& surface       = context.getSurface();
     const VulkanDevice&  device        = context.getDevice();
@@ -42,7 +51,7 @@ Expected<void> VulkanRenderer::init(
     VulkanSwapchain& swapchain = context.getSwapchain();
 
     // Resource managers creation
-    NB_TRY(createVulkanEntity(&swapchainManager, window, surface, device, swapchain, _framesInFlight));
+    NB_TRY(createVulkanEntity(&swapchainManager, device, swapchain, surface.handle(), _framesInFlight));
     NB_TRY(createVulkanEntity(&commandManager, device, _framesInFlight));
     NB_TRY(createVulkanEntity(&meshManager, device, commandManager));
     NB_TRY(createVulkanEntity(&imageManager, device, commandManager));
@@ -79,7 +88,7 @@ Expected<void> VulkanRenderer::init(
     VulkanRenderGraphBuilder renderGraphBuilder(VulkanRenderGraphBuilderContext(renderGraph, graphResources));
 
     ScopedTimer renderGraphTimer("Building render graph", [](const std::string& name, auto duration) {
-        Logger::info("{} took {} ms", name, duration.count());
+        logger.info("{} took {} ms", name, duration.count());
     });
 
     renderGraphTimer.start();
@@ -337,18 +346,43 @@ void VulkanRenderer::shutdown() {
 
 Expected<void> VulkanRenderer::drawFrame(const FramePacket& frame) {
 
-    NB_TRY(onFramebufferResize());
+    const vk::Extent2D currentExtent = VulkanTranslate::toVkExtent2D(frame.frameUniforms.extent);
 
-    VulkanSwapchain::SwapchainOp<uint32_t> imageAcquireResult;
-    NB_TRY_ASSIGN(imageAcquireResult, swapchainManager.acquireNextImage(currentFrame));
-
-    if (!imageAcquireResult.value.has_value()) {
+    // Minimized window
+    if (currentExtent.width == 0 || currentExtent.height == 0) {
         return {};
     }
 
-    const uint32_t imageIndex = imageAcquireResult.value.value();
+    // Resize
+    if (
+           swapchainDirty
+        || currentExtent.width  != requestedExtent.width
+        || currentExtent.height != requestedExtent.height
+    ) {
+        VK_TRY(context.getDevice().getLogicalDevice().waitIdle());
 
-    // Frame data update
+        NB_TRY(swapchainManager.recreateSwapchain(currentExtent));
+        NB_TRY(graphResources.recreate(context.getSwapchain().getExtent()));
+
+        requestedExtent = currentExtent;
+        swapchainDirty  = false;
+    }
+
+    // Acquire
+    VulkanSwapchain::SwapchainOp<std::uint32_t> imageAcquireResult;
+    NB_TRY_ASSIGN(imageAcquireResult, swapchainManager.acquireNextImage(currentFrame));
+
+    if (imageAcquireResult.status != VulkanSwapchain::Status::Success) {
+        swapchainDirty = true;
+    }
+
+    if (!imageAcquireResult.value) {
+        return {};
+    }
+
+    const std::uint32_t imageIndex = imageAcquireResult.value.value();
+
+    // Frame data updates
     frameResources.update(currentFrame, imageIndex, frame);
     // Render objects update
     renderObjectManager.updateObjects(currentFrame);
@@ -392,7 +426,13 @@ Expected<void> VulkanRenderer::drawFrame(const FramePacket& frame) {
         }
     ));
 
-    NB_TRY(swapchainManager.submitCommandBuffer(currentCommandBuffer, currentFrame, imageIndex));
+    // Present
+    VulkanSwapchain::SwapchainOpVoid presentResult{};
+    NB_TRY_ASSIGN(presentResult, swapchainManager.submitCommandBuffer(currentCommandBuffer, currentFrame, imageIndex));
+
+    if (presentResult.status != VulkanSwapchain::Status::Success) {
+        swapchainDirty = true;
+    }
 
     currentFrame = (currentFrame + 1) % _framesInFlight;
 
@@ -400,22 +440,6 @@ Expected<void> VulkanRenderer::drawFrame(const FramePacket& frame) {
     NB_TRY(context.getDevice().getQueryPoolResults<std::uint64_t>(
         &primitiveCount, vk::QueryResultFlagBits::eWait | vk::QueryResultFlagBits::e64
     ));
-
-    return {};
-}
-
-Expected<void> VulkanRenderer::onFramebufferResize() {
-
-    if (!_window || !_window->isFramebufferResized()) return {};
-
-    if (context.getDevice().getLogicalDevice()) {
-        VK_TRY(context.getDevice().getLogicalDevice().waitIdle());
-    }
-
-    NB_TRY(swapchainManager.recreateSwapchain());
-    NB_TRY(graphResources.recreate(context.getSwapchain().getExtent()));
-
-    _window->setFramebufferResized(false);
 
     return {};
 }

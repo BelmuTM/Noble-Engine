@@ -14,6 +14,7 @@
 #include <mutex>
 #include <queue>
 #include <thread>
+#include <utility>
 
 // #define DISPLAY_YEAR
 
@@ -26,10 +27,10 @@ constexpr std::size_t MAX_LOG_QUEUE_SIZE = 256;
 struct LogEvent {
     Noble::Logger::Level level = Noble::Logger::Level::DEBUG;
 
-    std::string message;
-
     std::string threadName;
     std::string domain;
+
+    std::string message;
 
     std::chrono::system_clock::time_point timestamp;
 
@@ -49,6 +50,7 @@ std::atomic running{false};
 
 template<typename Stream>
 void writeLog(Stream& os, const LogEvent& log) {
+
     const auto time = std::chrono::system_clock::to_time_t(log.timestamp);
     std::tm    tm{};
 
@@ -61,7 +63,7 @@ void writeLog(Stream& os, const LogEvent& log) {
 #endif
 
     const auto         timeString  = std::put_time(&tm, dateFormat);
-    const std::string& levelString = levelStrings[static_cast<std::size_t>(log.level)];
+    const std::string& levelString = levelStrings[std::to_underlying(log.level)];
 
     std::ostringstream prefixStream;
     prefixStream << timeString << " [";
@@ -96,17 +98,22 @@ void writeLog(Stream& os, const LogEvent& log) {
 }
 
 void logWorker() {
+
     Noble::ThreadScope logScope("LoggerThread");
 
-    while (running.load() || !logQueue.empty()) {
+    while (true) {
         LogEvent entry;
+
         {
             // Acquire the mutex to safely access the shared log queue
             std::unique_lock lock(logMutex);
             // Wait until there is at least one message in the queue or the logger is shutdown to log messages
             logCv.wait(lock, [] { return !running.load() || !logQueue.empty(); });
 
-            if (logQueue.empty()) continue;
+            // Shutdown requested and all messages were processed
+            if (logQueue.empty() && !running.load()) {
+                break;
+            }
 
             entry = std::move(logQueue.front());
             logQueue.pop();
@@ -129,9 +136,34 @@ void logWorker() {
     }
 }
 
+void enqueueLogEvent(LogEvent logEvent) {
+
+    if (logEvent.message.empty()) return;
+
+    std::unique_lock lock(logMutex);
+
+    // Drop the oldest messages if queue is overflowing
+    if (logQueue.size() >= MAX_LOG_QUEUE_SIZE) {
+        logQueue.pop();
+    }
+
+    logQueue.push(std::move(logEvent));
+
+    lock.unlock();
+    logCv.notify_one();
+}
+
 } // namespace
 
 namespace Noble::Logger {
+
+    Manager::Manager() {
+        init();
+    }
+
+    Manager::~Manager() {
+        shutdown();
+    }
 
     static constexpr std::string LOGS_DIRECTORY_NAME = "logs";
 
@@ -169,6 +201,7 @@ namespace Noble::Logger {
     }
 
     void shutdown() {
+
         running.store(false);
 
         logCv.notify_all();
@@ -184,62 +217,54 @@ namespace Noble::Logger {
 #endif
     }
 
-    void enqueueLogEvent(const LogEvent& logEvent) {
-        if (logEvent.message.empty()) return;
-
-        std::unique_lock lock(logMutex);
-
-        // Drop the oldest messages if queue is overflowing
-        if (logQueue.size() >= MAX_LOG_QUEUE_SIZE) {
-            logQueue.pop();
-        }
-
-        logQueue.push(logEvent);
-        logCv.notify_one();
-    }
-
-    void log(const Level level, const std::string& message) {
+    void log(const Level level, const std::string_view message) {
         return enqueueLogEvent(
             LogEvent{
-                level,
-                message,
-                ThreadRegistry::currentName(),
-                "", // TODO: Add regular (non-failure) log domain overload
-                std::chrono::system_clock::now()
+                .level      = level,
+                .threadName = ThreadRegistry::currentName(),
+                .message    = std::string(message),
+                .timestamp  = std::chrono::system_clock::now()
             }
         );
     }
 
-    void log(const Level level, const Failure& failure) {
+    void logDomain(const Level level, const std::string_view domain, const std::string_view message) {
         return enqueueLogEvent(
             LogEvent{
-                level,
-                failure.error.message,
-                ThreadRegistry::currentName(),
-                failure.error.domain,
-                std::chrono::system_clock::now(),
-                failure
+                .level      = level,
+                .threadName = ThreadRegistry::currentName(),
+                .domain     = std::string(domain),
+                .message    = std::string(message),
+                .timestamp  = std::chrono::system_clock::now()
             }
         );
     }
 
-    void debug  (const std::string& message) { log(Level::DEBUG, message); }
-    void verbose(const std::string& message) { log(Level::VERBOSE, message); }
-    void info   (const std::string& message) { log(Level::INFO, message); }
-    void warning(const std::string& message) { log(Level::WARNING, message); }
-
-    void error(const std::string& message) { log(Level::ERROR, message); }
-    void error(const Failure& failure)     { log(Level::ERROR, failure); }
-
-    void fatal(const std::string& message) { log(Level::FATAL, message); }
-    void fatal(const Failure& failure)     { log(Level::FATAL, failure); }
-
-    Manager::Manager() {
-        init();
+    void logFailure(const Level level, const Failure& failure) {
+        return enqueueLogEvent(
+            LogEvent{
+                .level      = level,
+                .threadName = ThreadRegistry::currentName(),
+                .domain     = failure.error.domain,
+                .message    = failure.error.message,
+                .timestamp  = std::chrono::system_clock::now(),
+                .failure    = failure
+            }
+        );
     }
 
-    Manager::~Manager() {
-        shutdown();
-    }
+    // Message overloads
+
+    void debug  (const std::string_view message) { log(Level::DEBUG  , message); }
+    void verbose(const std::string_view message) { log(Level::VERBOSE, message); }
+    void info   (const std::string_view message) { log(Level::INFO   , message); }
+    void warning(const std::string_view message) { log(Level::WARNING, message); }
+    void error  (const std::string_view message) { log(Level::ERROR  , message); }
+    void fatal  (const std::string_view message) { log(Level::FATAL  , message); }
+
+    // Noble::Failure overloads
+
+    void error(const Failure& failure) { logFailure(Level::ERROR, failure); }
+    void fatal(const Failure& failure) { logFailure(Level::FATAL, failure); }
 
 } // namespace Noble::Logger

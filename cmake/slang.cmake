@@ -4,10 +4,6 @@
         * License: Apache 2.0
 ]]
 
-##########################################################
-#                      INSTALLATION                      #
-##########################################################
-
 function (setup_slang TARGET)
 
     message(CHECK_START "Check for Slang compiler")

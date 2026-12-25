@@ -1,6 +1,6 @@
 #include "VulkanDrawBatchBuilder.h"
 
-#include "core/debug/Logger.h"
+#include "debug/Logger.h"
 
 #include "graphics/vulkan/resources/materials/VulkanMaterial.h"
 #include "graphics/vulkan/resources/meshes/VulkanMesh.h"
@@ -9,29 +9,31 @@
 
 namespace Noble {
 
-    namespace {
+namespace {
 
-        std::uint64_t makeSortKey(const VulkanRenderMesh& renderMesh) noexcept {
-            return renderMesh.mesh->getFirstIndex();
-        }
+    constexpr Logger::Channel logger{"VulkanDrawBatchBuilder"};
 
-        vk::DrawIndexedIndirectCommand makeDrawCommand(
-            const VulkanRenderMesh& renderMesh,
-            const std::uint32_t     instanceCount,
-            const std::uint32_t     firstInstance
-        ) {
-            const VulkanMesh& mesh = *renderMesh.mesh;
+    std::uint64_t makeSortKey(const VulkanRenderMesh& renderMesh) noexcept {
+        return renderMesh.mesh->getFirstIndex();
+    }
 
-            return vk::DrawIndexedIndirectCommand{
-                mesh.getIndexCount(),
-                instanceCount,
-                mesh.getFirstIndex(),
-                mesh.getVertexOffset(),
-                firstInstance
-            };
-        }
+    vk::DrawIndexedIndirectCommand makeDrawCommand(
+        const VulkanRenderMesh& renderMesh,
+        const std::uint32_t     instanceCount,
+        const std::uint32_t     firstInstance
+    ) {
+        const VulkanMesh& mesh = *renderMesh.mesh;
 
-    } // namespace
+        return vk::DrawIndexedIndirectCommand{
+            mesh.getIndexCount(),
+            instanceCount,
+            mesh.getFirstIndex(),
+            mesh.getVertexOffset(),
+            firstInstance
+        };
+    }
+
+} // namespace
 
 Expected<void> VulkanDrawBatchBuilder::create(
     const VulkanDevice&        device,
@@ -145,7 +147,7 @@ Expected<void> VulkanDrawBatchBuilder::build(
     if (!_commands.empty()) {
 
         if (_commands.size() > MAX_COMMANDS) {
-            Logger::warning(
+            logger.warning(
                 "Reached draw commands buffer capacity ({}), skipping all following draw commands.", MAX_COMMANDS
             );
         } else {

@@ -2,9 +2,13 @@
 
 #include "common/Utility.h"
 
-#include "core/debug/Logger.h"
+#include "debug/Logger.h"
 
 namespace Noble {
+
+namespace {
+    constexpr Logger::Channel logger{"SlangCompiler"};
+}
 
 Expected<void> SlangCompiler::create() {
 
@@ -78,14 +82,13 @@ Expected<ShaderBinary> SlangCompiler::compile(const std::string& path) const {
 
     slang::IModule* module = _session->loadModuleFromSourceString(
         Utility::getFileName(path).c_str(),
-        (AssetPaths::SHADERS + path).c_str(),
+        path.c_str(),
         slangSource.c_str(),
         diagnostics.writeRef()
     );
 
     if (diagnostics) {
-        const auto diagnosticsBlobContent = std::string(static_cast<const char*>(diagnostics->getBufferPointer()));
-        Logger::debug(diagnosticsBlobContent);
+        logger.debug(std::string(static_cast<const char*>(diagnostics->getBufferPointer())));
     }
 
     if (!module) {
@@ -117,8 +120,7 @@ Expected<ShaderBinary> SlangCompiler::compile(const std::string& path) const {
         );
 
         if (diagnostics) {
-            const auto diagnosticsBlobContent = std::string(static_cast<const char*>(diagnostics->getBufferPointer()));
-            Logger::debug(diagnosticsBlobContent);
+            logger.debug(std::string(static_cast<const char*>(diagnostics->getBufferPointer())));
         }
 
         if (SLANG_FAILED(componentResult)) {
@@ -132,8 +134,7 @@ Expected<ShaderBinary> SlangCompiler::compile(const std::string& path) const {
         const SlangResult linkProgramResult = program->link(linkedProgram.writeRef(), diagnostics.writeRef());
 
         if (diagnostics) {
-            const auto diagnosticsBlobContent = std::string(static_cast<const char*>(diagnostics->getBufferPointer()));
-            Logger::debug(diagnosticsBlobContent);
+            logger.debug(std::string(static_cast<const char*>(diagnostics->getBufferPointer())));
         }
 
         if (SLANG_FAILED(linkProgramResult)) {
@@ -149,8 +150,7 @@ Expected<ShaderBinary> SlangCompiler::compile(const std::string& path) const {
         );
 
         if (diagnostics) {
-            const auto diagnosticsBlobContent = std::string(static_cast<const char*>(diagnostics->getBufferPointer()));
-            Logger::debug(diagnosticsBlobContent);
+            logger.debug(std::string(static_cast<const char*>(diagnostics->getBufferPointer())));
         }
 
         if (SLANG_FAILED(entryPointCodeResult)) {

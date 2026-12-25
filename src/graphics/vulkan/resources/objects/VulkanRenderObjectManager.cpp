@@ -1,9 +1,13 @@
 #include "VulkanRenderObjectManager.h"
 
-#include "core/debug/Logger.h"
-#include "core/debug/ScopedTimer.h"
+#include "debug/Logger.h"
+#include "debug/ScopedTimer.h"
 
 namespace Noble {
+
+namespace {
+    constexpr Logger::Channel logger{"VulkanRenderObjectManager"};
+}
 
 Expected<void> VulkanRenderObjectManager::create(const VulkanRenderObjectCreateContext& context) noexcept {
     _context = context;
@@ -14,7 +18,7 @@ Expected<void> VulkanRenderObjectManager::create(const VulkanRenderObjectCreateC
     // Load textures
 
     ScopedTimer renderObjectTimer([](const std::string& name, auto duration) {
-        Logger::info("{} took {} ms", name, duration.count());
+        logger.info("{} took {} ms", name, duration.count());
     });
 
     renderObjectTimer.start("Uploading GPU textures");
@@ -41,7 +45,7 @@ Expected<void> VulkanRenderObjectManager::createRenderObjects(const ObjectManage
     for (std::uint32_t i = 0; i < objects.size(); i++) {
 
         if (i >= MAX_RENDER_OBJECTS) {
-            Logger::warning(
+            logger.warning(
                 "Failed to create render object: reached object buffer capacity ({}), skipping \"{}\" and all following objects.",
                 MAX_RENDER_OBJECTS, objects[i]->getModel().name
             );

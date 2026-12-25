@@ -1,9 +1,10 @@
 #pragma once
 
-#include "Model.h"
+#include "debug/ErrorHandling.h"
 
-#include "core/debug/ErrorHandling.h"
 #include "core/assets/AsyncResourceManager.h"
+
+#include "Model.h"
 
 #include "libraries/tinygltfUsage.h"
 #include "libraries/tinyobjloaderUsage.h"

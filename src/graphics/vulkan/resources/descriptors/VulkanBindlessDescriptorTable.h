@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/debug/ErrorHandling.h"
+#include "debug/ErrorHandling.h"
 
 #include "graphics/vulkan/common/VulkanHeader.h"
 
@@ -10,6 +10,7 @@
 #include "graphics/vulkan/resources/samplers/VulkanSamplerManager.h"
 
 #include <array>
+#include <utility>
 #include <vector>
 
 namespace Noble {
@@ -84,7 +85,7 @@ public:
     [[nodiscard]] vk::DescriptorSet       getSet()    const noexcept { return _descriptorSet->getSet(0); }
 
 private:
-    static constexpr std::size_t BINDING_COUNT = static_cast<std::size_t>(VulkanBindlessDescriptorBinding::Count);
+    static constexpr std::size_t BINDING_COUNT = std::to_underlying(VulkanBindlessDescriptorBinding::Count);
 
     static constexpr auto DESCRIPTOR_BINDING_FLAGS =
           vk::DescriptorBindingFlagBits::ePartiallyBound

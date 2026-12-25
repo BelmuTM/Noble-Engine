@@ -1,7 +1,7 @@
 #include "VulkanInstance.h"
 
-#include "core/debug/Logger.h"
-#include "core/platform/Platform.h"
+#include "debug/Logger.h"
+#include "core/platform/IPlatform.h"
 
 #include "graphics/vulkan/common/VulkanDebugger.h"
 
@@ -18,8 +18,11 @@ static const std::vector validationLayers = {
 
 #endif
 
-Expected<void> VulkanInstance::create(const VulkanCapabilities& capabilities) noexcept {
-    _capabilities = &capabilities;
+Expected<void> VulkanInstance::create(
+    const VulkanCapabilities& capabilities, const IVulkanSurfaceProvider& surfaceProvider
+) noexcept {
+    _capabilities    = &capabilities;
+    _surfaceProvider = &surfaceProvider;
 
     NB_TRY(createInstance());
 
@@ -54,13 +57,11 @@ void VulkanInstance::destroy() noexcept {
 
 std::vector<const char*> VulkanInstance::getRequiredExtensions() const {
 
-    auto extensions = Platform::getRequiredExtensions();
+    auto extensions = _surfaceProvider->getRequiredInstanceExtensions();
 
-#ifdef VULKAN_VALIDATION_LAYERS_ENABLED
-
-    extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-
-#endif
+    if (extensions.empty()) {
+        return {};
+    }
 
     for (const auto& instanceExtension : INSTANCE_EXTENSIONS) {
         extensions.push_back(instanceExtension);
@@ -91,7 +92,7 @@ Expected<void> VulkanInstance::createInstance() {
     const auto extensions = getRequiredExtensions();
 
     if (extensions.empty()) {
-        return VK_FAIL("Failed to fetch required extensions: Vulkan not supported on device.");
+        return VK_FAIL("Failed to fetch required instance extensions: Vulkan not supported on device.");
     }
 
     const auto availableExtensions = VK_EXPECT(vk::enumerateInstanceExtensionProperties());

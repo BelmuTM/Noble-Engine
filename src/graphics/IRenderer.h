@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/debug/ErrorHandling.h"
+#include "debug/ErrorHandling.h"
 #include "core/platform/Window.h"
 
 #include "core/scene/objects/ObjectManager.h"
@@ -11,13 +11,13 @@
 
 namespace Noble {
 
-class GraphicsAPI {
+class IRenderer {
 public:
-    GraphicsAPI()          = default;
-    virtual ~GraphicsAPI() = default;
+    IRenderer()          = default;
+    virtual ~IRenderer() = default;
 
     [[nodiscard]] virtual Expected<void> init(
-        Window&              window,
+        Extent2D             extent,
         const AssetManager&  assetManager,
         const ObjectManager& objectManager
     ) = 0;

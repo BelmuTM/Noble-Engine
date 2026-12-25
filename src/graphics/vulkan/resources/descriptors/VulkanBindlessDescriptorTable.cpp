@@ -22,7 +22,7 @@ void VulkanBindlessDescriptorTable::destroy() noexcept {
 Expected<VulkanBindlessDescriptorIndex> VulkanBindlessDescriptorTable::allocate(
     const VulkanBindlessDescriptorBinding binding
 ) {
-    const auto  slot = static_cast<std::size_t>(binding);
+    const auto  slot = std::to_underlying(binding);
     const auto& cfg  = DESCRIPTOR_SCHEME[slot];
 
     if (_nextIndex[slot] >= cfg.count) {
@@ -68,7 +68,7 @@ void VulkanBindlessDescriptorTable::update(
     const VulkanBindlessDescriptorIndex   descriptorIndex,
     VulkanDescriptorInfo                  info
 ) const {
-    const auto  slot = static_cast<std::size_t>(binding);
+    const auto  slot = std::to_underlying(binding);
     const auto& cfg  = DESCRIPTOR_SCHEME[slot];
 
     info.type         = cfg.type;

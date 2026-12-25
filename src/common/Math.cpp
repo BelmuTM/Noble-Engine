@@ -7,83 +7,83 @@
 
 namespace Noble {
 
-    namespace {
+namespace {
 
-        glm::dmat3 eigenvectorsSymmetric(glm::dmat3 matrix) {
-            // Jacobi method for 3x3 symmetric matrices
-            glm::dmat3 eigenVectors(1.0);
+    glm::dmat3 eigenvectorsSymmetric(glm::dmat3 matrix) {
+        // Jacobi method for 3x3 symmetric matrices
+        glm::dmat3 eigenVectors(1.0);
 
-            static constexpr int iterationsJacobi = 32;
+        static constexpr int iterationsJacobi = 32;
 
-            for (int i = 0; i < iterationsJacobi; i++) {
+        for (int i = 0; i < iterationsJacobi; i++) {
 
-                // Largest off-diagonal entry of the matrix, value matrix[x][y]
-                double largest = glm::abs(matrix[1][0]);
-                int x = 1, y = 0;
+            // Largest off-diagonal entry of the matrix, value matrix[x][y]
+            double largest = glm::abs(matrix[1][0]);
+            int x = 1, y = 0;
 
-                if (glm::abs(matrix[2][0]) > largest) { largest = glm::abs(matrix[2][0]); x = 2; y = 0; }
-                if (glm::abs(matrix[2][1]) > largest) { largest = glm::abs(matrix[2][1]); x = 2; y = 1; }
-                // Stop when the matrix is diagonal enough
-                if (largest < 1e-12) break;
+            if (glm::abs(matrix[2][0]) > largest) { largest = glm::abs(matrix[2][0]); x = 2; y = 0; }
+            if (glm::abs(matrix[2][1]) > largest) { largest = glm::abs(matrix[2][1]); x = 2; y = 1; }
+            // Stop when the matrix is diagonal enough
+            if (largest < 1e-12) break;
 
-                // cot(2 * angle)
-                const double theta = (matrix[x][x] - matrix[y][y]) / (2.0 * matrix[x][y]);
+            // cot(2 * angle)
+            const double theta = (matrix[x][x] - matrix[y][y]) / (2.0 * matrix[x][y]);
 
-                const double tanTheta = (theta >= 0.0 ? 1.0 : -1.0) / (glm::abs(theta) + glm::sqrt(theta * theta + 1.0));
-                const double cosTheta = 1.0 / glm::sqrt(tanTheta * tanTheta + 1.0);
-                const double sinTheta = tanTheta * cosTheta;
+            const double tanTheta = (theta >= 0.0 ? 1.0 : -1.0) / (glm::abs(theta) + glm::sqrt(theta * theta + 1.0));
+            const double cosTheta = 1.0 / glm::sqrt(tanTheta * tanTheta + 1.0);
+            const double sinTheta = tanTheta * cosTheta;
 
-                glm::dmat3 rotation(1.0);
-                rotation[y][y] = cosTheta; rotation[x][x] = cosTheta;
-                rotation[x][y] = sinTheta; rotation[y][x] = -sinTheta;
+            glm::dmat3 rotation(1.0);
+            rotation[y][y] = cosTheta; rotation[x][x] = cosTheta;
+            rotation[x][y] = sinTheta; rotation[y][x] = -sinTheta;
 
-                matrix = glm::transpose(rotation) * matrix * rotation;
+            matrix = glm::transpose(rotation) * matrix * rotation;
 
-                eigenVectors = eigenVectors * rotation;
-            }
-
-            return eigenVectors;
+            eigenVectors = eigenVectors * rotation;
         }
 
-        bool orthonormalize(glm::mat3& matrix) {
+        return eigenVectors;
+    }
 
-            for (int i = 0; i < 3; i++) {
-                // Degenerate
-                if (glm::length(matrix[i]) < 1e-8f) return false;
-            }
+    bool orthonormalize(glm::mat3& matrix) {
 
-            matrix[0]  = glm::normalize(matrix[0]);
-            matrix[1] -= matrix[0] * glm::dot(matrix[0], matrix[1]);
-
-            if (glm::length(matrix[1]) < 1e-6f) return false;
-
-            matrix[1] = glm::normalize(matrix[1]);
-            matrix[2] = glm::cross(matrix[0], matrix[1]);
-
-            return true;
+        for (int i = 0; i < 3; i++) {
+            // Degenerate
+            if (glm::length(matrix[i]) < 1e-8f) return false;
         }
 
-        Math::AABB boundsInFrame(const std::span<const glm::vec3> points, const glm::mat3& frame) {
-            Math::AABB aabb{};
+        matrix[0]  = glm::normalize(matrix[0]);
+        matrix[1] -= matrix[0] * glm::dot(matrix[0], matrix[1]);
 
-            const glm::mat3 inverse = glm::transpose(frame);
+        if (glm::length(matrix[1]) < 1e-6f) return false;
 
-            for (const glm::vec3& position : points) {
-                const glm::vec3 localPosition = inverse * position;
+        matrix[1] = glm::normalize(matrix[1]);
+        matrix[2] = glm::cross(matrix[0], matrix[1]);
 
-                aabb.minBound = glm::min(aabb.minBound, localPosition);
-                aabb.maxBound = glm::max(aabb.maxBound, localPosition);
-            }
+        return true;
+    }
 
-            return aabb;
+    Math::AABB boundsInFrame(const std::span<const glm::vec3> points, const glm::mat3& frame) {
+        Math::AABB aabb{};
+
+        const glm::mat3 inverse = glm::transpose(frame);
+
+        for (const glm::vec3& position : points) {
+            const glm::vec3 localPosition = inverse * position;
+
+            aabb.minBound = glm::min(aabb.minBound, localPosition);
+            aabb.maxBound = glm::max(aabb.maxBound, localPosition);
         }
 
-        float surfaceCost(const Math::AABB& aabb) {
-            const glm::vec3 e = aabb.maxBound - aabb.minBound;
-            return e.x * e.y + e.y * e.z + e.z * e.x;
-        }
+        return aabb;
+    }
 
-    } // namespace
+    float surfaceCost(const Math::AABB& aabb) {
+        const glm::vec3 e = aabb.maxBound - aabb.minBound;
+        return e.x * e.y + e.y * e.z + e.z * e.x;
+    }
+
+} // namespace
 
 Math::AABB Math::AABB::transform(const glm::mat4& m) const noexcept {
     AABB newAABB{};

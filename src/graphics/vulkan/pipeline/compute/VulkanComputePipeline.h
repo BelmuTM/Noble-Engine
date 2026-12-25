@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/debug/ErrorHandling.h"
+#include "debug/ErrorHandling.h"
 #include "core/render/types/Extent.h"
 
 #include "graphics/vulkan/common/VulkanHeader.h"

@@ -4,9 +4,11 @@
 
 namespace Noble {
 
-Expected<void> VulkanSurface::create(const vk::Instance& instance, const Window& window) noexcept {
-    _window   = &window;
-    _instance = instance;
+Expected<void> VulkanSurface::create(
+    const vk::Instance& instance, const IVulkanSurfaceProvider& surfaceProvider
+) noexcept {
+    _surfaceProvider = &surfaceProvider;
+    _instance        = instance;
 
     NB_TRY(createSurface());
 
@@ -14,24 +16,27 @@ Expected<void> VulkanSurface::create(const vk::Instance& instance, const Window&
 }
 
 void VulkanSurface::destroy() noexcept {
+
     if (_surface && _instance) {
         _instance.destroySurfaceKHR(_surface);
         _surface = VK_NULL_HANDLE;
     }
 
-    _window   = nullptr;
-    _instance = VK_NULL_HANDLE;
+    _surfaceProvider = nullptr;
+    _instance        = VK_NULL_HANDLE;
 }
 
 Expected<void> VulkanSurface::createSurface() {
-    if (!_window) {
-        return VK_FAIL("Failed to create window surface: window handle is null.");
+
+    if (!_instance) {
+        return VK_FAIL("Failed to create surface: instance is null.");
     }
 
-    VkSurfaceKHR surface;
-    VK_TRY(glfwCreateWindowSurface(_instance, _window->handle(), nullptr, &surface));
+    if (!_surfaceProvider) {
+        return VK_FAIL("Failed to create surface: surface provider is null.");
+    }
 
-    _surface = vk::SurfaceKHR(surface);
+    NB_TRY_ASSIGN(_surface, _surfaceProvider->createSurface(_instance));
 
     return {};
 }

@@ -4,27 +4,19 @@
 
 #include "core/input/InputManager.h"
 
-#include <glm/vec3.hpp>
-
-#include <unordered_map>
-
 namespace Noble {
 
-class CameraFreeFly final : public ICameraBehavior, public IInputListener {
+class CameraFreeFly final : public ICameraBehavior {
 public:
-    explicit CameraFreeFly(Camera& camera, InputManager& inputManager, GLFWwindow* window);
+    explicit CameraFreeFly(Camera& camera, InputManager& inputManager)
+        : ICameraBehavior(camera), _inputManager(inputManager) {}
 
     void update(float deltaTime) override;
 
-    void onKeyEvent(int key, int action) override;
-    void onMouseClick(int button, int action) override;
-    void onMouseMove(double x, double y) override;
-    void onMouseScroll(double offsetX, double offsetY) override;
+    [[nodiscard]] bool requestCursorCapture() const noexcept override;
 
 private:
-    GLFWwindow* _window = nullptr;
-
-    std::unordered_map<InputAction, glm::vec3> _actionMovementMap{};
+    InputManager& _inputManager;
 
     bool _dragging = false;
 };

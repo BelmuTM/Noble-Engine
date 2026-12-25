@@ -2,32 +2,39 @@
 
 #include "Camera.h"
 
+#include <cmath>
+#include <array>
+
 namespace Noble {
 
-CameraFreeFly::CameraFreeFly(Camera& camera, InputManager& inputManager, GLFWwindow* window)
-    : ICameraBehavior(camera), IInputListener(inputManager), _window(window)
-{
-    _actionMovementMap[InputAction::MoveForward]  = glm::vec3{ 1.0f, 0.0f, 0.0f};
-    _actionMovementMap[InputAction::MoveBackward] = glm::vec3{-1.0f, 0.0f, 0.0f};
-    _actionMovementMap[InputAction::MoveLeft]     = glm::vec3{ 0.0f,-1.0f, 0.0f};
-    _actionMovementMap[InputAction::MoveRight]    = glm::vec3{ 0.0f, 1.0f, 0.0f};
-    _actionMovementMap[InputAction::MoveUp]       = glm::vec3{ 0.0f, 0.0f, 1.0f};
-    _actionMovementMap[InputAction::MoveDown]     = glm::vec3{ 0.0f, 0.0f,-1.0f};
+namespace {
+
+    struct Movement { InputAction action; glm::vec3 direction; };
+
+    constexpr std::array CAMERA_MOVEMENTS{
+        Movement{.action = InputAction::MoveForward , .direction = { 1.0f,  0.0f,  0.0f}},
+        Movement{.action = InputAction::MoveBackward, .direction = {-1.0f,  0.0f,  0.0f}},
+        Movement{.action = InputAction::MoveLeft    , .direction = { 0.0f, -1.0f,  0.0f}},
+        Movement{.action = InputAction::MoveRight   , .direction = { 0.0f,  1.0f,  0.0f}},
+        Movement{.action = InputAction::MoveUp      , .direction = { 0.0f,  0.0f,  1.0f}},
+        Movement{.action = InputAction::MoveDown    , .direction = { 0.0f,  0.0f, -1.0f}},
+    };
+
+    constexpr float SPEED_INCREASE = 3.0f;
+    constexpr float SPEED_DECREASE = 0.2f;
+
+    constexpr float CAMERA_SMOOTHING = 6.0f;
+
+    constexpr float ROLL_SPEED = 50.0f;
+
 }
 
 void CameraFreeFly::update(const float deltaTime) {
 
-    static constexpr float speedIncrease = 3.0f;
-    static constexpr float speedDecrease = 0.2f;
-
-    static constexpr float cameraSmoothing = 6.0f;
-
-    static constexpr float rollSpeed = 50.0f;
-
     glm::vec3 velocity{0.0f};
 
     // Movement
-    for (const auto& [input, movement] : _actionMovementMap) {
+    for (const auto& [input, movement] : CAMERA_MOVEMENTS) {
         if (_inputManager.isHeld(input)) {
             velocity += movement;
         }
@@ -40,61 +47,48 @@ void CameraFreeFly::update(const float deltaTime) {
     float speed = _camera.getSpeed();
 
     if (_inputManager.isHeld(InputAction::IncreaseSpeed)) {
-        speed *= speedIncrease;
+        speed *= SPEED_INCREASE;
     }
 
-    if (_inputManager.isMouseLeftButtonPressed()) {
-        speed *= speedDecrease;
+    if (_inputManager.isMouseButtonHeld(MouseButton::Left)) {
+        speed *= SPEED_DECREASE;
     }
 
     velocity *= speed;
 
     const glm::vec3 currentVelocity  = _camera.getVelocity();
-    const glm::vec3 smoothedVelocity = glm::mix(currentVelocity, velocity, 1.0f - expf(-cameraSmoothing * deltaTime));
+    const glm::vec3 smoothedVelocity = glm::mix(currentVelocity, velocity, 1.0f - std::exp(-CAMERA_SMOOTHING * deltaTime));
 
     _camera.setVelocity(smoothedVelocity);
 
-    // Rotation
-    if (_dragging) {
+    // Yaw / Pitch
+    if (_inputManager.isMouseButtonHeld(MouseButton::Right)) {
         const float sensitivity = _camera.getRotationSensitivity();
 
         const glm::vec2 delta = _inputManager.getMouseDelta();
 
         _camera.addYaw  (-delta.x * sensitivity);
         _camera.addPitch(-delta.y * sensitivity);
-        _camera.updateRotationBasis();
     }
 
-    if (_inputManager.isHeld(InputAction::RollClockwise)) {
-        _camera.addRoll(rollSpeed * deltaTime);
-        _camera.updateRotationBasis();
-    }
+    // Roll
+    float roll = 0.0f;
 
-    if (_inputManager.isHeld(InputAction::RollAntiClockwise)) {
-        _camera.addRoll(-rollSpeed * deltaTime);
-        _camera.updateRotationBasis();
-    }
+    if (_inputManager.isHeld(InputAction::RollClockwise))     roll += 1.0f;
+    if (_inputManager.isHeld(InputAction::RollAntiClockwise)) roll -= 1.0f;
+
+    _camera.addRoll(roll * ROLL_SPEED * deltaTime);
+
+    // FOV
+    _camera.addFOV(_inputManager.getMouseScrollDelta().y);
 
     // Update camera data
+    _camera.updateRotationBasis();
     _camera.update(deltaTime);
 }
 
-void CameraFreeFly::onKeyEvent(const int key, const int action) {
-}
-
-void CameraFreeFly::onMouseClick(int button, int action) {
-    _dragging = _inputManager.isMouseRightButtonPressed();
-
-    const int cursorMode = _dragging ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL;
-
-    glfwSetInputMode(_window, GLFW_CURSOR, cursorMode);
-}
-
-void CameraFreeFly::onMouseMove(double x, double y) {
-}
-
-void CameraFreeFly::onMouseScroll(const double, const double offsetY) {
-    _camera.addFOV(static_cast<float>(offsetY));
+[[nodiscard]] bool CameraFreeFly::requestCursorCapture() const noexcept {
+    return _inputManager.isMouseButtonHeld(MouseButton::Right);
 }
 
 } // namespace Noble

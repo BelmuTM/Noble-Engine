@@ -1,10 +1,12 @@
 #pragma once
 
-#include "core/debug/ErrorHandling.h"
+#include "debug/ErrorHandling.h"
 
-#include "graphics/GraphicsAPI.h"
+#include "graphics/IRenderer.h"
 
 #include "graphics/vulkan/common/VulkanEntityOwner.h"
+
+#include "graphics/vulkan/platform/IVulkanSurfaceProvider.h"
 
 #include "graphics/vulkan/core/VulkanCommandManager.h"
 #include "graphics/vulkan/core/VulkanContext.h"
@@ -29,12 +31,12 @@
 
 namespace Noble {
 
-class VulkanRenderer final : public GraphicsAPI, public VulkanEntityOwner<VulkanRenderer> {
+class VulkanRenderer final : public IRenderer, public VulkanEntityOwner<VulkanRenderer> {
 public:
-    explicit VulkanRenderer(std::uint32_t framesInFlight = 2);
+    explicit VulkanRenderer(const IVulkanSurfaceProvider& surfaceProvider, std::uint32_t framesInFlight = 2);
 
     [[nodiscard]] Expected<void> init(
-        Window&              window,
+        Extent2D             extent,
         const AssetManager&  assetManager,
         const ObjectManager& objectManager
     ) override;
@@ -46,13 +48,14 @@ public:
     std::uint64_t primitiveCount = 0;
 
 private:
-    [[nodiscard]] Expected<void> onFramebufferResize();
-
-    Window* _window = nullptr;
+    const IVulkanSurfaceProvider& _surfaceProvider;
 
     std::uint32_t _framesInFlight = 0;
 
     unsigned int currentFrame = 0;
+
+    vk::Extent2D requestedExtent{};
+    bool         swapchainDirty = false;
 
     VulkanContext context{};
 
