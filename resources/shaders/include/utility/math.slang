@@ -6,6 +6,13 @@ static const float RCP_PI  = 1.0 / PI;
 static const float TAU     = PI * 2.0;
 static const float RCP_TAU = 1.0 / TAU;
 
+float maxEps(float x) { return max(EPS, x); }
+
+float  max0(float  x) { return max(0.0, x);         }
+float2 max0(float2 x) { return max(float2(0.0), x); }
+float3 max0(float3 x) { return max(float3(0.0), x); }
+float4 max0(float4 x) { return max(float4(0.0), x); }
+
 float minOf(float2 x) { return min(x.x, x.y);                     }
 float minOf(float3 x) { return min(x.x, min(x.y, x.z));           }
 float minOf(float4 x) { return min(min(x.x, x.y), min(x.z, x.w)); }

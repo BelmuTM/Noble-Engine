@@ -1,6 +1,6 @@
 #include "include/common.slang"
 
-struct Composite1Push { uint depth; uint normal; uint composite; uint samplerIndex; }
+struct Composite1Push { uint depth; uint normal; uint specular; uint composite; uint samplerIndex; }
 [[vk::push_constant]] ConstantBuffer<Composite1Push> push;
 
 #include "include/ss_raytracer.slang"

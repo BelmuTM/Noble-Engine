@@ -124,14 +124,22 @@ void logWorker() {
             writeLog(logFile, entry);
         }
 #endif
-        writeLog(std::cout, entry);
 
         if (entry.level >= Noble::Logger::Level::ERROR) {
+            // Error log, write to std::cerr and flush
+
+            writeLog(std::cerr, entry);
 
 #ifdef LOG_FILE_WRITE
             logFile.flush();
 #endif
             std::cout.flush();
+
+        } else {
+            // Non-error log, write to std::cout
+
+            writeLog(std::cout, entry);
+
         }
     }
 }

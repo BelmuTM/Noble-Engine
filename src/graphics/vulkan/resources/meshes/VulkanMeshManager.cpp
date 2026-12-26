@@ -10,6 +10,8 @@ Expected<void> VulkanMeshManager::create(
     _device         = &device;
     _commandManager = &commandManager;
 
+    NB_TRY(_uploader.create(*_device, *_commandManager, MAX_BATCH_SIZE));
+
     return {};
 }
 
@@ -19,7 +21,12 @@ void VulkanMeshManager::destroy() noexcept {
     _indexBuffer.destroy();
     _vertexBuffer.destroy();
 
-    _device = nullptr;
+    _pending.clear();
+    _meshes.clear();
+    _meshCache.clear();
+
+    _device         = nullptr;
+    _commandManager = nullptr;
 }
 
 VulkanMesh* VulkanMeshManager::allocateMesh(const Mesh& mesh) {
@@ -65,11 +72,7 @@ Expected<void> VulkanMeshManager::fillBuffers() {
         _device
     ));
 
-    NB_TRY(_uploader.create(*_device, *_commandManager, MAX_BATCH_SIZE));
-
     NB_TRY(uploadMeshData());
-
-    _uploader.destroy();
 
     _pending.clear();
 

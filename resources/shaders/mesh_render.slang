@@ -64,7 +64,7 @@ VSOutput vertMain(VSInput input, uint instanceID : SV_InstanceID, uint baseInsta
 
 layout (location = 0) out float4 albedoBuffer;
 layout (location = 1) out float4 normalBuffer;
-// layout (location = 2) out float4 debugViewBuffer;
+layout (location = 2) out float4 specularBuffer;
 
 [shader("fragment")]
 void fragMain(VSOutput vertIn) : SV_TARGET {
@@ -79,10 +79,6 @@ void fragMain(VSOutput vertIn) : SV_TARGET {
         discard;
     }
 
-    if (all(albedo.rgb.equals(float3(0.0)))) {
-        albedo.rgb = float3(1.0);
-    }
-
     albedo.rgb = srgbToLinear(albedo.rgb);
 
     float3 worldNormal   = vertIn.normal;
@@ -92,7 +88,7 @@ void fragMain(VSOutput vertIn) : SV_TARGET {
         vertIn.texCoords
     ).rgb * 2.0 - 1.0;
 
-    if (length(vertIn.tangent.xyz) > 1e-4) {
+    if (length(vertIn.tangent.xyz) > 1e-6) {
 
         float3 N = vertIn.normal;
         float3 T = vertIn.tangent.xyz;
@@ -103,8 +99,7 @@ void fragMain(VSOutput vertIn) : SV_TARGET {
         worldNormal = normalize(mul(tangentNormal, TBN));
     }
 
-    albedoBuffer = albedo;
-    normalBuffer = float4(worldNormal * 0.5 + 0.5, 1.0);
-
-    // debugViewBuffer = float4(worldNormal * 0.5 + 0.5, 1.0);
+    albedoBuffer   = albedo;
+    normalBuffer   = float4(worldNormal * 0.5 + 0.5, 1.0);
+    specularBuffer = sampleTexture(material.specularTexture, material.samplerIndex, vertIn.texCoords);
 }

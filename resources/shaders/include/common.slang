@@ -1,7 +1,8 @@
-#define DEBUG_ALBEDO 1
-#define DEBUG_NORMAL 2
-#define DEBUG_DEPTH  3
-#define DEBUG_MESH   4
+#define DEBUG_DEPTH    1
+#define DEBUG_ALBEDO   2
+#define DEBUG_NORMAL   3
+#define DEBUG_SPECULAR 4
+#define DEBUG_MESH     5
 
 #include "bindless.slang"
 #include "uniforms.slang"
