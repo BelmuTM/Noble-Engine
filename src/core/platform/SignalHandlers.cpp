@@ -39,7 +39,7 @@ namespace {
 
     void setupConsoleHandler() {
         if (!SetConsoleCtrlHandler(ConsoleHandler, TRUE)) {
-            Logger::error("Failed to set Windows console CTRL handler.");
+            Noble::Logger::error("Failed to set Windows console CTRL handler.");
         }
     }
 

@@ -193,15 +193,16 @@ Mesh ModelManager::processMesh_OBJ(
 }
 
 Expected<void> ModelManager::load_OBJ(Model& model, const std::string& path) {
+
     tinyobj::attrib_t                attributes;
     std::vector<tinyobj::shape_t>    shapes;
     std::vector<tinyobj::material_t> materials;
 
     std::string errorMessage;
 
-    if (!tinyobj::LoadObj(
-        &attributes, &shapes, &materials, &errorMessage, path.c_str(), std::filesystem::path(path).parent_path().c_str()
-    )) {
+    const std::string materialDirectory = std::filesystem::path(path).parent_path().string();
+
+    if (!tinyobj::LoadObj(&attributes, &shapes, &materials, &errorMessage, path.c_str(), materialDirectory.c_str())) {
         return NB_FAIL("ModelManager", errorMessage);
     }
 
